@@ -8,9 +8,42 @@ import SpotlightCard from './components/SpotlightCard.jsx';
 import BorderGlow from './components/BorderGlow.jsx';
 import SpecularButton from './components/SpecularButton.jsx';
 import Counter from './components/Counter/Counter.jsx';
+import TextType from './components/TextType.jsx';
 
-const GLITCH_COLORS_DARK = ['#4b5568', '#6cb4fe', '#93c5fd'];
+const HERO_PHRASES = [
+  'B.Tech Question Papers',
+  'YMCA Exam Archive',
+];
+
+const GLITCH_COLORS_DARK = ['#3b4454', '#5692d1', '#73a3d8'];
 const GLITCH_COLORS_LIGHT = ['#71717a', '#0055a4', '#3b82f6'];
+
+function highlightMatch(text, term) {
+  const s = String(text || '');
+  const q = String(term || '').trim();
+  if (!q || q.length < 2) return s;
+  const idx = s.toLowerCase().indexOf(q.toLowerCase());
+  if (idx < 0) return s;
+  return (
+    <>
+      {s.slice(0, idx)}
+      <mark className="search-hl">{s.slice(idx, idx + q.length)}</mark>
+      {s.slice(idx + q.length)}
+    </>
+  );
+}
+
+const BookmarkIcon = ({ filled = false }) => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+  </svg>
+);
+
+const ArrowUpIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m18 15-6-6-6 6" />
+  </svg>
+);
 
 const DEPARTMENTS = [
   {
@@ -18,35 +51,35 @@ const DEPARTMENTS = [
     title: 'Mechanical Engineering',
     description: 'ME, Robotics & AI, and Hindi Medium',
     ids: ['ME', 'RAI', 'ME-Hindi'],
-    folderColor: '#4a7cc7',
+    folderColor: '#365f9e',
   },
   {
     id: 'computing',
     title: 'Computer Engineering',
     description: 'CSE and Information Technology',
     ids: ['CSE', 'IT'],
-    folderColor: '#3d8bff',
+    folderColor: '#1f66cc',
   },
   {
     id: 'electronics',
     title: 'Electronics Engineering',
     description: 'ECE, ENC, IoT, and Electronics',
     ids: ['ECE', 'ENC', 'IoT', 'ELX'],
-    folderColor: '#2d9c8e',
+    folderColor: '#1d7569',
   },
   {
     id: 'electrical',
     title: 'Electrical Engineering',
     description: 'EE and Instrumentation Control',
     ids: ['EE', 'EIC'],
-    folderColor: '#5b6f8f',
+    folderColor: '#475873',
   },
   {
     id: 'civil',
     title: 'Civil & Environmental',
     description: 'Civil and Environmental Engineering',
     ids: ['CVL', 'ENV'],
-    folderColor: '#4f8c66',
+    folderColor: '#38694a',
   },
 ];
 
@@ -99,7 +132,8 @@ const InfoIcon = () => (
 );
 
 function encodePath(p) {
-  return String(p || '').split('/').map(encodeURIComponent).join('/');
+  const clean = String(p || '').replace(/^\/+/, '');
+  return clean ? `/${clean.split('/').map(encodeURIComponent).join('/')}` : '/';
 }
 
 function normAlpha(s) {
@@ -335,15 +369,26 @@ export default function App() {
   const [showElectives, setShowElectives] = useState(false);
   const [modalPaper, setModalPaper] = useState(null);
   const [hoveredSem, setHoveredSem] = useState(null);
+  const [bookmarks, setBookmarks] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ymca-pyq-bookmarks-v1') || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch { return []; }
+  });
+  const [showSaved, setShowSaved] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const searchInputRef = useRef(null);
   const modalCloseRef = useRef(null);
+  const lastFocusRef = useRef(null);
+  const focusTimerRef = useRef(null);
+  const scrollProgressRef = useRef(null);
   const folderHoverTimerRef = useRef(null);
   const folderAnchorRef = useRef({ x: 0, y: 0, sem: null });
   const pendingSearchFocusRef = useRef(false);
   const pendingScrollTopRef = useRef(false);
   const bgLayerRef = useRef(null);
   const bgDpr = useMemo(() => (typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.25) : 1), []);
-  const phoneBgDpr = useMemo(() => (typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1), []);
+  const phoneBgDpr = 1;
 
   const isLight = theme === 'light';
   const accent = isLight ? '#0055a4' : '#6cb4fe';
@@ -352,6 +397,14 @@ export default function App() {
   const [isCompact, setIsCompact] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(max-width: 768px)').matches || window.matchMedia('(pointer: coarse)').matches;
+  });
+  const [isTiny, setIsTiny] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(max-width: 400px)').matches;
+  });
+  const [isTabletOrMobile, setIsTabletOrMobile] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(max-width: 1024px)').matches;
   });
   const [finePointer, setFinePointer] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -365,17 +418,21 @@ export default function App() {
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
     const mqSmall = window.matchMedia('(max-width: 768px)');
+    const mqTiny = window.matchMedia('(max-width: 400px)');
+    const mqTab = window.matchMedia('(max-width: 1024px)');
     const mqCoarse = window.matchMedia('(pointer: coarse)');
     const mqFine = window.matchMedia('(hover: hover) and (pointer: fine)');
     const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => {
       setIsCompact(mqSmall.matches || mqCoarse.matches);
+      setIsTiny(mqTiny.matches);
+      setIsTabletOrMobile(mqTab.matches);
       setFinePointer(mqFine.matches);
       setReducedMotion(mqReduce.matches);
     };
     sync();
-    [mqSmall, mqCoarse, mqFine, mqReduce].forEach((m) => m.addEventListener && m.addEventListener('change', sync));
-    return () => [mqSmall, mqCoarse, mqFine, mqReduce].forEach((m) => m.removeEventListener && m.removeEventListener('change', sync));
+    [mqSmall, mqTiny, mqTab, mqCoarse, mqFine, mqReduce].forEach((m) => m.addEventListener && m.addEventListener('change', sync));
+    return () => [mqSmall, mqTiny, mqTab, mqCoarse, mqFine, mqReduce].forEach((m) => m.removeEventListener && m.removeEventListener('change', sync));
   }, []);
 
   const useDesktopFx = finePointer && !isCompact && !reducedMotion;
@@ -419,35 +476,78 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!useInteractiveBg || isCompact) {
-      if (bgLayerRef.current) bgLayerRef.current.style.transform = 'translate3d(0, 0, 0)';
-      return undefined;
+    try { localStorage.setItem('ymca-pyq-bookmarks-v1', JSON.stringify(bookmarks)); } catch {}
+  }, [bookmarks]);
+
+  const toggleBookmark = useCallback((paperId) => {
+    setBookmarks((prev) => (prev.includes(paperId) ? prev.filter((id) => id !== paperId) : [paperId, ...prev]));
+  }, []);
+
+  const openModal = useCallback((paper) => {
+    lastFocusRef.current = document.activeElement;
+    setModalPaper(paper);
+  }, []);
+
+  const closeModal = useCallback(() => {
+    setModalPaper(null);
+    const prev = lastFocusRef.current;
+    lastFocusRef.current = null;
+    if (prev && typeof prev.focus === 'function') {
+      requestAnimationFrame(() => {
+        if (document.contains(prev)) prev.focus();
+      });
     }
+  }, []);
+
+  useEffect(() => {
     let ticking = false;
-    const applyDrift = () => {
+    const applyScroll = () => {
       ticking = false;
-      const el = bgLayerRef.current;
-      if (!el) return;
       const y = window.scrollY || 0;
-      const drift = -Math.min(140, Math.max(0, y * 0.14));
-      el.style.transform = `translate3d(0, ${drift.toFixed(1)}px, 0)`;
-    };
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(applyDrift);
+      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = max > 120 ? Math.min(1, Math.max(0, y / max)) : 0;
+      if (scrollProgressRef.current) {
+        scrollProgressRef.current.style.transform = `scaleX(${pct.toFixed(4)})`;
+      }
+      setShowScrollTop((prev) => {
+        const next = y > 420;
+        return prev === next ? prev : next;
+      });
+      if (bgLayerRef.current) {
+        if (!useInteractiveBg || isCompact) {
+          bgLayerRef.current.style.transform = 'translate3d(0, 0, 0)';
+        } else {
+          const drift = -Math.min(140, Math.max(0, y * 0.14));
+          bgLayerRef.current.style.transform = `translate3d(0, ${drift.toFixed(1)}px, 0)`;
+        }
       }
     };
-    applyDrift();
+    const onScroll = () => {
+      clearTimeout(folderHoverTimerRef.current);
+      if (folderAnchorRef.current.sem !== null) {
+        folderAnchorRef.current = { x: 0, y: 0, sem: null };
+        setHoveredSem((prev) => (prev === null ? prev : null));
+      }
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(applyScroll);
+      }
+    };
+    applyScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [useInteractiveBg, isCompact]);
+    return () => {
+      clearTimeout(folderHoverTimerRef.current);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [route, useInteractiveBg, isCompact]);
 
   useEffect(() => {
     const onPop = () => {
       setRoute(parseRoute(window.location.pathname, window.location.hash));
       setBranchFilters([]);
       setShowElectives(false);
+      setShowSaved(false);
+      setModalPaper(null);
       setQuery('');
       setSearchOpen(false);
       setSearchAllBranches(false);
@@ -460,47 +560,22 @@ export default function App() {
     clearTimeout(folderHoverTimerRef.current);
     folderAnchorRef.current = { x: 0, y: 0, sem: null };
     setHoveredSem(null);
-    const onScroll = () => {
-      clearTimeout(folderHoverTimerRef.current);
-      folderAnchorRef.current = { x: 0, y: 0, sem: null };
-      setHoveredSem(null);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      clearTimeout(folderHoverTimerRef.current);
-      window.removeEventListener('scroll', onScroll);
-    };
   }, [route.page, route.deptId, route.branchId, route.sem]);
+
+  useEffect(() => () => clearTimeout(focusTimerRef.current), []);
 
   useEffect(() => {
     document.body.classList.toggle('modal-open', Boolean(modalPaper));
     if (modalPaper && modalCloseRef.current) modalCloseRef.current.focus();
   }, [modalPaper]);
 
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        if (modalPaper) setModalPaper(null);
-        else if (searchOpen && !query.trim()) setSearchOpen(false);
-      } else if (e.key === '/' && !modalPaper) {
-        const tag = document.activeElement?.tagName;
-        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
-          e.preventDefault();
-          setRoute((r) => (r.page === 'about' ? parseRoute('/', '#/') : r));
-          setSearchOpen(true);
-          setTimeout(() => searchInputRef.current?.focus(), 60);
-        }
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [modalPaper, searchOpen, query]);
-
   const indexes = useMemo(() => {
     const branchMap = new Map(data.branches.map((b) => [b.id, b]));
+    const paperMap = new Map();
     const papersByBranch = new Map();
     const papersByKey = new Map();
     for (const p of data.papers) {
+      paperMap.set(p.id, p);
       if (!papersByBranch.has(p.branchId)) papersByBranch.set(p.branchId, []);
       papersByBranch.get(p.branchId).push(p);
       if (p.canonicalKey) {
@@ -508,8 +583,14 @@ export default function App() {
         papersByKey.get(p.canonicalKey).push(p);
       }
     }
-    return { branchMap, papersByBranch, papersByKey };
+    const deptTotals = {};
+    for (const d of DEPARTMENTS) {
+      deptTotals[d.id] = d.ids.reduce((sum, id) => sum + (papersByBranch.get(id)?.length || 0), 0);
+    }
+    return { branchMap, paperMap, papersByBranch, papersByKey, deptTotals };
   }, [data]);
+
+  const bookmarksSet = useMemo(() => new Set(bookmarks), [bookmarks]);
 
   const branchPapers = useCallback((bId) => indexes.papersByBranch.get(bId) || [], [indexes]);
 
@@ -581,8 +662,32 @@ export default function App() {
     }
     setSearchOpen(true);
     if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => searchInputRef.current?.focus(), 60);
+    clearTimeout(focusTimerRef.current);
+    focusTimerRef.current = setTimeout(() => searchInputRef.current?.focus(), 60);
   }, [route.page, navigate]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (modalPaper) {
+          closeModal();
+        } else if (query.trim()) {
+          setQuery('');
+          setBranchFilters([]);
+        } else if (searchOpen) {
+          setSearchOpen(false);
+        }
+      } else if (e.key === '/' && !modalPaper) {
+        const tag = document.activeElement?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+          e.preventDefault();
+          openSearch();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [modalPaper, closeModal, searchOpen, query, openSearch]);
 
   const goUpOneLevel = useCallback(() => {
     if (route.page === 'about') { goHome(); return; }
@@ -605,6 +710,37 @@ export default function App() {
   const isWide = hasQuery || Boolean(activeBranch && (route.subject || route.inOther || route.viewAll));
   const navActiveHref = isAbout ? '#/about' : (hasQuery || searchOpen) ? '#search' : '#/';
 
+  const matchedPapers = useMemo(() => {
+    if (!hasQuery) return [];
+    const q = query.trim().toLowerCase();
+    const deptIds = activeDept ? new Set(activeDept.ids) : null;
+    let pool = data.papers;
+    if (!searchAllBranches) {
+      if (activeBranch) pool = branchPapers(activeBranch.id);
+      else if (deptIds) pool = data.papers.filter((p) => deptIds.has(p.branchId));
+    }
+    return pool.filter((p) => {
+      const b = indexes.branchMap.get(p.branchId);
+      const hay = `${p.subject} ${p.title} ${p.courseCode} ${p.branchId} ${b ? b.name : ''} ${p.year} ${p.filename} sem ${p.semester}`.toLowerCase();
+      return hay.includes(q);
+    }).sort((a, b) => {
+      const score = (p) => {
+        const sl = (p.subject || '').toLowerCase();
+        if (sl === q) return 0;
+        if (sl.startsWith(q)) return 1;
+        if (sl.includes(q)) return 2;
+        if ((p.courseCode || '').toLowerCase().includes(q)) return 3;
+        return 4;
+      };
+      return score(a) - score(b) || b.year.localeCompare(a.year);
+    });
+  }, [hasQuery, query, activeDept, activeBranch, searchAllBranches, data.papers, branchPapers, indexes]);
+
+  const savedPapers = useMemo(() => {
+    if (!bookmarks.length || !data.loaded) return [];
+    return bookmarks.map((id) => indexes.paperMap.get(id)).filter(Boolean);
+  }, [bookmarks, data.loaded, indexes]);
+
   const pillItems = useMemo(() => [
     { label: 'Departments', href: '#/' },
     { label: 'Search', href: '#search' },
@@ -623,7 +759,7 @@ export default function App() {
     else setBranchFilters((prev) => (prev.includes(b) ? prev.filter((x) => x !== b) : [...prev, b]));
   };
 
-  const renderCardFrame = (key, children, intensity = 0.14, size = 240, borderGlow = 0.55) => {
+  const renderCardFrame = (key, children, intensity = 0.08, size = 220, borderGlow = 0.32) => {
     if (!useDesktopFx) {
       return <div key={key} className="rb-spot-card">{children}</div>;
     }
@@ -642,59 +778,75 @@ export default function App() {
       <BorderGlow
         key={key}
         className="rb-glow-card"
-        edgeSensitivity={45}
+        edgeSensitivity={54}
         glowColor={isLight ? '209 100% 32%' : '210 99% 71%'}
         backgroundColor={isLight ? '#ffffff' : '#14171f'}
         borderRadius={16}
-        glowRadius={22}
-        glowIntensity={isLight ? 0.14 : 0.28}
-        coneSpread={20}
+        glowRadius={12}
+        glowIntensity={isLight ? 0.09 : 0.16}
+        coneSpread={16}
         animated={false}
         colors={isLight ? ['#0055a4', '#0b66c3', '#0055a4'] : ['#6cb4fe', '#478ff8', '#6cb4fe']}
-        fillOpacity={isLight ? 0.03 : 0.07}
+        fillOpacity={isLight ? 0.02 : 0.04}
       >
         {children}
       </BorderGlow>
     );
   };
 
-  const renderPaperCards = (list) => (
-    <div className="papers-grid">
-      {list.map((p) => {
-        const href = encodePath(p.path);
-        const isOwn = activeBranch && p.branchId === activeBranch.id;
-        const subText = isRedundantTitle(p.title, p.subject) ? '' : p.title;
-        const showCode = Boolean(p.courseCode) && !subText.toUpperCase().includes(p.courseCode.toUpperCase());
-        return renderCardFrame(
-          p.id,
-          <div className="paper-inner">
-            <div>
-              <div className="paper-top">
-                <span className={`paper-branch ${isOwn ? 'is-own' : ''}`} translate="no">{p.branchId}</span>
-                <span>{semShort(p.semester)} · {p.year}</span>
+  const renderPaperCards = (list) => {
+    const qHighlight = hasQuery ? query.trim() : '';
+    return (
+      <div className="papers-grid">
+        {list.map((p) => {
+          const href = encodePath(p.path);
+          const isOwn = activeBranch && p.branchId === activeBranch.id;
+          const isSaved = bookmarksSet.has(p.id);
+          const subText = isRedundantTitle(p.title, p.subject) ? '' : p.title;
+          const showCode = Boolean(p.courseCode) && !subText.toUpperCase().includes(p.courseCode.toUpperCase());
+          return renderCardFrame(
+            p.id,
+            <div className="paper-inner">
+              <div>
+                <div className="paper-top">
+                  <span className={`paper-branch ${isOwn ? 'is-own' : ''}`} translate="no">{p.branchId}</span>
+                  <span className="paper-top-right">
+                    <span>{semShort(p.semester)} · {p.year}</span>
+                    <button
+                      type="button"
+                      className={`bookmark-btn${isSaved ? ' is-saved' : ''}`}
+                      aria-label={isSaved ? 'Remove bookmark' : 'Save paper'}
+                      aria-pressed={isSaved}
+                      title={isSaved ? 'Saved' : 'Save paper'}
+                      onClick={() => toggleBookmark(p.id)}
+                    >
+                      <BookmarkIcon filled={isSaved} />
+                    </button>
+                  </span>
+                </div>
+                <div className="paper-title">{qHighlight ? highlightMatch(p.subject, qHighlight) : p.subject}</div>
+                {subText ? <div className="paper-subline">{qHighlight ? highlightMatch(subText, qHighlight) : subText}</div> : null}
+                {showCode ? <div className="paper-code" translate="no">{qHighlight ? highlightMatch(p.courseCode, qHighlight) : p.courseCode}</div> : null}
               </div>
-              <div className="paper-title">{p.subject}</div>
-              {subText ? <div className="paper-subline">{subText}</div> : null}
-              {showCode ? <div className="paper-code" translate="no">{p.courseCode}</div> : null}
-            </div>
-            <div>
-              <div className="file-meta">
-                <span className="file-name" title={p.filename}>{p.filename}</span>
-                <span className="file-size">{formatBytes(p.sizeBytes)}</span>
+              <div>
+                <div className="file-meta">
+                  <span className="file-name" title={p.filename}>{p.filename}</span>
+                  <span className="file-size">{formatBytes(p.sizeBytes)}</span>
+                </div>
+                <div className="paper-actions">
+                  <button className="btn-secondary" type="button" onClick={() => openModal(p)}>Preview</button>
+                  <a className={useDesktopFx ? 'btn-download-desktop' : 'btn-download-mobile'} href={href} download={p.filename}>Download</a>
+                </div>
               </div>
-              <div className="paper-actions">
-                <button className="btn-secondary" type="button" onClick={() => setModalPaper(p)}>Preview</button>
-                <a className={useDesktopFx ? 'btn-download-desktop' : 'btn-download-mobile'} href={href} download={p.filename}>Download</a>
-              </div>
-            </div>
-          </div>,
-          0.14,
-          240,
-          0.55
-        );
-      })}
-    </div>
-  );
+            </div>,
+            0.08,
+            220,
+            0.32
+          );
+        })}
+      </div>
+    );
+  };
 
   const renderFilterPills = (rawList) => {
     const branches = [...new Set(rawList.map((p) => p.branchId))].sort();
@@ -766,7 +918,12 @@ export default function App() {
         <button type="button" className="back-btn" onClick={goHome}><BackIcon /><span>Back to departments</span></button>
         <article className="about-shell">
           <div className="about-eyebrow">
-            <span className="brand-seal is-sm"><img src="/assets/jcbust-logo.png" alt="J.C. Bose University of Science and Technology, YMCA logo" width="18" height="18" /></span>
+            <span className="brand-seal is-sm">
+              <picture>
+                <source srcSet="/assets/jcbust-logo.webp" type="image/webp" />
+                <img src="/assets/jcbust-logo.png" alt="J.C. Bose University of Science and Technology, YMCA logo" width="18" height="18" loading="lazy" decoding="async" />
+              </picture>
+            </span>
             <span>J.C. Bose University of Science &amp; Technology, YMCA</span>
           </div>
           <h1 className="about-title">Independent archive for YMCA B.Tech papers</h1>
@@ -775,7 +932,7 @@ export default function App() {
           </p>
           <div className="about-facts">
             <div><strong>13</strong><span>B.Tech branches</span></div>
-            <div><strong>Sem 1–8</strong><span>Folder layout</span></div>
+            <div><strong>Sem 1-8</strong><span>Folder layout</span></div>
             <div><strong>{data.papers.length ? data.papers.length.toLocaleString() : '1,586'}</strong><span>Hosted PDFs</span></div>
           </div>
           <div className="about-signoff">
@@ -786,29 +943,7 @@ export default function App() {
       </div>
     );
   } else if (hasQuery) {
-    const q = query.trim().toLowerCase();
-    const deptIds = activeDept ? new Set(activeDept.ids) : null;
-    let pool = data.papers;
-    if (!searchAllBranches) {
-      if (activeBranch) pool = branchPapers(activeBranch.id);
-      else if (deptIds) pool = data.papers.filter((p) => deptIds.has(p.branchId));
-    }
-    const matched = pool.filter((p) => {
-      const b = indexes.branchMap.get(p.branchId);
-      const hay = `${p.subject} ${p.title} ${p.courseCode} ${p.branchId} ${b ? b.name : ''} ${p.year} ${p.filename} sem ${p.semester}`.toLowerCase();
-      return hay.includes(q);
-    }).sort((a, b) => {
-      const score = (p) => {
-        const sl = (p.subject || '').toLowerCase();
-        if (sl === q) return 0;
-        if (sl.startsWith(q)) return 1;
-        if (sl.includes(q)) return 2;
-        if ((p.courseCode || '').toLowerCase().includes(q)) return 3;
-        return 4;
-      };
-      return score(a) - score(b) || b.year.localeCompare(a.year);
-    });
-    const { items, node } = renderFilterPills(matched);
+    const { items, node } = renderFilterPills(matchedPapers);
     const visible = items.slice(0, searchLimit);
     bodyContent = (
       <>
@@ -817,7 +952,7 @@ export default function App() {
             <button type="button" className="back-btn" onClick={() => { setQuery(''); setSearchOpen(false); setBranchFilters([]); }}><BackIcon /><span>Back</span></button>
             {node}
           </div>
-          <span className="crumb-mono">{items.length} match{items.length === 1 ? '' : 'es'}</span>
+          <span className="crumb-mono" aria-live="polite">{items.length} match{items.length === 1 ? '' : 'es'}</span>
         </div>
         {items.length === 0 ? (
           <div className="empty-box">No papers matched &ldquo;{query.trim()}&rdquo;</div>
@@ -852,10 +987,18 @@ export default function App() {
               subjCounts.set(nm, (subjCounts.get(nm) || 0) + 1);
             }
             const subjNames = [...subjCounts.keys()].sort((a, b) => subjCounts.get(b) - subjCounts.get(a) || a.localeCompare(b));
-            const docItems = subjNames.slice(0, 3).map((title) => ({
-              title: subjectAbbrev(title),
-              description: title.length > 22 ? `${title.slice(0, 20)}…` : title,
-            }));
+            const seenAbbr = new Set();
+            const docItems = [];
+            for (const title of subjNames) {
+              const abbr = subjectAbbrev(title);
+              if (seenAbbr.has(abbr)) continue;
+              seenAbbr.add(abbr);
+              docItems.push({
+                title: abbr,
+                description: title.length > 22 ? `${title.slice(0, 20)}…` : title,
+              });
+              if (docItems.length === 3) break;
+            }
             const openSem = () => navigate({ ...route, sem: s, inOther: false, viewAll: false, subject: null });
             const scheduleFolderDwell = (e) => {
               if (!useDesktopFx || e.pointerType === 'touch') return;
@@ -863,7 +1006,7 @@ export default function App() {
               folderAnchorRef.current = { x: e.clientX, y: e.clientY, sem: s };
               folderHoverTimerRef.current = setTimeout(() => {
                 setHoveredSem(s);
-              }, 170);
+              }, 240);
             };
             const handleFolderMove = (e) => {
               if (!useDesktopFx || e.pointerType === 'touch') return;
@@ -896,10 +1039,11 @@ export default function App() {
                     label={s > 0 ? `S${s}` : 'MISC'}
                     mode="flap"
                     variant="matte"
+                    speed={0.85}
                     color={folderTint}
                     paperColor={isLight ? '#ffffff' : '#f4f6fa'}
                     tabPosition="left"
-                    size={isCompact ? 0.56 : 0.78}
+                    size={isTiny ? 0.44 : isCompact ? 0.56 : 0.78}
                     open={useDesktopFx && hoveredSem === s}
                     openOn="click"
                     draggable={false}
@@ -981,7 +1125,7 @@ export default function App() {
               </div>
             </button>
           );
-          return renderCardFrame(`${scope}-${subj}`, cardInner, 0.08, 220, 0.34);
+          return renderCardFrame(`${scope}-${subj}`, cardInner, 0.06, 200, 0.24);
         };
 
         bodyContent = (
@@ -1108,37 +1252,56 @@ export default function App() {
     );
   } else {
     bodyContent = (
-      <div className="bento-grid">
-        {DEPARTMENTS.map((dept) => {
-          const branchIds = dept.ids;
-          const liveTotal = data.loaded
-            ? branchIds.reduce((sum, id) => sum + branchPapers(id).length, 0)
-            : cachedTotals?.byDept?.[dept.id];
-          return (
-            <div key={dept.id} className="bento-slot">
-              {renderGlowCard(
-                dept.id,
-                <button type="button" className="bento-btn" onClick={() => navigate({ page: 'home', deptId: dept.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>
-                  <div className="bento-top">
-                    <span className="bento-mono">{branchIds.length} branch{branchIds.length === 1 ? '' : 'es'}</span>
-                    <span className="bento-mono">{typeof liveTotal === 'number' ? `${liveTotal} papers` : '—'}</span>
-                  </div>
-                  <div>
-                    <div className="bento-title">{dept.title}</div>
-                    <div className="bento-sub">{dept.description}</div>
-                  </div>
-                  <div className="bento-foot">
-                    <div className="bento-chips">
-                      {branchIds.map((id) => <span key={id} className="chip" translate="no">{id}</span>)}
-                    </div>
-                    <span className="arrow-icon"><ArrowIcon /></span>
-                  </div>
-                </button>
-              )}
+      <>
+        {showSaved && savedPapers.length > 0 ? (
+          <section className="saved-section" aria-label="Saved papers">
+            <div className="section-head">
+              <div className="section-heading">
+                <h2 className="section-title">Saved papers</h2>
+                <span className="section-meta">{savedPapers.length} bookmarked</span>
+              </div>
+              <button type="button" className="section-link" onClick={() => setShowSaved(false)}>Hide</button>
             </div>
-          );
-        })}
-      </div>
+            {renderPaperCards(savedPapers)}
+          </section>
+        ) : null}
+        <div className="bento-grid">
+          {DEPARTMENTS.map((dept, idx) => {
+            const branchIds = dept.ids;
+            const liveTotal = data.loaded
+              ? indexes.deptTotals[dept.id]
+              : cachedTotals?.byDept?.[dept.id];
+            const num = String(idx + 1).padStart(2, '0');
+            return (
+              <div key={dept.id} className="bento-slot">
+                {renderGlowCard(
+                  dept.id,
+                  <button type="button" className="bento-btn" onClick={() => navigate({ page: 'home', deptId: dept.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>
+                    <div className="bento-top">
+                      <span className="bento-index" aria-hidden="true">{num}</span>
+                      <span className="bento-mono">
+                        {branchIds.length} branch{branchIds.length === 1 ? '' : 'es'}
+                        <span className="bento-dot" aria-hidden="true">·</span>
+                        {typeof liveTotal === 'number' ? `${liveTotal} ${liveTotal === 1 ? 'paper' : 'papers'}` : '—'}
+                      </span>
+                    </div>
+                    <div className="bento-body">
+                      <div className="bento-title">{dept.title}</div>
+                      <div className="bento-sub">{dept.description}</div>
+                    </div>
+                    <div className="bento-foot">
+                      <div className="bento-chips">
+                        {branchIds.map((id) => <span key={id} className="chip" translate="no">{id}</span>)}
+                      </div>
+                      <span className="arrow-icon"><ArrowIcon /></span>
+                    </div>
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </>
     );
   }
 
@@ -1165,36 +1328,38 @@ export default function App() {
   }, [isAbout, pageKey, reducedMotion]);
 
   const pageHeaderNode = !isAbout ? (
-    <section className="page-header">
+    <section className={`page-header${isHome ? ' is-home' : ''}`}>
                 {!isHome && !hasQuery ? (
                   <div className="crumb-row">
                     <div className="crumb-left">
                       <button type="button" className="back-btn" onClick={goUpOneLevel}><BackIcon /><span>Back</span></button>
-                      <div className="crumb-trail">
+                      <nav className="crumb-trail" aria-label="Breadcrumb">
                         <button type="button" className="crumb-link" onClick={goHome}>Departments</button>
                         {activeDept ? (
                           <>
-                            <span className="crumb-sep">/</span>
+                            <span className="crumb-sep" aria-hidden="true">/</span>
                             {activeBranch ? (
                               <button type="button" className="crumb-link" onClick={() => navigate({ page: 'home', deptId: activeDept.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>{activeDept.title}</button>
-                            ) : <span className="crumb-mono">{activeDept.title}</span>}
+                            ) : <span className="crumb-current" aria-current="page">{activeDept.title}</span>}
                           </>
                         ) : null}
                         {activeBranch ? (
                           <>
-                            <span className="crumb-sep">/</span>
+                            <span className="crumb-sep" aria-hidden="true">/</span>
                             {route.sem !== null ? (
                               <button type="button" className="crumb-link" onClick={() => navigate({ ...route, sem: null, inOther: false, viewAll: false, subject: null })}>{activeBranch.shortCode}</button>
-                            ) : <span className="crumb-mono">{activeBranch.shortCode}</span>}
+                            ) : <span className="crumb-current" aria-current="page">{activeBranch.shortCode}</span>}
                           </>
                         ) : null}
                         {activeBranch && route.sem !== null ? (
                           <>
-                            <span className="crumb-sep">/</span>
-                            <button type="button" className="crumb-link" onClick={() => navigate({ ...route, inOther: false, viewAll: false, subject: null })}>{semShort(route.sem)}</button>
+                            <span className="crumb-sep" aria-hidden="true">/</span>
+                            {(route.subject || route.inOther || route.viewAll) ? (
+                              <button type="button" className="crumb-link" onClick={() => navigate({ ...route, inOther: false, viewAll: false, subject: null })}>{semShort(route.sem)}</button>
+                            ) : <span className="crumb-current" aria-current="page">{semShort(route.sem)}</span>}
                           </>
                         ) : null}
-                      </div>
+                      </nav>
                     </div>
                   </div>
                 ) : null}
@@ -1202,7 +1367,32 @@ export default function App() {
                 <div className="masthead-row">
                   <div>
                     {isHome ? <div className="masthead-eyebrow">J.C. Bose University of Science &amp; Technology, YMCA</div> : null}
-                    <h1 className="masthead-title">{headerTitle}</h1>
+                    {isHome ? (
+                      <h1 className="masthead-title is-home is-font-nugget">
+                        {reducedMotion ? (
+                          'B.Tech Question Papers'
+                        ) : (
+                          <TextType
+                            text={HERO_PHRASES}
+                            as="span"
+                            typingSpeed={40}
+                            deletingSpeed={24}
+                            deleteMode="backspace"
+                            pauseDuration={1900}
+                            initialDelay={0}
+                            loop={true}
+                            showCursor={true}
+                            cursorStyle="bar"
+                            cursorColor={accent}
+                            cursorGlide={true}
+                            cursorBlinkDuration={0.52}
+                            typeEffect="none"
+                          />
+                        )}
+                      </h1>
+                    ) : (
+                      <h1 className="masthead-title">{headerTitle}</h1>
+                    )}
                     <p className="masthead-sub">{headerSub}</p>
                   </div>
                   {isHome ? (
@@ -1227,14 +1417,14 @@ export default function App() {
                               ) : (
                                 <Counter
                                   value={paperTotal}
-                                  duration={0.95}
-                                  bounce={0.14}
-                                  stagger={0.07}
+                                  duration={0.32}
+                                  bounce={0}
+                                  stagger={0.015}
                                   motionBlur={false}
-                                  fade={0.32}
-                                  intro={true}
-                                  fontSize={isCompact ? 24 : 28}
-                                  fontWeight={700}
+                                  fade={0.08}
+                                  intro={false}
+                                  fontSize={isCompact ? 34 : isTabletOrMobile ? 37 : 42}
+                                  fontWeight={400}
                                   textColor="var(--ink)"
                                   tabular={true}
                                   className="counter-stat"
@@ -1251,9 +1441,9 @@ export default function App() {
                         <SpotlightCard
                           className="rb-spot-card masthead-stats-card"
                           spotlightColor={spotColor}
-                          intensity={0.14}
-                          spotlightSize={200}
-                          borderGlow={0.5}
+                          intensity={0.025}
+                          spotlightSize={160}
+                          borderGlow={0.1}
                           proximity={0}
                           theme={theme}
                           flare={false}
@@ -1282,16 +1472,29 @@ export default function App() {
                             setSearchOpen(false);
                           }
                         }}
-                        placeholder="Search papers, codes, or branches"
+                        placeholder={isTiny ? 'Search papers or codes' : 'Search papers, codes, or branches'}
                         autoComplete="off"
                         spellCheck={false}
                       />
                       {query ? (
-                        <button type="button" className="search-clear" onClick={() => { setQuery(''); setBranchFilters([]); searchInputRef.current?.focus(); }}>Clear</button>
+                        <button type="button" className="search-clear" onClick={() => { setQuery(''); setBranchFilters([]); searchInputRef.current?.focus(); }}>
+                          Clear <span className="clear-esc">Esc</span>
+                        </button>
                       ) : (
                         <kbd className="kbd-hint">/</kbd>
                       )}
                     </div>
+                    {isHome && (data.loaded ? savedPapers.length > 0 : bookmarks.length > 0) && !hasQuery ? (
+                      <button
+                        type="button"
+                        className={`saved-toggle${showSaved ? ' active' : ''}`}
+                        aria-pressed={showSaved}
+                        onClick={() => setShowSaved((prev) => !prev)}
+                      >
+                        <BookmarkIcon filled={showSaved} />
+                        <span>Saved ({data.loaded ? savedPapers.length : bookmarks.length})</span>
+                      </button>
+                    ) : null}
                     {activeBranch || activeDept ? (
                       <div className="scope-switch" role="group" aria-label="Search scope">
                         <button type="button" className={`scope-btn ${!searchAllBranches ? 'active' : ''}`} onClick={() => setSearchAllBranches(false)}>In {activeBranch ? activeBranch.id : activeDept.title}</button>
@@ -1331,17 +1534,17 @@ export default function App() {
             fontFamily="'JetBrains Mono', ui-monospace, Menlo, monospace"
             fontSize={isCompact ? 11 : 13}
             spacing={isCompact ? 0.55 : 0.72}
-            density={isCompact ? 0.76 : 0.8}
-            baseOpacity={isLight ? (isCompact ? 0.1 : 0.11) : (isCompact ? 0.12 : 0.13)}
-            glitchAmount={isCompact ? 0.3 : 0.34}
-            speed={isCompact ? 0.44 : 0.5}
+            density={isCompact ? 0.72 : 0.78}
+            baseOpacity={isLight ? (isCompact ? 0.08 : 0.095) : (isCompact ? 0.085 : 0.105)}
+            glitchAmount={isCompact ? 0.15 : 0.20}
+            speed={isCompact ? 0.22 : 0.28}
             smooth={true}
-            interactive={true}
-            cursorRadius={isCompact ? 120 : 185}
-            clickEffect="burst"
-            flow={0.42}
-            edgeFade={isCompact ? 0.08 : 0.12}
-            centerFade={isCompact ? 0.3 : 0.46}
+            interactive={!isCompact}
+            cursorRadius={120}
+            clickEffect="none"
+            flow={0.22}
+            edgeFade={isCompact ? 0.09 : 0.12}
+            centerFade={isCompact ? 0.48 : 0.56}
             intro={false}
             lightMode={isLight}
             dpr={isCompact ? phoneBgDpr : bgDpr}
@@ -1356,10 +1559,13 @@ export default function App() {
           <div className="container nav-inner">
             <button type="button" className="brand" onClick={goHome}>
               <span className="brand-seal">
-                <img src="/assets/jcbust-logo.png" alt="J.C. Bose University of Science and Technology, YMCA logo" width="26" height="26" />
+                <picture>
+                  <source srcSet="/assets/jcbust-logo.webp" type="image/webp" />
+                  <img src="/assets/jcbust-logo.png" alt="J.C. Bose University of Science and Technology, YMCA logo" width="28" height="28" decoding="async" fetchPriority="high" />
+                </picture>
               </span>
               <span className="brand-text" translate="no">
-                <span className="brand-name">YMCA PYQ</span>
+                <span className="brand-name">YMCA <span className="brand-name-muted">PYQ</span></span>
                 <span className="brand-tag">JCBOSEUST</span>
               </span>
             </button>
@@ -1376,6 +1582,8 @@ export default function App() {
                 itemStyle="bare"
                 hoverEffect="glide"
                 indicator="pill"
+                bounce={0}
+                stretch={0}
                 highlightColor={isLight ? '#09090b' : '#eef0f5'}
                 highlightTextColor={isLight ? '#ffffff' : '#0c0e12'}
                 collapse="never"
@@ -1393,14 +1601,14 @@ export default function App() {
                 onFlipChange={(next) => setTheme(next ? 'light' : 'dark')}
                 axis="y"
                 flipOnClick={true}
-                draggable={true}
+                draggable={false}
                 tilt={true}
-                tiltMax={14}
+                tiltMax={7}
                 glare={true}
-                glareOpacity={0.18}
-                hoverScale={1.06}
-                stiffness={140}
-                damping={18}
+                glareOpacity={0.08}
+                hoverScale={1.02}
+                stiffness={220}
+                damping={26}
                 shadow={false}
                 background={isLight ? '#ffffff' : '#14171f'}
                 color={isLight ? '#09090b' : '#eef0f5'}
@@ -1411,9 +1619,10 @@ export default function App() {
               />
             </div>
           </div>
+          <div ref={scrollProgressRef} className="scroll-progress" aria-hidden="true" />
         </header>
 
-        <main className="container main-wrap">
+        <main className={`container main-wrap${isHome ? ' is-home' : ''}`}>
           {reducedMotion ? (
             <div className={isWide ? 'wide-shell' : 'reading-shell'}>
               {pageHeaderNode}
@@ -1451,9 +1660,12 @@ export default function App() {
               <div className="footer-brand">
                 <button type="button" className="brand footer-brand-btn" onClick={goHome}>
                   <span className="brand-seal is-sm">
-                    <img src="/assets/jcbust-logo.png" alt="" width="20" height="20" />
+                    <picture>
+                      <source srcSet="/assets/jcbust-logo.webp" type="image/webp" />
+                      <img src="/assets/jcbust-logo.png" alt="" width="20" height="20" loading="lazy" decoding="async" />
+                    </picture>
                   </span>
-                  <span className="brand-name" translate="no">YMCA PYQ</span>
+                  <span className="brand-name" translate="no">YMCA <span className="brand-name-muted">PYQ</span></span>
                 </button>
                 <p className="footer-desc">
                   B.Tech question papers for J.C. Bose University, YMCA
@@ -1486,13 +1698,13 @@ export default function App() {
           <button type="button" className="mobile-dock-btn" disabled={isHome && !searchOpen} onClick={goUpOneLevel}>
             <BackIcon /><span>Back</span>
           </button>
-          <button type="button" className={`mobile-dock-btn ${!isAbout && !hasQuery && !searchOpen ? 'active' : ''}`} onClick={goHome}>
+          <button type="button" className={`mobile-dock-btn ${!isAbout && !hasQuery && !searchOpen ? 'active' : ''}`} aria-current={!isAbout && !hasQuery && !searchOpen ? 'page' : undefined} onClick={goHome}>
             <GridIcon /><span>Depts</span>
           </button>
-          <button type="button" className={`mobile-dock-btn ${!isAbout && (hasQuery || searchOpen) ? 'active' : ''}`} onClick={openSearch}>
+          <button type="button" className={`mobile-dock-btn ${!isAbout && (hasQuery || searchOpen) ? 'active' : ''}`} aria-current={!isAbout && (hasQuery || searchOpen) ? 'page' : undefined} onClick={openSearch}>
             <SearchIcon /><span>Search</span>
           </button>
-          <button type="button" className={`mobile-dock-btn ${isAbout ? 'active' : ''}`} onClick={openAbout}>
+          <button type="button" className={`mobile-dock-btn ${isAbout ? 'active' : ''}`} aria-current={isAbout ? 'page' : undefined} onClick={openAbout}>
             <InfoIcon /><span>About</span>
           </button>
         </nav>
@@ -1508,10 +1720,11 @@ export default function App() {
               animate={{ opacity: 1 }}
               exit={reducedMotion ? undefined : { opacity: 0 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(e) => { if (e.target === e.currentTarget) setModalPaper(null); }}
+              onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
             >
               <motion.div
                 className="modal-dialog"
+                aria-labelledby="modalPaperTitle"
                 initial={reducedMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={reducedMotion ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
@@ -1519,7 +1732,7 @@ export default function App() {
               >
                 <div className="modal-header">
                   <div>
-                    <h2>{modalPaper.subject}</h2>
+                    <h2 id="modalPaperTitle">{modalPaper.subject}</h2>
                     <div className="modal-sub">{modalPaper.branchId} · {semShort(modalPaper.semester)} · {modalPaper.year}</div>
                   </div>
                   <div className="modal-actions">
@@ -1529,7 +1742,11 @@ export default function App() {
                         size="sm"
                         radius={8}
                         tint={accent}
-                        tintOpacity={0.18}
+                        tintOpacity={isLight ? 0.1 : 0.13}
+                        intensity={0.55}
+                        idleIntensity={0.18}
+                        glow={0.35}
+                        thickness={1}
                         textColor={isLight ? '#0055a4' : '#eef0f5'}
                         lineColor={accent}
                         baseColor={accent}
@@ -1541,7 +1758,10 @@ export default function App() {
                     ) : (
                       <a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>
                     )}
-                    <button ref={modalCloseRef} type="button" className="icon-btn" aria-label="Close preview" onClick={() => setModalPaper(null)}>×</button>
+                    <button ref={modalCloseRef} type="button" className="icon-btn modal-close-btn" aria-label="Close preview (Escape)" onClick={closeModal}>
+                      <span aria-hidden="true">×</span>
+                    </button>
+                    <kbd className="modal-esc" aria-hidden="true">Esc</kbd>
                   </div>
                 </div>
                 <div className="modal-body">
@@ -1551,6 +1771,16 @@ export default function App() {
             </motion.div>
           ) : null}
         </AnimatePresence>
+
+        <button
+          type="button"
+          className={`scroll-top-btn${showScrollTop ? ' is-visible' : ''}`}
+          aria-label="Scroll back to top"
+          tabIndex={showScrollTop ? 0 : -1}
+          onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })}
+        >
+          <ArrowUpIcon />
+        </button>
       </div>
     </>
   );

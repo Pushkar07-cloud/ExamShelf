@@ -7,6 +7,7 @@ Pure Python 3 standard library — zero external dependencies.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import hmac
 import html as html_lib
@@ -42,6 +43,33 @@ LOGIN_MAX_FAILURES = 10
 LOGIN_WINDOW_SECONDS = 60.0
 LOGIN_MAX_TRACKED_IPS = 2048
 _ENV_KEY_CACHE: dict[str, str] = {}
+_GZIP_LOCK = threading.Lock()
+_GZIP_CACHE: dict[tuple[str, int, int], bytes] = {}
+_GZIP_CACHE_MAX = 64
+
+COMPRESSIBLE_PREFIXES = (
+    "text/html",
+    "text/css",
+    "text/javascript",
+    "text/plain",
+    "application/javascript",
+    "application/json",
+    "image/svg+xml",
+)
+
+def _get_gzip_bytes(path: str, mtime_ns: int, fsize: int) -> bytes:
+    key = (path, mtime_ns, fsize)
+    with _GZIP_LOCK:
+        cached = _GZIP_CACHE.get(key)
+        if cached is not None:
+            return cached
+    with open(path, "rb") as f:
+        compressed = gzip.compress(f.read(), compresslevel=6)
+    with _GZIP_LOCK:
+        if len(_GZIP_CACHE) >= _GZIP_CACHE_MAX:
+            _GZIP_CACHE.clear()
+        _GZIP_CACHE[key] = compressed
+    return compressed
 
 CSP_HEADER = (
     "default-src 'self'; "
@@ -325,6 +353,7 @@ class PYQHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         self.send_header("Content-Security-Policy", CSP_HEADER)
 
     def _send_error_safe(self, status: int, message: str) -> None:
@@ -409,6 +438,12 @@ class PYQHandler(BaseHTTPRequestHandler):
                 legacy = "about.html" if req_lower.startswith("/about") else "index.html"
                 target = os.path.realpath(os.path.join(ROOT, legacy))
                 allowed_root = os.path.realpath(ROOT)
+        elif req_lower == "/robots.txt":
+            dist_robots = os.path.join(ROOT, "ui", "dist", "robots.txt")
+            pub_robots = os.path.join(ROOT, "ui", "public", "robots.txt")
+            chosen = dist_robots if os.path.isfile(dist_robots) else pub_robots
+            target = os.path.realpath(chosen)
+            allowed_root = os.path.realpath(os.path.join(ROOT, "ui"))
         elif req_lower == "/theme-init.js":
             dist_init = os.path.join(ROOT, "ui", "dist", "theme-init.js")
             pub_init = os.path.join(ROOT, "ui", "public", "theme-init.js")
@@ -459,11 +494,66 @@ class PYQHandler(BaseHTTPRequestHandler):
             ctype = "text/css; charset=utf-8"
         elif target.endswith(".js"):
             ctype = "text/javascript; charset=utf-8"
+        elif target.endswith(".webp"):
+            ctype = "image/webp"
+        elif target.endswith(".woff2"):
+            ctype = "font/woff2"
+        elif target.endswith(".txt"):
+            ctype = "text/plain; charset=utf-8"
         elif not ctype:
             ctype = "application/octet-stream"
 
-        fsize = os.path.getsize(target)
+        st = os.stat(target)
+        fsize = st.st_size
+        etag = f'W/"{st.st_mtime_ns:x}-{fsize:x}"'
+        is_admin_html = req_lower in ("/admin", "/admin/")
+        is_static_img = req_lower.startswith("/assets/") and target.lower().endswith((".webp", ".png", ".jpg", ".jpeg", ".svg", ".ico"))
+
+        if immutable_cache:
+            cache_control = "public, max-age=31536000, immutable"
+        elif is_admin_html:
+            cache_control = "no-store"
+        elif is_static_img:
+            cache_control = "public, max-age=2592000, stale-while-revalidate=86400"
+        elif req_lower in ("/theme-init.js", "/robots.txt"):
+            cache_control = "public, max-age=86400"
+        elif target == INDEX_PATH or target.endswith(".html") or target.endswith(".js") or target.endswith(".css"):
+            cache_control = "no-cache"
+        else:
+            cache_control = "public, max-age=3600"
+
+        if not is_admin_html and self.headers.get("If-None-Match") == etag:
+            self.send_response(HTTPStatus.NOT_MODIFIED)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache_control)
+            self._send_security_headers()
+            self.end_headers()
+            return
+
         range_hdr = self.headers.get("Range")
+        accept_enc = (self.headers.get("Accept-Encoding") or "").lower()
+        is_compressible = any(ctype.startswith(p) for p in COMPRESSIBLE_PREFIXES)
+        can_gzip = (
+            not range_hdr
+            and fsize >= 512
+            and "gzip" in accept_enc
+            and is_compressible
+        )
+        if can_gzip:
+            gz_bytes = _get_gzip_bytes(target, st.st_mtime_ns, fsize)
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
+            self.send_header("Content-Length", str(len(gz_bytes)))
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache_control)
+            self._send_security_headers()
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(gz_bytes)
+            return
+
         start = 0
         end = fsize - 1
         status = HTTPStatus.OK
@@ -492,14 +582,12 @@ class PYQHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(length))
+        self.send_header("ETag", etag)
+        if is_compressible:
+            self.send_header("Vary", "Accept-Encoding")
         if status == HTTPStatus.PARTIAL_CONTENT:
             self.send_header("Content-Range", f"bytes {start}-{end}/{fsize}")
-        if immutable_cache:
-            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
-        elif target == INDEX_PATH or target.endswith(".html") or target.endswith(".js") or target.endswith(".css"):
-            self.send_header("Cache-Control", "no-store")
-        else:
-            self.send_header("Cache-Control", "public, max-age=3600")
+        self.send_header("Cache-Control", cache_control)
         self._send_security_headers()
         self.end_headers()
 

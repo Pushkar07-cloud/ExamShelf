@@ -726,7 +726,7 @@ const placeFlap = (rank, count, phase, layout, g, pointer) => {
   const floor = g.tabH + g.h - 5 * g.scale - g.docH / 2;
   const mid = (count - 1) / 2;
   if (phase === 'open') {
-    const lift = g.tabH - g.h * 0.02;
+    const lift = g.tabH + g.h * 0.28;
     if (layout === 'stack') {
       const strip = Math.min(30 * g.scale, (g.h * 0.62) / Math.max(1, count - 1));
       const fit = 1.04 - rank * 0.05;
@@ -739,15 +739,15 @@ const placeFlap = (rank, count, phase, layout, g, pointer) => {
         s: fit
       };
     }
-    const gap = 12 * g.scale;
-    const fit = Math.min(0.94, (g.w * 2.3 - gap * (count - 1)) / (count * g.docW));
+    const gap = 10 * g.scale;
+    const fit = Math.min(0.84, (g.w * 2.0 - gap * (count - 1)) / (count * g.docW));
     const step = g.docW * fit + gap;
     const tidy = layout === 'row';
     return {
       x: g.w / 2 + (rank - mid) * step,
-      y: lift + (tidy ? 0 : SPREAD_DROP[rank] * g.h * 0.7),
+      y: lift + (tidy ? 0 : SPREAD_DROP[rank] * g.h * 0.55),
       z: 0,
-      r: tidy ? 0 : SPREAD_TURN[rank] * 0.55,
+      r: tidy ? 0 : SPREAD_TURN[rank] * 0.5,
       ry: 0,
       s: fit
     };
