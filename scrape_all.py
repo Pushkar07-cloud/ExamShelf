@@ -23,8 +23,6 @@ DATA_DIR = os.path.join(ROOT, "data")
 PAPERS_DIR = os.path.join(ROOT, "papers")
 
 CTX = ssl.create_default_context()
-CTX.check_hostname = False
-CTX.verify_mode = ssl.CERT_NONE
 
 BRANCHES = [
     {
@@ -690,6 +688,7 @@ def process_item(task: tuple[str, str, str]) -> list[dict]:
                     "sizeBytes": sz,
                     "dspaceUrl": f"{BASE}/xmlui/handle/{item_handle}",
                     "uploadedByAdmin": False,
+                    "tier": "core",
                 }
             )
     except Exception as e:
@@ -737,8 +736,11 @@ def main():
         "branches": BRANCHES,
         "papers": records,
     }
-    with open(os.path.join(DATA_DIR, "papers.json"), "w", encoding="utf-8") as f:
+    out_path = os.path.join(DATA_DIR, "papers.json")
+    tmp_path = out_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(out_json, f, indent=2, ensure_ascii=False)
+    os.replace(tmp_path, out_path)
 
     print(f"\nCOMPLETE in {time.time()-t0:.1f}s: {len(records)} PDFs indexed across {len(BRANCHES)} branches.", flush=True)
 

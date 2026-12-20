@@ -713,7 +713,7 @@ Pure Python standard library (`BaseHTTPRequestHandler`, `threading`, `hashlib`, 
 ### 12.1 Code Checkpoints
 | Lines | Symbol / Block | Responsibility |
 | --- | --- | --- |
-| `26–41` | Constants & Locks | `ROOT`, `DATA_DIR`, `PAPERS_DIR`, `INDEX_PATH`, `ADMIN_CONFIG_PATH`, `DEFAULT_ADMIN_PASS` (`ymca-admin-2026`), `MAX_UPLOAD_BYTES` (`25 MB`), `TOKEN_TTL_SECONDS` (`24 h`), `INDEX_LOCK`, `CONFIG_LOCK`, `LOGIN_LOCK`, `LOGIN_MAX_FAILURES` (`10`), `LOGIN_WINDOW_SECONDS` (`60.0`) |
+| `26–41` | Constants & Locks | `ROOT`, `DATA_DIR`, `PAPERS_DIR`, `INDEX_PATH`, `ADMIN_CONFIG_PATH`, `MAX_UPLOAD_BYTES` (`25 MB`), `TOKEN_TTL_SECONDS` (`24 h`), `PBKDF2_ITERATIONS` (`600,000`), `MIN_PASSCODE_LENGTH` (`12`), `INDEX_LOCK`, `CONFIG_LOCK`, `LOGIN_LOCK`, `LOGIN_MAX_FAILURES` (`10`), `LOGIN_WINDOW_SECONDS` (`60.0`) |
 | `42–54` | `CSP_HEADER` | Content-Security-Policy header attached to responses |
 | `55–79` | Login Rate Limiter | `_check_login_rate_limit(ip)`, `_record_login_failure(ip)`, `_clear_login_failures(ip)` |
 | `81–90` | Reused Helpers | `slug_folder`, `clean_subject_and_key` imported/fallback from `scrape_all.py` |
@@ -747,10 +747,7 @@ Pure Python standard library (`BaseHTTPRequestHandler`, `threading`, `hashlib`, 
   - `Cache-Control: no-store` on JSON APIs and `.html`/`.js`/`.css`/`.json`
   - `Cache-Control: public, max-age=3600` on static binaries (PDFs, fonts, images)
 - **PDF streaming:** Supports `Accept-Ranges: bytes` and `Range: bytes=start-end` (`206 Partial Content` + `Content-Range`, or `416` if out of range) so Chrome/Safari PDF iframes seek cleanly across large scanned papers.
-- **Explicit `404` blocks (`server.py:315–318`):**
-  - `admin_config.json`, `server.py`, `scrape_all.py`, `README.md`, `.DS_Store`, `.gitignore`
-  - Any path containing `/.git` or `/.agents`
-  - Path traversal attempts fail `os.path.realpath` containment checks.
+- **Strict static allowlist (`server.py`):** Serves only `/`, `/about`, `/admin`, `/theme-init.js`, `/rb-assets/*`, `/assets/*`, `/data/papers.json`, `/papers/*`, and root admin/legacy assets (`styles.css`, `theme.js`, `app.js`, `admin.js`). Case-insensitive matching prevents macOS APFS bypasses for `/ADMIN_CONFIG.JSON`, `/SERVER.PY`, `/.GIT/*`, `/.serena/*`, or `/README.md` (`404`). Path traversal fails `os.path.realpath` containment checks.
 
 ---
 
@@ -766,7 +763,7 @@ Served **only** when visiting `/admin` or `/admin/`. Intentionally excluded from
   - `194–235`: `setSelectedPdf`, `deletePaper` (`DELETE /api/admin/papers/<id>`)
   - `236–424`: `bindEvents` (`POST /api/admin/login`, `POST /api/admin/upload`, `POST /api/admin/password`)
   - `425–453`: `init` (`GET /data/papers.json`, `GET /api/admin/status`)
-- **First-run default passcode:** `ymca-admin-2026` (change via `YMCA_PYQ_ADMIN_KEY`, `python3 server.py --set-password "<new>"`, or `/admin` Passcode tab).
+- **Initial passcode:** Generated randomly on first run (printed once to server stdout) or provided via `YMCA_PYQ_ADMIN_KEY` / `python3 server.py --set-password "<new>"` (min `12` chars; change anytime in `/admin` Passcode tab).
 
 ### 13.2 Legacy Vanilla Student Frontend (Retained Fallback)
 When `ui/dist/index.html` exists (current state), `server.py` serves the React SPA for `/` and `/about`. Legacy files remain at repo root (note `styles.css` and `theme.js` are still actively loaded by `admin.html`):

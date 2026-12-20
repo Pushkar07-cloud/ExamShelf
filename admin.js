@@ -37,6 +37,7 @@
     manageSearchInput: document.getElementById("manageSearchInput"),
     manageFilterScope: document.getElementById("manageFilterScope"),
     adminUploadsList: document.getElementById("adminUploadsList"),
+    currentPassInput: document.getElementById("currentPassInput"),
     newPassInput: document.getElementById("newPassInput"),
     passChangeFeedback: document.getElementById("passChangeFeedback"),
     pdfModal: document.getElementById("pdfModal"),
@@ -53,7 +54,8 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function encodePath(p) {
@@ -71,9 +73,29 @@
     return s > 0 ? `Sem ${s}` : "Misc";
   }
 
-  function showFeedback(el, msg, isError = false, actionHtml = "") {
+  async function safeJson(res) {
+    try {
+      return await res.json();
+    } catch {
+      return {};
+    }
+  }
+
+  function showFeedback(el, msg, isError = false, action = null) {
     el.className = `feedback-line ${isError ? "is-error" : "is-ok"}`;
-    el.innerHTML = `<span>${escapeHtml(msg)}</span>${actionHtml}`;
+    el.textContent = "";
+    const span = document.createElement("span");
+    span.textContent = msg;
+    el.appendChild(span);
+    if (action && action.href && action.label) {
+      const a = document.createElement("a");
+      a.className = "btn-secondary btn-compact";
+      a.href = action.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = action.label;
+      el.appendChild(a);
+    }
     el.classList.remove("hidden");
   }
 
@@ -166,6 +188,7 @@
   }
 
   function openPreview(paper) {
+    if (!paper || typeof paper.path !== "string" || !paper.path.startsWith("papers/")) return;
     lastFocusedEl = document.activeElement;
     const href = encodePath(paper.path);
     els.modalTitle.textContent = paper.subject;
@@ -213,7 +236,7 @@
         method: "DELETE",
         headers: { Authorization: `Bearer ${state.token}` },
       });
-      const data = await res.json();
+      const data = await safeJson(res);
       if (res.status === 401) {
         state.unlocked = false;
         state.token = "";
@@ -222,14 +245,16 @@
         return;
       }
       if (!res.ok || !data.ok) {
-        alert(data.error || "Delete failed");
+        showFeedback(els.uploadFeedback, data.error || "Delete failed", true);
+        setTab("upload");
         return;
       }
       state.papers = state.papers.filter((p) => p.id !== paperId);
       state.confirmDeleteId = null;
       renderManageList();
     } catch {
-      alert("Network error deleting paper.");
+      showFeedback(els.uploadFeedback, "Network error deleting paper.", true);
+      setTab("upload");
     }
   }
 
@@ -252,7 +277,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ password: els.adminPassInput.value }),
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok || !data.ok) {
           showFeedback(els.adminLoginFeedback, data.error || "Authentication failed", true);
           return;
@@ -268,7 +293,15 @@
       }
     });
 
-    els.adminLockBtn.addEventListener("click", () => {
+    els.adminLockBtn.addEventListener("click", async () => {
+      if (state.token) {
+        try {
+          await fetch("/api/admin/logout", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${state.token}` },
+          });
+        } catch {}
+      }
       state.token = "";
       state.unlocked = false;
       state.confirmDeleteId = null;
@@ -320,7 +353,7 @@
           headers: { Authorization: `Bearer ${state.token}` },
           body: fd,
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (res.status === 401) {
           state.unlocked = false;
           state.token = "";
@@ -345,7 +378,7 @@
           els.uploadFeedback,
           `Uploaded to ${p.branchId} · ${semShort(p.semester)} · ${p.subject}`,
           false,
-          `<a class="btn-secondary btn-compact" href="${portalUrl}" target="_blank" rel="noopener">View on portal</a>`
+          { href: portalUrl, label: "View on portal" }
         );
       } catch {
         showFeedback(els.uploadFeedback, "Upload request failed.", true);
@@ -382,15 +415,26 @@
             "Content-Type": "application/json",
             Authorization: `Bearer ${state.token}`,
           },
-          body: JSON.stringify({ newPassword: els.newPassInput.value }),
+          body: JSON.stringify({
+            currentPassword: els.currentPassInput ? els.currentPassInput.value : "",
+            newPassword: els.newPassInput.value,
+          }),
         });
-        const data = await res.json();
+        const data = await safeJson(res);
+        if (res.status === 401 && data.error === "Admin authentication required") {
+          state.unlocked = false;
+          state.token = "";
+          sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+          syncLockView();
+          return;
+        }
         if (!res.ok || !data.ok) {
           showFeedback(els.passChangeFeedback, data.error || "Could not update passcode", true);
           return;
         }
         state.token = data.token;
         sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
+        if (els.currentPassInput) els.currentPassInput.value = "";
         els.newPassInput.value = "";
         showFeedback(els.passChangeFeedback, "Admin passcode updated.", false);
       } catch {

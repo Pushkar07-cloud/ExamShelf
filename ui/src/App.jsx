@@ -175,6 +175,14 @@ function yearSummary(list) {
   return `${yrs[0]}–${yrs[yrs.length - 1]}`;
 }
 
+function safeDecode(s) {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return '';
+  }
+}
+
 function parseRoute(pathname, hash) {
   const cleanHash = (hash || '').replace(/^#\/?/, '');
   const empty = { page: 'home', deptId: null, branchId: null, sem: null, inOther: false, viewAll: false, subject: null };
@@ -185,11 +193,11 @@ function parseRoute(pathname, hash) {
   const parts = cleanHash.split('/').filter(Boolean);
   if (parts[0] === 'about') return { ...empty, page: 'about' };
   if (parts[0] === 'dept' && parts[1]) {
-    const dId = decodeURIComponent(parts[1]);
+    const dId = safeDecode(parts[1]);
     return getDept(dId) ? { ...empty, deptId: dId } : empty;
   }
   if (parts[0] === 'branch' && parts[1]) {
-    const bId = decodeURIComponent(parts[1]);
+    const bId = safeDecode(parts[1]);
     const dept = getDeptForBranch(bId);
     if (!dept || bId === 'Common') return empty;
     const next = { ...empty, deptId: dept.id, branchId: bId };
@@ -200,9 +208,9 @@ function parseRoute(pathname, hash) {
         if (parts[4] === 'other') {
           next.inOther = true;
           if (parts[5] === 'all') next.viewAll = true;
-          else if (parts[5]) next.subject = decodeURIComponent(parts[5]);
+          else if (parts[5]) next.subject = safeDecode(parts[5]);
         } else if (parts[4] === 'all') next.viewAll = true;
-        else if (parts[4]) next.subject = decodeURIComponent(parts[4]);
+        else if (parts[4]) next.subject = safeDecode(parts[4]);
       }
     }
     return next;

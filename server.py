@@ -28,9 +28,11 @@ DATA_DIR = os.path.join(ROOT, "data")
 PAPERS_DIR = os.path.join(ROOT, "papers")
 INDEX_PATH = os.path.join(DATA_DIR, "papers.json")
 ADMIN_CONFIG_PATH = os.path.join(ROOT, "admin_config.json")
-DEFAULT_ADMIN_PASS = "ymca-admin-2026"
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB
 TOKEN_TTL_SECONDS = 24 * 3600
+PBKDF2_ITERATIONS = 600_000
+LEGACY_PBKDF2_ITERATIONS = 120_000
+MIN_PASSCODE_LENGTH = 12
 
 INDEX_LOCK = threading.Lock()
 CONFIG_LOCK = threading.Lock()
@@ -38,6 +40,8 @@ LOGIN_LOCK = threading.Lock()
 LOGIN_FAILURES: dict[str, list[float]] = {}
 LOGIN_MAX_FAILURES = 10
 LOGIN_WINDOW_SECONDS = 60.0
+LOGIN_MAX_TRACKED_IPS = 2048
+_ENV_KEY_CACHE: dict[str, str] = {}
 
 CSP_HEADER = (
     "default-src 'self'; "
@@ -45,24 +49,53 @@ CSP_HEADER = (
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com; "
     "img-src 'self' data:; "
+    "connect-src 'self'; "
     "frame-src 'self'; "
     "object-src 'self'; "
+    "form-action 'self'; "
     "base-uri 'self'; "
     "frame-ancestors 'self'"
 )
+
+STATIC_ROOT_FILES = {
+    "styles.css",
+    "theme.js",
+    "app.js",
+    "admin.js",
+}
+STATIC_ALLOWED_PREFIXES = (
+    "/assets/",
+    "/papers/",
+    "/rb-assets/",
+)
+
+
+def _prune_login_failures_locked(now: float) -> None:
+    stale = [k for k, v in LOGIN_FAILURES.items() if not v or now - v[-1] >= LOGIN_WINDOW_SECONDS]
+    for k in stale:
+        LOGIN_FAILURES.pop(k, None)
+    if len(LOGIN_FAILURES) > LOGIN_MAX_TRACKED_IPS:
+        oldest = sorted(LOGIN_FAILURES.items(), key=lambda kv: kv[1][-1] if kv[1] else 0.0)
+        for k, _ in oldest[: len(LOGIN_FAILURES) - LOGIN_MAX_TRACKED_IPS]:
+            LOGIN_FAILURES.pop(k, None)
 
 
 def _check_login_rate_limit(ip: str) -> bool:
     now = time.monotonic()
     with LOGIN_LOCK:
+        _prune_login_failures_locked(now)
         hits = [t for t in LOGIN_FAILURES.get(ip, []) if now - t < LOGIN_WINDOW_SECONDS]
-        LOGIN_FAILURES[ip] = hits
+        if hits:
+            LOGIN_FAILURES[ip] = hits
+        else:
+            LOGIN_FAILURES.pop(ip, None)
         return len(hits) < LOGIN_MAX_FAILURES
 
 
 def _record_login_failure(ip: str) -> None:
     now = time.monotonic()
     with LOGIN_LOCK:
+        _prune_login_failures_locked(now)
         hits = [t for t in LOGIN_FAILURES.get(ip, []) if now - t < LOGIN_WINDOW_SECONDS]
         hits.append(now)
         LOGIN_FAILURES[ip] = hits
@@ -88,72 +121,123 @@ except Exception:
         return cleaned, key
 
 
-def _pbkdf2_hash(password: str, salt_hex: str) -> str:
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), 120_000)
+def _pbkdf2_hash(password: str, salt_hex: str, iterations: int = PBKDF2_ITERATIONS) -> str:
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), iterations)
     return dk.hex()
 
 
-def ensure_admin_config(override_password: str | None = None) -> dict:
-    with CONFIG_LOCK:
-        env_pass = os.environ.get("YMCA_PYQ_ADMIN_KEY")
-        if os.path.exists(ADMIN_CONFIG_PATH) and not override_password:
-            with open(ADMIN_CONFIG_PATH, "r", encoding="utf-8") as f:
-                cfg = json.load(f)
-            if env_pass:
-                cfg["salt"] = cfg.get("salt") or secrets.token_hex(16)
-                cfg["passHash"] = _pbkdf2_hash(env_pass, cfg["salt"])
-                cfg["isDefaultPassword"] = False
-            return cfg
-
-        initial_pass = override_password or env_pass or DEFAULT_ADMIN_PASS
-        salt = secrets.token_hex(16)
-        cfg = {
-            "salt": salt,
-            "passHash": _pbkdf2_hash(initial_pass, salt),
-            "signingSecret": secrets.token_hex(32),
-            "isDefaultPassword": (override_password is None and not env_pass),
-            "updatedAt": datetime.now(timezone.utc).isoformat(),
-        }
-        tmp = ADMIN_CONFIG_PATH + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
+def _write_admin_config_atomic(cfg: dict) -> None:
+    tmp = ADMIN_CONFIG_PATH + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
-        os.replace(tmp, ADMIN_CONFIG_PATH)
+    except Exception:
         try:
-            os.chmod(ADMIN_CONFIG_PATH, 0o600)
+            os.remove(tmp)
         except OSError:
             pass
-        return cfg
+        raise
+    os.replace(tmp, ADMIN_CONFIG_PATH)
+    try:
+        os.chmod(ADMIN_CONFIG_PATH, 0o600)
+    except OSError:
+        pass
+
+
+def _cached_env_hash(env_pass: str, salt: str, iterations: int) -> str:
+    cache_key = f"{hashlib.sha256(env_pass.encode('utf-8')).hexdigest()}:{salt}:{iterations}"
+    if cache_key not in _ENV_KEY_CACHE:
+        _ENV_KEY_CACHE.clear()
+        _ENV_KEY_CACHE[cache_key] = _pbkdf2_hash(env_pass, salt, iterations)
+    return _ENV_KEY_CACHE[cache_key]
+
+
+def ensure_admin_config(override_password: str | None = None, bump_token_version: bool = False) -> tuple[dict, str | None]:
+    with CONFIG_LOCK:
+        env_pass = os.environ.get("YMCA_PYQ_ADMIN_KEY")
+        existing: dict | None = None
+        if os.path.exists(ADMIN_CONFIG_PATH):
+            with open(ADMIN_CONFIG_PATH, "r", encoding="utf-8") as f:
+                existing = json.load(f)
+
+        if existing is not None and not override_password and not bump_token_version:
+            if env_pass:
+                salt = existing.get("salt") or secrets.token_hex(16)
+                iters = int(existing.get("iterations", PBKDF2_ITERATIONS))
+                existing["salt"] = salt
+                existing["iterations"] = iters
+                existing["passHash"] = _cached_env_hash(env_pass, salt, iters)
+                existing["isDefaultPassword"] = False
+            return existing, None
+
+        if bump_token_version and existing is not None and not override_password:
+            existing["tokenVersion"] = int(existing.get("tokenVersion", 1)) + 1
+            existing["updatedAt"] = datetime.now(timezone.utc).isoformat()
+            _write_admin_config_atomic(existing)
+            return existing, None
+
+        generated_pass: str | None = None
+        if override_password:
+            initial_pass = override_password
+        elif env_pass:
+            initial_pass = env_pass
+        else:
+            generated_pass = secrets.token_urlsafe(12)
+            initial_pass = generated_pass
+
+        salt = secrets.token_hex(16)
+        next_version = int(existing.get("tokenVersion", 0)) + 1 if existing else 1
+        cfg = {
+            "salt": salt,
+            "iterations": PBKDF2_ITERATIONS,
+            "passHash": _pbkdf2_hash(initial_pass, salt, PBKDF2_ITERATIONS),
+            "signingSecret": secrets.token_hex(32),
+            "tokenVersion": next_version,
+            "isDefaultPassword": False,
+            "updatedAt": datetime.now(timezone.utc).isoformat(),
+        }
+        _write_admin_config_atomic(cfg)
+        return cfg, generated_pass
 
 
 def verify_password(password: str) -> bool:
-    cfg = ensure_admin_config()
-    cand = _pbkdf2_hash(password, cfg["salt"])
+    cfg, _ = ensure_admin_config()
+    iters = int(cfg.get("iterations", LEGACY_PBKDF2_ITERATIONS))
+    cand = _pbkdf2_hash(password, cfg["salt"], iters)
     return hmac.compare_digest(cand, cfg["passHash"])
 
 
 def issue_token() -> tuple[str, int]:
-    cfg = ensure_admin_config()
+    cfg, _ = ensure_admin_config()
     exp = int(time.time()) + TOKEN_TTL_SECONDS
     nonce = secrets.token_hex(8)
-    payload = f"admin:{exp}:{nonce}"
+    ver = int(cfg.get("tokenVersion", 1))
+    payload = f"admin:{ver}:{exp}:{nonce}"
     sig = hmac.new(cfg["signingSecret"].encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{payload}:{sig}", exp
 
 
 def verify_token(token: str | None) -> bool:
-    if not token or token.count(":") != 3:
+    if not token:
         return False
-    role, exp_str, nonce, sig = token.split(":", 3)
+    parts = token.split(":")
+    if len(parts) != 5:
+        return False
+    role, ver_str, exp_str, nonce, sig = parts
     if role != "admin":
         return False
     try:
+        ver = int(ver_str)
         exp = int(exp_str)
     except ValueError:
         return False
     if exp < int(time.time()):
         return False
-    cfg = ensure_admin_config()
-    payload = f"{role}:{exp_str}:{nonce}"
+    cfg, _ = ensure_admin_config()
+    if ver != int(cfg.get("tokenVersion", 1)):
+        return False
+    payload = f"{role}:{ver_str}:{exp_str}:{nonce}"
     expected = hmac.new(cfg["signingSecret"].encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return hmac.compare_digest(sig, expected)
 
@@ -224,17 +308,27 @@ def parse_multipart_form(content_type: str, body: bytes) -> tuple[dict[str, str]
 
 class PYQHandler(BaseHTTPRequestHandler):
     server_version = "YMCAPYQ/1.0"
+    timeout = 30
+
+    def version_string(self) -> str:
+        return self.server_version
 
     def log_message(self, format: str, *args) -> None:
-        # Quiet asset logs, keep API/error visibility clean
-        if args and str(args[0]).startswith(("POST ", "DELETE ", "PUT ")):
-            sys.stderr.write(f"[api] {format % args}\n")
+        # Quiet normal asset logs; keep mutating API and >=400 error visibility clean
+        if not args:
+            return
+        msg = format % args
+        if str(args[0]).startswith(("POST ", "DELETE ", "PUT ")) or (len(args) >= 2 and str(args[1]).startswith(("4", "5"))):
+            sys.stderr.write(f"[http] {msg}\n")
 
     def _send_security_headers(self) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("Content-Security-Policy", CSP_HEADER)
+
+    def _send_error_safe(self, status: int, message: str) -> None:
+        self._send_json(status, {"ok": False, "error": message})
 
     def _send_json(self, status: int, payload: dict) -> None:
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -244,9 +338,12 @@ class PYQHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self._send_security_headers()
         self.end_headers()
-        self.wfile.write(raw)
+        if self.command != "HEAD":
+            self.wfile.write(raw)
 
     def _read_body(self, max_bytes: int) -> bytes:
+        if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
+            raise ValueError("Chunked transfer encoding is not supported")
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
@@ -270,12 +367,20 @@ class PYQHandler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def do_HEAD(self) -> None:
+        self.do_GET()
+
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         req_path = urllib.parse.unquote(parsed.path)
+        req_lower = req_path.lower()
+
+        if "\x00" in req_path:
+            self._send_error_safe(HTTPStatus.BAD_REQUEST, "Invalid path")
+            return
 
         if req_path == "/api/admin/status":
-            cfg = ensure_admin_config()
+            cfg, _ = ensure_admin_config()
             authed = verify_token(self._bearer_token())
             self._send_json(
                 HTTPStatus.OK,
@@ -291,34 +396,60 @@ class PYQHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True})
             return
 
-        if req_path in ("/", "/about", "/about/"):
+        # Strict allowlist routing (eliminates case-insensitive APFS denylist bypass)
+        target: str | None = None
+        allowed_root: str | None = None
+        immutable_cache = False
+        if req_lower in ("/", "/about", "/about/"):
             dist_index = os.path.join(ROOT, "ui", "dist", "index.html")
             if os.path.isfile(dist_index):
                 target = os.path.realpath(dist_index)
+                allowed_root = os.path.realpath(os.path.join(ROOT, "ui", "dist"))
             else:
-                req_path = "/about.html" if req_path.startswith("/about") else "/index.html"
-                target = os.path.realpath(os.path.join(ROOT, req_path.lstrip("/")))
-        elif req_path.startswith("/rb-assets/"):
+                legacy = "about.html" if req_lower.startswith("/about") else "index.html"
+                target = os.path.realpath(os.path.join(ROOT, legacy))
+                allowed_root = os.path.realpath(ROOT)
+        elif req_lower == "/theme-init.js":
+            dist_init = os.path.join(ROOT, "ui", "dist", "theme-init.js")
+            pub_init = os.path.join(ROOT, "ui", "public", "theme-init.js")
+            chosen = dist_init if os.path.isfile(dist_init) else pub_init
+            target = os.path.realpath(chosen)
+            allowed_root = os.path.realpath(os.path.join(ROOT, "ui"))
+        elif req_lower.startswith("/rb-assets/"):
+            allowed_root = os.path.realpath(os.path.join(ROOT, "ui", "dist", "rb-assets"))
             target = os.path.realpath(os.path.join(ROOT, "ui", "dist", req_path.lstrip("/")))
-        elif req_path in ("/admin", "/admin/"):
-            req_path = "/admin.html"
+            immutable_cache = True
+        elif req_lower in ("/admin", "/admin/"):
+            allowed_root = os.path.realpath(ROOT)
+            target = os.path.realpath(os.path.join(ROOT, "admin.html"))
+        elif req_lower == "/data/papers.json":
+            allowed_root = os.path.realpath(DATA_DIR)
+            target = os.path.realpath(INDEX_PATH)
+        elif req_lower.startswith("/assets/"):
+            allowed_root = os.path.realpath(os.path.join(ROOT, "assets"))
             target = os.path.realpath(os.path.join(ROOT, req_path.lstrip("/")))
+        elif req_lower.startswith("/papers/"):
+            allowed_root = os.path.realpath(PAPERS_DIR)
+            target = os.path.realpath(os.path.join(ROOT, req_path.lstrip("/")))
+        elif req_lower.lstrip("/") in STATIC_ROOT_FILES:
+            allowed_root = os.path.realpath(ROOT)
+            target = os.path.realpath(os.path.join(ROOT, req_lower.lstrip("/")))
         else:
-            rel = req_path.lstrip("/")
-            target = os.path.realpath(os.path.join(ROOT, rel))
-        root_real = os.path.realpath(ROOT)
-        if not (target == root_real or target.startswith(root_real + os.sep)):
-            self.send_error(HTTPStatus.FORBIDDEN, "Access denied")
+            self._send_error_safe(HTTPStatus.NOT_FOUND, "Not found")
             return
 
-        # Prevent exposing sensitive local config/scripts/docs directly over HTTP
-        blocked_files = {"admin_config.json", "server.py", "scrape_all.py", "README.md", ".DS_Store", ".gitignore"}
-        if os.path.basename(target) in blocked_files or "/.git" in req_path or "/.agents" in req_path:
-            self.send_error(HTTPStatus.NOT_FOUND, "Not found")
+        if not target or not allowed_root or not target.startswith(allowed_root + os.sep):
+            self._send_error_safe(HTTPStatus.FORBIDDEN, "Access denied")
+            return
+
+        # Reject dotfiles/hidden segments inside allowed prefixes
+        rel_parts = os.path.relpath(target, allowed_root).split(os.sep)
+        if any(part.startswith(".") for part in rel_parts):
+            self._send_error_safe(HTTPStatus.NOT_FOUND, "Not found")
             return
 
         if not os.path.isfile(target):
-            self.send_error(HTTPStatus.NOT_FOUND, "File not found")
+            self._send_error_safe(HTTPStatus.NOT_FOUND, "File not found")
             return
 
         ctype, _ = mimetypes.guess_type(target)
@@ -363,14 +494,16 @@ class PYQHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(length))
         if status == HTTPStatus.PARTIAL_CONTENT:
             self.send_header("Content-Range", f"bytes {start}-{end}/{fsize}")
-        if target == INDEX_PATH or target.endswith(".html") or target.endswith(".js") or target.endswith(".css"):
+        if immutable_cache:
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        elif target == INDEX_PATH or target.endswith(".html") or target.endswith(".js") or target.endswith(".css"):
             self.send_header("Cache-Control", "no-store")
         else:
             self.send_header("Cache-Control", "public, max-age=3600")
         self._send_security_headers()
         self.end_headers()
 
-        if length > 0:
+        if self.command != "HEAD" and length > 0:
             with open(target, "rb") as f:
                 f.seek(start)
                 remaining = length
@@ -392,6 +525,8 @@ class PYQHandler(BaseHTTPRequestHandler):
                 return
             try:
                 body = json.loads(self._read_body(16 * 1024).decode("utf-8"))
+                if not isinstance(body, dict):
+                    raise ValueError("JSON object required")
             except Exception:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
                 return
@@ -405,17 +540,30 @@ class PYQHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "token": token, "expiresAt": exp})
             return
 
+        if req_path == "/api/admin/logout":
+            if not self._require_admin():
+                return
+            ensure_admin_config(bump_token_version=True)
+            self._send_json(HTTPStatus.OK, {"ok": True})
+            return
+
         if req_path == "/api/admin/password":
             if not self._require_admin():
                 return
             try:
                 body = json.loads(self._read_body(16 * 1024).decode("utf-8"))
+                if not isinstance(body, dict):
+                    raise ValueError("JSON object required")
             except Exception:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
                 return
+            current_pw = str(body.get("currentPassword", ""))
+            if not verify_password(current_pw):
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Current passcode is incorrect"})
+                return
             new_pw = str(body.get("newPassword", "")).strip()
-            if len(new_pw) < 4:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Passcode must be at least 4 characters"})
+            if len(new_pw) < MIN_PASSCODE_LENGTH:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Passcode must be at least {MIN_PASSCODE_LENGTH} characters"})
                 return
             ensure_admin_config(override_password=new_pw)
             token, exp = issue_token()
@@ -439,8 +587,8 @@ class PYQHandler(BaseHTTPRequestHandler):
             if not file_bytes or len(file_bytes) > MAX_UPLOAD_BYTES:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "File must be non-empty and under 25 MB"})
                 return
-            if b"%PDF-" not in file_bytes[:1024]:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Uploaded file is not a valid PDF (%PDF- header missing)"})
+            if not file_bytes.startswith(b"%PDF-"):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Uploaded file is not a valid PDF (must start with %PDF-)"})
                 return
 
             branch_id = fields.get("branchId", "").strip()
@@ -449,6 +597,8 @@ class PYQHandler(BaseHTTPRequestHandler):
             title_raw = fields.get("title", "").strip()
             course_code = fields.get("courseCode", "").strip().upper()[:48]
             year_raw = fields.get("year", "").strip()
+            tier_raw = fields.get("tier", "core").strip().lower()
+            tier = tier_raw if tier_raw in ("core", "elective") else "core"
 
             try:
                 sem = int(sem_raw)
@@ -460,61 +610,82 @@ class PYQHandler(BaseHTTPRequestHandler):
             if not subject_raw:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Subject name is required"})
                 return
+            max_year = datetime.now().year + 1
             if not year_raw:
                 year_raw = str(datetime.now().year)
-            if not re.fullmatch(r"20\d{2}|Unknown", year_raw):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Year must be a 4-digit year (e.g. 2026)"})
-                return
-
-            with INDEX_LOCK:
-                if not os.path.exists(INDEX_PATH):
-                    data = {"generatedAt": datetime.now(timezone.utc).isoformat(), "totalPapers": 0, "branches": DEFAULT_BRANCHES, "papers": []}
-                else:
-                    with open(INDEX_PATH, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-
-                valid_branches = {b["id"] for b in data.get("branches", DEFAULT_BRANCHES)}
-                if branch_id not in valid_branches:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Unknown branch: {branch_id}"})
+            if year_raw != "Unknown":
+                if not re.fullmatch(r"\d{4}", year_raw) or not (2000 <= int(year_raw) <= max_year):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Year must be between 2000 and {max_year} (or Unknown)"})
                     return
 
-                subject_clean, canon_key = clean_subject_and_key(subject_raw)
-                title = title_raw or (f"{subject_clean} ({course_code})" if course_code else subject_clean)
+            # Validate branch & write PDF before acquiring INDEX_LOCK for index update
+            snapshot = read_index_safe()
+            valid_branches = {b["id"] for b in snapshot.get("branches", DEFAULT_BRANCHES)}
+            if branch_id not in valid_branches:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Unknown branch: {branch_id}"})
+                return
 
-                safe_fn = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "_", orig_fn or "paper.pdf").strip()
-                if not safe_fn.lower().endswith(".pdf"):
-                    safe_fn += ".pdf"
-                stem, ext = os.path.splitext(safe_fn)
-                short_uid = secrets.token_hex(4)
-                stored_name = f"{year_raw}_{stem[:64]}_admin_{short_uid}{ext}"
-                sem_folder = f"Sem_{sem}" if sem > 0 else "Misc"
-                rel_path = os.path.join("papers", branch_id, sem_folder, slug_folder(subject_clean), stored_name)
-                abs_path = os.path.join(ROOT, rel_path)
-                os.makedirs(os.path.dirname(abs_path), exist_ok=True)
-                with open(abs_path, "wb") as f:
-                    f.write(file_bytes)
+            subject_clean, canon_key = clean_subject_and_key(subject_raw)
+            title = title_raw or (f"{subject_clean} ({course_code})" if course_code else subject_clean)
 
-                record = {
-                    "id": f"admin-{short_uid}",
-                    "branchId": branch_id,
-                    "semester": sem,
-                    "subject": subject_clean,
-                    "canonicalKey": canon_key,
-                    "title": title,
-                    "courseCode": course_code,
-                    "year": year_raw,
-                    "date": year_raw,
-                    "filename": safe_fn,
-                    "path": rel_path.replace(os.sep, "/"),
-                    "sizeBytes": len(file_bytes),
-                    "dspaceUrl": "",
-                    "uploadedByAdmin": True,
-                    "uploadedAt": datetime.now(timezone.utc).isoformat(),
-                }
-                data["papers"].insert(0, record)
-                data["totalPapers"] = len(data["papers"])
-                data["generatedAt"] = datetime.now(timezone.utc).isoformat()
-                write_index_atomic(data)
+            safe_fn = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "_", orig_fn or "paper.pdf").strip()
+            if not safe_fn.lower().endswith(".pdf"):
+                safe_fn += ".pdf"
+            stem, ext = os.path.splitext(safe_fn)
+            short_uid = secrets.token_hex(6)
+            stored_name = f"{year_raw}_{stem[:64]}_admin_{short_uid}{ext}"
+            sem_folder = f"Sem_{sem}" if sem > 0 else "Misc"
+            rel_path = os.path.join("papers", branch_id, sem_folder, slug_folder(subject_clean), stored_name)
+            abs_path = os.path.realpath(os.path.join(ROOT, rel_path))
+            papers_real = os.path.realpath(PAPERS_DIR)
+            if not abs_path.startswith(papers_real + os.sep):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid target path"})
+                return
+            os.makedirs(os.path.dirname(abs_path), exist_ok=True)
+            with open(abs_path, "wb") as f:
+                f.write(file_bytes)
+
+            record = {
+                "id": f"admin-{short_uid}",
+                "branchId": branch_id,
+                "semester": sem,
+                "subject": subject_clean,
+                "canonicalKey": canon_key,
+                "title": title,
+                "courseCode": course_code,
+                "year": year_raw,
+                "date": year_raw,
+                "filename": safe_fn,
+                "path": rel_path.replace(os.sep, "/"),
+                "sizeBytes": len(file_bytes),
+                "dspaceUrl": "",
+                "uploadedByAdmin": True,
+                "tier": tier,
+                "uploadedAt": datetime.now(timezone.utc).isoformat(),
+            }
+
+            try:
+                with INDEX_LOCK:
+                    if not os.path.exists(INDEX_PATH):
+                        data = {"generatedAt": datetime.now(timezone.utc).isoformat(), "totalPapers": 0, "branches": DEFAULT_BRANCHES, "papers": []}
+                    else:
+                        with open(INDEX_PATH, "r", encoding="utf-8") as f:
+                            data = json.load(f)
+                    existing_ids = {p.get("id") for p in data.get("papers", [])}
+                    while record["id"] in existing_ids:
+                        short_uid = secrets.token_hex(6)
+                        record["id"] = f"admin-{short_uid}"
+                    data["papers"].insert(0, record)
+                    data["totalPapers"] = len(data["papers"])
+                    data["generatedAt"] = datetime.now(timezone.utc).isoformat()
+                    write_index_atomic(data)
+            except Exception:
+                try:
+                    os.remove(abs_path)
+                except OSError:
+                    pass
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": "Failed to update paper index"})
+                return
 
             self._send_json(HTTPStatus.CREATED, {"ok": True, "paper": record, "totalPapers": data["totalPapers"]})
             return
@@ -578,18 +749,22 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.set_password:
-        if len(args.set_password.strip()) < 4:
-            print("Passcode must be at least 4 characters.")
+        if len(args.set_password.strip()) < MIN_PASSCODE_LENGTH:
+            print(f"Passcode must be at least {MIN_PASSCODE_LENGTH} characters.")
             sys.exit(1)
         ensure_admin_config(override_password=args.set_password.strip())
-        print("Updated admin passcode in", ADMIN_CONFIG_PATH)
+        print("Updated admin passcode.")
         return
 
-    cfg = ensure_admin_config()
+    cfg, generated_pass = ensure_admin_config()
+    if args.host not in ("127.0.0.1", "localhost", "::1") and cfg.get("isDefaultPassword"):
+        print("Refusing to bind non-loopback host while a default admin passcode is active. Set YMCA_PYQ_ADMIN_KEY or run --set-password first.")
+        sys.exit(1)
+
     srv = ThreadingHTTPServer((args.host, args.port), PYQHandler)
     print(f"YMCA PYQ server running at http://{args.host}:{args.port}/", flush=True)
-    if cfg.get("isDefaultPassword"):
-        print(f"Local Admin passcode: {DEFAULT_ADMIN_PASS} (override anytime via --set-password or in Admin Settings)", flush=True)
+    if generated_pass:
+        print(f"Generated one-time initial admin passcode: {generated_pass} (change anytime via --set-password or in Admin Settings)", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

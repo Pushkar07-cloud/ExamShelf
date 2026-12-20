@@ -146,9 +146,13 @@
 
         <form id="adminPassForm" class="admin-panel hidden">
           <div class="field-group">
+            <label for="currentPassInput">Current admin passcode</label>
+            <input id="currentPassInput" class="text-input" type="password" placeholder="Enter current passcode" required autocomplete="current-password" />
+          </div>
+          <div class="field-group">
             <label for="newPassInput">New admin passcode</label>
-            <input id="newPassInput" class="text-input" type="password" minlength="4" placeholder="At least 4 characters" required autocomplete="new-password" />
-            <p class="field-hint">Updates your local passcode immediately in admin_config.json</p>
+            <input id="newPassInput" class="text-input" type="password" minlength="12" placeholder="At least 12 characters" required autocomplete="new-password" />
+            <p class="field-hint">Updates your local passcode immediately and invalidates older sessions</p>
           </div>
           <div id="passChangeFeedback" class="feedback-line hidden"></div>
           <div class="form-footer">
