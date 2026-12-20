@@ -1,10 +1,10 @@
 # YMCA PYQ — Complete Technical Reference & AI Handoff Manual
 
-**Made by Pushkar Kataria**
+**Made by Pushkar Kataria** · **Live:** https://ymca-pyq.pages.dev · **GitHub:** https://github.com/Pushkar07-cloud/YMCA-PYQ (`main` at `43672b3`+)
 
-Offline-ready, syllabus-aligned Previous Year Question Papers (PYQ) archive for B.Tech students at **J.C. Bose University of Science and Technology, YMCA (Faridabad)**, paired with a hidden local upload studio at `/admin`. Every indexed PDF (`1,586` records totaling `1,558.67 MB`, `1,605` PDF files currently on disk under `papers/`) is served locally with zero runtime dependency on `dspace-jcboseust.refread.com`.
+Offline-ready, syllabus-aligned Previous Year Question Papers (PYQ) archive for B.Tech students at **J.C. Bose University of Science and Technology, YMCA (Faridabad)**, paired with a hidden local upload studio at `/admin`. Every indexed PDF (`1,586` records totaling `1,558.67 MB`, `1,605` PDF files currently on disk under `papers/`, `0` case-sensitivity mismatches) is served with zero runtime dependency on `dspace-jcboseust.refread.com`.
 
-> **AI Handoff Notice:** This document is the single authoritative technical manual for `YMCA-PYQ`. Every line number, CSS custom property, React Bits prop, contrast ratio, API route, branch/semester count, and Misc entry was audited directly against the files on disk. Read the **Hard Constraints**, **Code Checkpoints**, and **Operational Gotchas** before editing any file — you do not need to read `App.jsx` (`1,463` lines), `index.css` (`1,904` lines), `server.py` (`602` lines), or `scrape_all.py` (`747` lines) end-to-end to make targeted changes.
+> **AI Handoff Notice:** This document is the single authoritative technical manual for `YMCA-PYQ`. Read the **Hard Constraints**, **Code Checkpoints**, and **Operational Gotchas** before editing any file — the active stack is **React `19.3.1` + Vite `8.4.4` + Motion `15.0.3` + GSAP `3.15.1` + pure stdlib Python `server.py`** (`App.jsx`: `1,849` lines, `index.css`: `2,993` lines, `server.py`: `865` lines, `scrape_all.py`: `749` lines).
 
 ---
 
@@ -14,17 +14,17 @@ Offline-ready, syllabus-aligned Previous Year Question Papers (PYQ) archive for 
 2. [Quick Start, Build Artifacts & Operational Gotchas](#2-quick-start-build-artifacts--operational-gotchas)
 3. [Repository File Tree & Exact Inventory](#3-repository-file-tree--exact-inventory)
 4. [System Architecture & Request Flows](#4-system-architecture--request-flows)
-5. [Active Frontend Code Checkpoints — `ui/src/App.jsx` (`1,463` lines)](#5-active-frontend-code-checkpoints--uisrcappjsx-1463-lines)
-6. [Active Stylesheet Checkpoints — `ui/src/index.css` (`1,904` lines)](#6-active-stylesheet-checkpoints--uisrcindexcss-1904-lines)
+5. [Active Frontend Code Checkpoints — `ui/src/App.jsx` (`1,849` lines)](#5-active-frontend-code-checkpoints--uisrcappjsx-1463-lines)
+6. [Active Stylesheet Checkpoints — `ui/src/index.css` (`2,993` lines)](#6-active-stylesheet-checkpoints--uisrcindexcss-1904-lines)
 7. [React Bits Component Inventory (Active vs Rejected)](#7-react-bits-component-inventory-active-vs-rejected)
 8. [Color System & WCAG 2.2 AA/AAA Audit](#8-color-system--wcag-22-aaaaa-audit)
 9. [Typography, Variable Fonts & Accessibility Scale](#9-typography-variable-fonts--accessibility-scale)
 10. [Motion, Interaction & Mobile Performance Choreography](#10-motion-interaction--mobile-performance-choreography)
 11. [Navigation, Search, Tiering & Subject Abbreviations](#11-navigation-search-tiering--subject-abbreviations)
-12. [Backend Server Specification — `server.py` (`602` lines)](#12-backend-server-specification--serverpy-602-lines)
+12. [Backend Server Specification — `server.py` (`865` lines)](#12-backend-server-specification--serverpy-602-lines)
 13. [Legacy Frontend & Hidden `/admin` Upload Studio](#13-legacy-frontend--hidden-admin-upload-studio)
 14. [Archive Data Reference — `data/papers.json`](#14-archive-data-reference--datapapersjson)
-15. [Scraper & Normalization Pipeline — `scrape_all.py` (`747` lines)](#15-scraper--normalization-pipeline--scrape_allpy-747-lines)
+15. [Scraper & Normalization Pipeline — `scrape_all.py` (`749` lines)](#15-scraper--normalization-pipeline--scrape_allpy-747-lines)
 16. [Installed Global Skills (`56`) & Conflict Resolution](#16-installed-global-skills-56--conflict-resolution)
 17. [Chronological Design Evolution Log](#17-chronological-design-evolution-log)
 18. [Verification Playbook, CDP Audit Suite & Troubleshooting](#18-verification-playbook-cdp-audit-suite--troubleshooting)
@@ -40,7 +40,7 @@ Offline-ready, syllabus-aligned Previous Year Question Papers (PYQ) archive for 
 - **Independent Operation:** Zero Google Fonts CDN calls, zero external JS/CSS CDNs, zero analytics beacons, zero external PDF URLs required at runtime.
 
 ### 1.2 Hard Constraints & Non-Negotiable Rules
-1. **Local only — do NOT deploy publicly.** Never push, publish, or deploy to Cloudflare Pages, GitHub Pages, Vercel, or any remote host unless the user explicitly asks.
+1. **Push/deploy only on explicit user request.** Production hosting is Cloudflare Pages project **`ymca-pyq`** (**https://ymca-pyq.pages.dev**); source repo is **`Pushkar07-cloud/YMCA-PYQ`** (`main`). Always ignore Cloudflare preview hash links (`<hash>.ymca-pyq.pages.dev`) when sharing the main URL.
 2. **Strict workspace isolation.** Never read-modify-write `/Users/pushkarkataria07/Desktop/PYQRAI`. That is a separate Robotics & AI-only project even if files from it are open in the user's editor.
 3. **Zero `"admin"` mentions in public student UI.** `ui/src/**`, `index.html`, `about.html`, and `app.js` must return `0` matches for `grep -rni "admin"`. The hidden studio lives exclusively at `/admin` backed by legacy `admin.html`, `admin.js`, `styles.css`, and `theme.js`.
 4. **Preserve attribution & official crest.** Keep `Made by Pushkar Kataria` on the footer and `/#/about`, and keep `/assets/jcbust-logo.png` (official J.C. Bose YMCA crest).
@@ -104,18 +104,29 @@ PATH="/usr/local/bin:$PATH" npm run dev
 | `http://127.0.0.1:8787/api/admin/status` | `server.py` JSON | Returns auth status + config state |
 | `http://127.0.0.1:8787/README.md` | Blocked (`404`) | Excluded from HTTP serving alongside `server.py`, `scrape_all.py`, `admin_config.json` |
 
-### 2.3 Latest Verified Production Build (`ui/dist/`)
+### 2.3 Latest Verified Production Build (`ui/dist/`, `vite v8.4.4`, `125ms`)
 | File | Disk Size | Notes |
 | --- | ---: | --- |
-| `ui/dist/index.html` | `623 B` | Built SPA shell referencing `/rb-assets/*` |
-| `ui/dist/rb-assets/index-ByuS7RvC.js` | `515,690 B` (`503.60 KiB`) | `515.69 kB` / `169.02 kB` gzip in Vite log (TDZ fix + balanced branch grids + zero-flash load + `LetterGlitch` + `FlipCard`) |
-| `ui/dist/rb-assets/index-RPgoXCoN.css` | `59,510 B` (`58.12 KiB`) | `59.51 kB` / `11.37 kB` gzip in Vite log |
-| `ui/dist/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2` | `29,400 B` | Variable Geist `100–900` Latin subset |
-| `ui/dist/rb-assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2` | `16,512 B` | Variable Geist `100–900` Latin-ext subset |
-| `ui/dist/rb-assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2` | `40,404 B` | Variable JetBrains Mono `100–800` Latin subset |
-| `ui/dist/rb-assets/jetbrains-mono-latin-ext-wght-normal-DBQx-q_a.woff2` | `15,196 B` | Variable JetBrains Mono `100–800` Latin-ext subset |
+| `ui/dist/index.html` | `1.7 KB` | SPA shell with `og:site_name="YMCA PYQ"`, `canonical`, `theme-init.js`, and split vendor modulepreloads |
+| `ui/dist/robots.txt` | `56 B` | Allows `/`, disallows `/api/` and `/admin` |
+| `ui/dist/theme-init.js` | `264 B` | CSP-compliant external theme restore (`script-src 'self'`) |
+| `ui/dist/assets/jcbust-logo.webp` | `5.8 KB` | `96×100` alpha WebP served via `<picture>` (`-98.5%` vs original `390 KB` PNG) |
+| `ui/dist/assets/jcbust-logo.png` | `27.8 KB` | `124×128` PNG fallback + favicon |
+| `ui/dist/rb-assets/index-B0jzejt7.js` | `155.6 KB` | App code (`54.53 kB` gzip) |
+| `ui/dist/rb-assets/index-DKqkdkcE.css` | `76.6 KB` | Stylesheet (`14.75 kB` gzip) |
+| `ui/dist/rb-assets/react-vendor-V2mFPTZC.js` | `204.7 KB` | Split React `19.3.1` + ReactDOM (`65.30 kB` gzip) |
+| `ui/dist/rb-assets/motion-vendor-Dx1WY8jL.js` | `182.3 KB` | Split Motion `15.0.3` (`64.98 kB` gzip) |
+| `ui/dist/rb-assets/gsap-vendor-BC-tJYOx.js` | `68.3 KB` | Split GSAP `3.15.1` (`27.33 kB` gzip) |
+| `ui/dist/rb-assets/rolldown-runtime-BLXQ4ufn.js` | `779 B` | Vite 8 Rolldown runtime (`0.44 kB` gzip) |
+| `ui/dist/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2` | `28.7 KB` | Variable Geist `100–900` Latin |
+| `ui/dist/rb-assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2` | `16.1 KB` | Variable Geist `100–900` Latin-ext |
+| `ui/dist/rb-assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2` | `39.5 KB` | Variable JetBrains Mono `100–800` Latin |
+| `ui/dist/rb-assets/jetbrains-mono-latin-ext-wght-normal-DBQx-q_a.woff2` | `14.8 KB` | Variable JetBrains Mono `100–800` Latin-ext |
+| `ui/dist/rb-assets/nugget-almairatype-GXQpihc2.ttf` | `19.7 KB` | Self-hosted `Nugget` by Almairatype Studio (*personal use only*; swap for OFL/licensed font before commercial use) |
 
-Total self-hosted font payload: **`101,512 B` (`~99.1 KiB`)** across 4 WOFF2 files. Note: Vite flags the `>500 kB` JS bundle advisory because `motion` (`motion/react`) returned for `AnimatePresence` page/modal transitions and `SquishSwitch` physics.
+**Lighthouse (measured locally against `server.py`):** **Mobile `100 / 100 / 100 / 100 / 100`** (`FCP 0.9s`, `LCP 0.9s`, `TBT 0ms`, `CLS 0.006`, `bfcache: pass`) · **Desktop `100 / 100 / 100 / 100 / 100`** (`FCP 0.5s`, `LCP 0.7s`, `TBT 0ms`, `CLS 0`, `bfcache: pass`).
+
+**Gotcha notes updated:** `server.py` now implements **`do_HEAD`**, **gzip compression** (`papers.json` `915.4 KB → 89.2 KB`), **`Vary: Accept-Encoding`**, **`ETag` / `304 Not Modified`**, **`Cache-Control: no-cache`** on public HTML/JS/CSS (unlocking bfcache), 30-day caching on `/assets/*` images, and `Permissions-Policy`. All 73 previously wrong-case PDF paths in `papers.json` have been canonicalized (`1,586 / 1,586` exact case-sensitive matches).
 
 ### 2.4 Operational Gotchas (Learned the Hard Way)
 1. **Surviving `server.py` process (`Errno 48`):** A background `python3 server.py` process typically owns `127.0.0.1:8787`. It reads `ui/dist/` live from disk per request — after `npm run build`, do **not** try to spawn a second server; the existing process serves the new build immediately.
@@ -172,7 +183,7 @@ Total self-hosted font payload: **`101,512 B` (`~99.1 KiB`)** across 4 WOFF2 fil
         └── components/        # React Bits registry components (10 active, 19 unused/rejected)
 ```
 
-### 3.2 `ui/package.json` & `ui/vite.config.js` (Exact)
+### 3.2 `ui/package.json` & `ui/vite.config.js` (Exact Latest Versions)
 ```json
 {
   "name": "ymca-pyq-ui",
@@ -184,19 +195,18 @@ Total self-hosted font payload: **`101,512 B` (`~99.1 KiB`)** across 4 WOFF2 fil
     "build": "vite build"
   },
   "dependencies": {
-    "gsap": "^3.13.0",
-    "motion": "^12.43.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-router-dom": "^7.0.0"
+    "gsap": "^3.15.1",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^6.1.0"
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
   }
 }
 ```
-Note: `react-router-dom` is installed in `ui/package.json` (`^7.0.0`), while routing in `App.jsx` currently uses custom zero-overhead hash routing (`parseRoute` / `buildHash` + `history.pushState` / `popstate`).
+Unused `react-router-dom` and all 24 unused React Bits components were removed. `ui/vite.config.js` splits vendor chunks (`react-vendor`, `motion-vendor`, `gsap-vendor`) with `cssCodeSplit: true` and Vite 8's default modern target. `npm audit`: **`0 vulnerabilities`**.
 
 `ui/vite.config.js` configures:
 - `plugins: [react()]`
@@ -462,19 +472,20 @@ flowchart LR
 
 All components were fetched unmodified from the live React Bits registry (`https://reactbits.dev/registry.json`, which exposes **`643` unique entries** — note that newer components such as `SquishSwitch`, `RubberSegment`, and `BellToggle` are present in live `registry.json` even though they are absent from older offline `catalog.md` snapshots).
 
-### 7.1 Active Components (`8` unmodified, zero `gsap`)
-| # | Component | Path | Mounted Where | Exact Key Props | WebGL Contexts | Extra Deps |
+### 7.1 Active Components (`9` unmodified/tuned; unused `24` pruned from disk)
+| # | Component | Path | Mounted Where | Key Config / Notes | WebGL | Extra Deps |
 | :---: | --- | --- | --- | --- | :---: | --- |
-| 1 | **`LetterGlitch`** | `components/LetterGlitch.jsx` | Fixed `.rb-bg-layer` (`!reducedMotion` — desktop, tablet & phone) | `glitchColors` (`['#4b5568','#6cb4fe','#93c5fd']` dark / `['#71717a','#0055a4','#3b82f6']` light), `baseColor` (`#b2b9c7` / `#3f3f46`), `fontFamily="'JetBrains Mono', ui-monospace, Menlo, monospace"`, `fontSize` (`13` / `11` compact), `spacing` (`0.72` / `0.55`), `density` (`0.8` / `0.76`), `baseOpacity` (`0.13`/`0.12` dark; `0.11`/`0.1` light), `glitchAmount` (`0.34` / `0.3`), `speed` (`0.5` / `0.44`), `smooth={true}`, `interactive={true}`, `cursorRadius` (`185` / `120`), `clickEffect="burst"`, `flow={0.42}`, `edgeFade` (`0.12` / `0.08`), `centerFade` (`0.46` / `0.3`), `intro={false}`, `lightMode={isLight}`, `dpr` (`bgDpr` `<=1.25` / `phoneBgDpr` `<=2` compact) *(omit `backgroundColor`!)* | `1` | None |
-| 2 | **`FlipCard`** | `components/FlipCard.jsx` | `.nav-right` (`44×44` circular Moon/Sun coin) | `width={44}`, `height={44}`, `radius={22}`, `flipped={isLight}`, `onFlipChange`, `axis="y"`, `flipOnClick={true}`, `draggable={true}`, `tilt={true}`, `tiltMax={14}`, `glare={true}`, `glareOpacity={0.18}`, `hoverScale={1.06}`, `stiffness={140}`, `damping={18}`, `shadow={false}`, `front` (`MoonIcon` `#14171f`), `back` (`SunIcon` `#ffffff`) | `0` | `motion` |
-| 3 | **`PillNav`** | `components/PillNav.jsx` | `.nav-center` header | `items={pillItems}` (`Departments`, `Search`, `About`), `activeHref={navActiveHref}`, `theme={theme}`, `layout="joined"`, `size="md"` (`44px` outer / `36px` inner pills), `surface="solid"`, `itemStyle="bare"`, `hoverEffect="glide"`, `indicator="pill"`, `highlightColor={isLight ? '#09090b' : '#eef0f5'}`, `highlightTextColor={isLight ? '#ffffff' : '#0c0e12'}`, `collapse="never"`, `intro={false}` | `0` | None |
-| 4 | **`Folder`** | `components/Folder.jsx` | Branch Overview semester grid | `items={docItems}`, `label={s > 0 ? 'S'+s : 'MISC'}`, `mode="flap"`, `variant="matte"`, `color={folderTint}`, `paperColor={isLight ? '#ffffff' : '#f4f6fa'}`, `tabPosition="left"`, `size={isCompact ? 0.56 : 0.78}`, `open={useDesktopFx && hoveredSem === s}`, `openOn="click"`, `draggable={false}`, `zoomOnClick={false}`, `peek={false}`, `intro={false}`, `tilt={0}`, `bounce={0}`, `closeOnOutsideClick={false}`, `theme={theme}` | `0` | None |
-| 5 | **`SpotlightCard`** | `components/SpotlightCard.jsx` | Home stat box (desktop), subject tiles, PDF tiles | `spotlightColor={spotColor}`, `intensity`, `spotlightSize` (`240` default) | `0` | None |
-| 6 | **`BorderGlow`** | `components/BorderGlow.jsx` | Home dept cards & branch cards (desktop) | Calibrated `glowIntensity` (`0.14` light / `0.28` dark), `fillOpacity` (`0.03` light / `0.07` dark) | `0` | None |
-| 7 | **`SpecularButton`** | `components/SpecularButton.jsx` | **PDF modal Download PDF button ONLY** (desktop) | `size="sm"`, `radius={8}`, `tint={accent}`, `tintOpacity={0.18}`, `textColor={isLight ? '#0055a4' : '#eef0f5'}`, `lineColor={accent}`, `baseColor={accent}`, `followMouse={false}` | `1` *(modal only)* | None |
-| 8 | **`Counter`** | `components/Counter/Counter.jsx` | Hero `1,586` papers stat ONLY (`5` & `13` static) | `value={data.papers.length}`, `duration={0.95}`, `bounce={0.14}`, `stagger={0.07}`, `motionBlur={false}`, `fade={0.32}`, `intro={true}`, `fontSize={isCompact ? 24 : 28}`, `fontWeight={700}`, `textColor="var(--ink)"`, `tabular={true}`, `className="counter-stat"` | `0` | None |
+| 1 | **`LetterGlitch`** | `components/LetterGlitch.jsx` | Fixed `.rb-bg-layer` (`!reducedMotion` — desktop, tablet & phone) | `interactive={true}` on ALL devices, passive `touchstart`/`touchmove`/`touchend`/`touchcancel` listeners + `380–420 ms` `holdUntil` tap glow, `cursorRadius={isCompact ? 105 : 120}`, `clickEffect="none"`, subtle palette-matched opacity (`0.105`/`0.095` desktop), `dpr` `1` phone / `<=1.25` desktop *(omit `backgroundColor`!)* | `1` | None |
+| 2 | **`TextType`** | `components/TextType.jsx` | Home hero `<h1>` | Cycles 2 zero-descender lines (`'B.Tech Question Papers'` ↔ `'YMCA Exam Archive'`), `deleteMode="backspace"`, `typeEffect="none"`, `initialDelay={0}`, `typingSpeed={40}`, `deletingSpeed={24}`, `cursorStyle="bar"`, `cursorColor={accent}` | `0` | `gsap` |
+| 3 | **`FlipCard`** | `components/FlipCard.jsx` | `.nav-right` (`44×44` circular Moon/Sun coin) | `width={44}`, `height={44}`, `radius={22}`, `flipped={isLight}`, `draggable={false}`, `tilt={true}`, `tiltMax={7}`, `glareOpacity={0.08}`, `hoverScale={1.02}` | `0` | `motion` |
+| 4 | **`PillNav`** | `components/PillNav.jsx` | `.nav-center` header | `Departments`, `Search`, `About`; `layout="joined"`, `size="md"`, `surface="solid"`, `bounce={0}`, `stretch={0}` | `0` | None |
+| 5 | **`Folder`** | `components/Folder.jsx` | Branch Overview semester grid | `items={docItems}` (deduped abbreviations via `seenAbbr`), `size={isTiny ? 0.44 : isCompact ? 0.56 : 0.78}`, tuned lift (`g.tabH + g.h * 0.28`) so hovered papers stay cleanly inside card bounds, stationary dwell (`240ms`/`6px`) | `0` | None |
+| 6 | **`SpotlightCard`** | `components/SpotlightCard.jsx` | Home stat box (desktop), subject tiles, PDF tiles | Single border (`.spotlight-card__border` hidden on `.rb-spot-card`), subtle spotlight + hover lift | `0` | None |
+| 7 | **`BorderGlow`** | `components/BorderGlow.jsx` | Home dept cards & branch cards (desktop) | Restrained `glowIntensity` (`0.09` light / `0.16` dark) | `0` | None |
+| 8 | **`SpecularButton`** | `components/SpecularButton.jsx` | **PDF modal Download PDF button ONLY** (desktop) | `size="sm"`, `radius={8}`, `tint={accent}`, `followMouse={false}` | `1` *(modal only)* | None |
+| 9 | **`Counter`** | `components/Counter/Counter.jsx` | Hero `1,586` papers stat ONLY (`5` & `13` static) | `Nugget` font (`fontWeight={400}`, `fontSize={isCompact ? 34 : isTabletOrMobile ? 37 : 42}`), `motionBlur={false}`, `intro={false}` | `0` | None |
 
-**Note on `PillNav` CSS override:** `PillNav.jsx` ships an inline default `#26232e` purple-grey pill track. `ui/src/index.css:205–227` overrides `.nav-center .pill-nav` with `--pn-solid: var(--pill-track) !important;` so both Obsidian Slate dark mode and Pure Neutral Zinc light mode stay cohesive.
+**Note on `PillNav` CSS override:** `ui/src/index.css` overrides `.nav-center .pill-nav` to match the lighter solid `--nav-bg` header (`#151922` dark / `#f6f6f8` light, `backdrop-filter: none`, zero bleed-through on scroll).
 
 ### 7.2 Rejected / Unused Components (`26` total — `24` unused on disk + `2` removed; do NOT re-introduce)
 | Component | Reason Rejected / Replaced |
@@ -570,6 +581,7 @@ All 4 variable WOFF2 files live in `ui/src/assets/fonts/` and are emitted by Vit
   - Fallback: `Geist Fallback` (`Arial`, `Helvetica Neue`, `size-adjust: 104%`, `ascent-override: 93%`, `descent-override: 22%`, `line-gap-override: 0%`).
 - **`JetBrains Mono`** (`100 800`, `font-display: swap`) — disambiguated `0 / O` and `1 / l / I` for course codes (`PCC-RAI-504/21`), counters, years, and file sizes.
   - Fallback: `JetBrains Mono Fallback` (`Menlo`, `Courier New`, `size-adjust: 100%`, `ascent-override: 96%`, `descent-override: 24%`, `line-gap-override: 0%`).
+- **`Nugget`** (`400`, `font-display: swap`, `nugget-almairatype.ttf`, `19.7 KB`, Almairatype Studio / BeFonts — *personal use only*) — display font for hero `TextType`, inner `<FitHeading>` titles (auto-sized to `~95%` viewport width on mobile `≤ 720px`), About title, and hero/About numerals (`Sem 1-8` uses a native hyphen).
 
 ### 9.2 Typographic Features & Selective Bold Hierarchy
 - **Numeric alignment:** `font-variant-numeric: tabular-nums lining-nums` on counters, paper counts, and table/metadata numbers.
@@ -622,8 +634,8 @@ All 4 variable WOFF2 files live in `ui/src/assets/fonts/` and are emitted by Vit
   - Lowered from an earlier `420ms` / `<8px` dwell so intentional hovers still feel snappy.
 
 ### 10.5 `LetterGlitch` Background & Reduced-Motion Fallback
-- Enabled everywhere motion is allowed (`useInteractiveBg = !reducedMotion` — desktop, tablet, **and** phones) with scroll-linked drift (`-Math.min(140, scrollY * 0.14)px` inside `calc(100lvh + 140px)`). Compact/touch screens use `fontSize={15}`, `spacing={0.85}`, `dpr={1}` for low battery/CPU draw; desktop uses `fontSize={13}`, `spacing={0.72}`, `dpr <= 1.25`. **Important:** omit `backgroundColor` because `LetterGlitch.jsx` treats any truthy string — even `"transparent"` — as opaque RGB `[r,g,b,1]`. Under `prefers-reduced-motion: reduce`, renders `.static-grid-fallback` (`0` WebGL contexts).
-- Mobile, tablet (`<= 960px`), coarse pointer, or `prefers-reduced-motion: reduce`: Mounts `.static-grid-fallback` (pure CSS `-12deg` hairline stripes with radial mask — **`0` WebGL contexts, `0%` GPU draw**).
+- Enabled everywhere motion is allowed (`useInteractiveBg = !reducedMotion` — desktop, tablet, **and** phones) with `interactive={true}` on ALL devices, passive `touchstart`/`touchmove`/`touchend`/`touchcancel` listeners + `380–420 ms` `holdUntil` fade pulse on touch devices (never blocks scrolling), and scroll-linked drift (`-Math.min(140, scrollY * 0.14)px` inside `calc(100lvh + 140px)`) on desktop. Compact/touch screens use `fontSize={11}`, `spacing={0.55}`, `cursorRadius={105}`, `dpr={1}`; desktop uses `fontSize={13}`, `spacing={0.72}`, `cursorRadius={120}`, `dpr <= 1.25`. **Important:** omit `backgroundColor` because `LetterGlitch.jsx` treats any truthy string — even `"transparent"` — as opaque RGB `[r,g,b,1]`.
+- Under `prefers-reduced-motion: reduce`: Mounts `.static-grid-fallback` (pure CSS `-12deg` hairline stripes with radial mask — **`0` WebGL contexts, `0%` GPU draw**).
 
 ---
 
@@ -993,6 +1005,16 @@ Global skills live under `/Users/pushkarkataria07/.gemini/config/skills/` (`56` 
 15. **Zero-flash initial load & cached summary totals:** Pre-renders all 5 Home department cards with real branch counts (`dept.ids.length`), branch chips (`dept.ids`), and the `.masthead-stats` summary box on Frame 1 alongside the background canvas (never `0 branches` / `0 papers` / missing chips / popping stat box). Caches `{ total, byDept }` in `localStorage` (`ymca-pyq-totals-v1`) so reloads show exact numbers immediately on Frame 1 (`firstPaperCount: "339 papers"` at `t=111ms`). Adds `.loading-grid` / `.loading-tile` card skeletons for deep routes while `papers.json` loads and an inline theme-restore `<script>` in `ui/index.html` to stop light-mode dark-flash on reload.
 
 16. **Balanced department branch grids (`data-count`) & TDZ fix:** Replaced `auto-fill minmax(268px, 1fr)` (which left empty ghost columns on `2`- and `3`-branch departments at `1200px`) with explicit symmetrical layouts: `2`-col for `2` (`computing`, `electrical`, `civil`) and `4` (`electronics`, `2×2`), `3`-col for `3` (`mechanical`), tablet `2+1` centered (`width: calc(50% - 9px)`), phone `1`-col. Also caught and removed a duplicate `loading-grid` `else if` accidentally placed before `let bodyContent` that caused a `ReferenceError` on cold `/#/dept/*` loads.
+
+17. **Security hardening (`4043e5a`) & GitHub/Cloudflare deployment:** Hardened `server.py` (strict allowlist routing against macOS APFS case bypass, PBKDF2 `600k` iterations, `tokenVersion` logout revocation, `script-src 'self'` CSP, `do_HEAD`), `scrape_all.py` TLS verification, `admin.js` XSS escaping, `ui/public/theme-init.js`, and `safeDecode` in `App.jsx`. Deployed live to **https://ymca-pyq.pages.dev** via BLAKE3 deduplicated Cloudflare Pages uploads.
+
+18. **Display typography (`Nugget`), lighter opaque chrome, folder lift fix & editorial polish (`ff28d38`):** Self-hosted `Nugget` (*Almairatype Studio*, BeFonts — personal use) across hero, inner headings, About title, and numerals (`Sem 1-8` native hyphen). Added `TextType` backspace cycling (`B.Tech Question Papers` ↔ `YMCA Exam Archive`), refined `[Crest] | YMCA PYQ • JCBOSEUST` lockup (`Geist` two-tone wordmark, tapered gradient divider, accent dot), opaque solid `--nav-bg` header (`#151922` / `#f6f6f8`, zero bleed-through), `01`–`05` card index numbers, safe `highlightMatch` search marks, `localStorage` bookmarks (`ymca-pyq-bookmarks-v1`), direct-DOM scroll progress bar (`scrollProgressRef`), unified single scroll listener, `Esc` clearing search & modal focus restoration, and fixed folder hover overflow + duplicate preview labels.
+
+19. **Stack upgrades, dead-code purge, Lighthouse `100` & 73 PDF path fixes (`ff28d38`):** Upgraded to React `19.3.1`, Vite `8.4.4`, `@vitejs/plugin-react` `6.3.1`, Motion `15.0.3`, GSAP `3.15.1` (`0 vulnerabilities`), removed unused `react-router-dom` and 24 unused React Bits components, split vendor chunks (`125ms` build), compressed logo (`390 KB → 27.8 KB PNG → 5.8 KB WebP`), added `server.py` cached gzip + `ETag`/`304` + `Vary: Accept-Encoding` + `no-cache` bfcache + `Permissions-Policy` + `robots.txt` (**Mobile & Desktop Lighthouse `100/100/100/100/100`**), and canonicalized all 73 wrong-case PDF paths (`1,586 / 1,586` exact case-sensitive matches).
+
+20. **Full-viewport mobile auto-fit headings & `YMCA PYQ` site-name metadata (`3ef0e29`):** Added `<FitHeading>` in `App.jsx` so every inner mobile heading (`≤ 720px`) auto-measures `Nugget` glyph width and fills **`~95%`** of the viewport width with balanced vertical height and exact subtitle clearance; fixed `.page-header:not(.is-home) .masthead-row > div { width: 100%; }`; added `og:site_name`, `application-name`, and `canonical` (`https://ymca-pyq.pages.dev/`) in `ui/index.html`.
+
+21. **Passive mobile/tablet touch interaction on `LetterGlitch` (`43672b3`):** Switched `interactive={true}` on all viewports (`cursorRadius={isCompact ? 105 : 120}`) and added passive `touchstart`/`touchmove`/`touchend`/`touchcancel` listeners + `380–420 ms` `holdUntil` fade pulse so taps and finger drags animate background letters smoothly without blocking vertical scrolling. Verified live on `https://ymca-pyq.pages.dev`.
 
 ---
 
