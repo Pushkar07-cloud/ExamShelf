@@ -349,6 +349,68 @@ function triggerDownload(href, filename) {
   a.remove();
 }
 
+function FitHeading({ children, className }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const fit = () => {
+      el.style.removeProperty('font-size');
+      el.style.removeProperty('white-space');
+      el.style.removeProperty('margin-bottom');
+      el.style.removeProperty('--h-sx');
+      el.style.removeProperty('--h-sy');
+      if (window.innerWidth > 720) return;
+      const parentW = el.parentElement ? el.parentElement.getBoundingClientRect().width : window.innerWidth - 32;
+      const targetW = parentW * 0.95;
+      const prevDisplay = el.style.display;
+      const prevWidth = el.style.width;
+      const prevMax = el.style.maxWidth;
+      const prevTransform = el.style.transform;
+      el.style.display = 'inline-block';
+      el.style.width = 'auto';
+      el.style.maxWidth = 'none';
+      el.style.whiteSpace = 'nowrap';
+      el.style.transform = 'none';
+      el.style.fontSize = '40px';
+      const natW = el.getBoundingClientRect().width || 1;
+      el.style.display = prevDisplay;
+      el.style.width = prevWidth;
+      el.style.maxWidth = prevMax;
+      el.style.transform = prevTransform;
+
+      const sx = 1.24;
+      const sy = 1.4;
+      const idealFs = (targetW / (natW * sx)) * 40;
+      if (idealFs >= 28) {
+        const fs = Math.min(58, Math.max(28, idealFs));
+        el.style.fontSize = `${fs.toFixed(1)}px`;
+        el.style.whiteSpace = 'nowrap';
+        el.style.setProperty('--h-sx', String(sx));
+        el.style.setProperty('--h-sy', String(sy));
+        el.style.marginBottom = `${Math.round(fs * (sy - 0.94) + 8)}px`;
+      } else {
+        const sx2 = 1.18;
+        const sy2 = 1.28;
+        const fs2 = Math.min(38, Math.max(30, idealFs * 1.65));
+        el.style.fontSize = `${fs2.toFixed(1)}px`;
+        el.style.whiteSpace = 'normal';
+        el.style.setProperty('--h-sx', String(sx2));
+        el.style.setProperty('--h-sy', String(sy2));
+        el.style.marginBottom = `${Math.round(fs2 * (sy2 - 0.88) + 10)}px`;
+      }
+    };
+    fit();
+    let alive = true;
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { if (alive) fit(); });
+    }
+    window.addEventListener('resize', fit);
+    return () => { alive = false; window.removeEventListener('resize', fit); };
+  }, [children]);
+  return <h1 ref={ref} className={className}>{children}</h1>;
+}
+
 export default function App() {
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('ymca-pyq-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; }
@@ -1391,7 +1453,7 @@ export default function App() {
                         )}
                       </h1>
                     ) : (
-                      <h1 className="masthead-title">{headerTitle}</h1>
+                      <FitHeading className="masthead-title">{headerTitle}</FitHeading>
                     )}
                     <p className="masthead-sub">{headerSub}</p>
                   </div>

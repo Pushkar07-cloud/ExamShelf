@@ -2669,14 +2669,14 @@ mark.search-hl {
     gap: 8px;
   }
   .masthead-title:not(.is-home) {
-    font-size: clamp(2.05rem, 8.2vw, 3.05rem);
+    font-size: clamp(2.25rem, 9.6vw, 3.3rem);
     line-height: 1.18;
-    letter-spacing: 0.028em;
-    word-spacing: 0.14em;
-    margin-bottom: 0.24em;
+    letter-spacing: 0.026em;
+    word-spacing: 0.13em;
+    margin-bottom: 0.38em;
     padding-top: 2px;
-    max-width: calc(100% / 1.16);
-    transform: scale(1.16, 1.18);
+    max-width: calc(100% / var(--h-sx, 1.24));
+    transform: scale(var(--h-sx, 1.24), var(--h-sy, 1.38));
   }
   .masthead-title.is-home,
   .masthead-title.is-home.is-font-nugget {
@@ -2684,15 +2684,15 @@ mark.search-hl {
     letter-spacing: 0.022em;
     word-spacing: 0.12em;
     line-height: 1.04;
-    min-height: 1.48em;
+    min-height: 1.54em;
     margin-top: 0;
-    margin-bottom: 0.04em;
+    margin-bottom: 0.06em;
     padding-top: 2px;
     transform: none;
     white-space: nowrap;
   }
   .masthead-title.is-home .text-type {
-    transform: scale(1.34, 1.4);
+    transform: scale(1.34, 1.44);
   }
   .masthead-sub,
   .page-header.is-home .masthead-sub {
