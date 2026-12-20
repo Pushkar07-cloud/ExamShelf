@@ -260,7 +260,7 @@ const LetterGlitch = ({
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const view = { width: 1, height: 1, ratio: 1 };
     const grid = { cols: 0, rows: 0, cellW: 0, cellH: 0, originX: 0, originY: 0, atlasColumns: 1 };
-    const pointer = { x: 0, y: 0, sx: 0, sy: 0, inside: false, presence: 0, stir: 0, fresh: true };
+    const pointer = { x: 0, y: 0, sx: 0, sy: 0, inside: false, presence: 0, stir: 0, holdUntil: 0, fresh: true };
     const walkers = [];
     const palette = new Float32Array(MAX_COLORS * 3);
     const loadedFonts = new Set();
@@ -751,7 +751,12 @@ const LetterGlitch = ({
         for (let i = 0; i < count; i++) if (born[i] < 0) data[i * 4 + 1] = restValue(i);
         dirty = true;
       }
-      const goal = s.interactive && pointer.inside && !reduce ? 1 : 0;
+      const holdActive = pointer.holdUntil > 0 && now < pointer.holdUntil;
+      if (pointer.holdUntil > 0 && now >= pointer.holdUntil) {
+        pointer.holdUntil = 0;
+        pointer.inside = false;
+      }
+      const goal = s.interactive && (pointer.inside || holdActive) && !reduce ? 1 : 0;
       pointer.presence += (goal - pointer.presence) * (1 - Math.exp(-dt / 0.25));
       if (Math.abs(goal - pointer.presence) < 0.002) pointer.presence = goal;
       const px = pointer.sx;
@@ -812,6 +817,7 @@ const LetterGlitch = ({
         activeCount > 0 ||
         walkers.length > 0 ||
         introLeft ||
+        pointer.holdUntil > 0 ||
         (pointer.presence !== 0 && pointer.presence !== 1) ||
         pointer.stir > 0;
       if (busy) raf = requestAnimationFrame(frame);
@@ -854,12 +860,18 @@ const LetterGlitch = ({
     };
 
     const onPointerMove = event => {
+      if (event.pointerType === 'touch') pointer.holdUntil = 0;
       locate(event);
       wake();
     };
 
     const onPointerDown = event => {
       locate(event);
+      if (event.pointerType !== 'mouse' && pointer.inside) {
+        pointer.holdUntil = performance.now() + 420;
+        pointer.stir = Math.max(pointer.stir, 0.5);
+        wake();
+      }
       const s = settingsRef.current;
       if (!pointer.inside || s.clickEffect === 'none' || reduce || !count) return;
       spawnBurst(pointer.x, pointer.y);
@@ -867,7 +879,40 @@ const LetterGlitch = ({
     };
 
     const onPointerUp = event => {
-      if (event.pointerType !== 'mouse') pointer.inside = false;
+      if (event.pointerType !== 'mouse') {
+        if (pointer.inside) {
+          pointer.holdUntil = performance.now() + 380;
+          wake();
+        } else {
+          pointer.inside = false;
+        }
+      }
+    };
+
+    const onTouchStart = event => {
+      const t = event.touches && event.touches[0];
+      if (!t) return;
+      locate(t);
+      if (pointer.inside) {
+        pointer.holdUntil = performance.now() + 420;
+        pointer.stir = Math.max(pointer.stir, 0.5);
+        wake();
+      }
+    };
+
+    const onTouchMove = event => {
+      const t = event.touches && event.touches[0];
+      if (!t) return;
+      pointer.holdUntil = 0;
+      locate(t);
+      wake();
+    };
+
+    const onTouchEnd = () => {
+      if (pointer.inside) {
+        pointer.holdUntil = performance.now() + 380;
+        wake();
+      }
     };
 
     const onPointerLeave = () => {
@@ -899,6 +944,10 @@ const LetterGlitch = ({
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('pointercancel', onPointerUp, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
     document.fonts?.addEventListener?.('loadingdone', onFonts);
@@ -915,6 +964,10 @@ const LetterGlitch = ({
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
       document.fonts?.removeEventListener?.('loadingdone', onFonts);

@@ -1601,8 +1601,8 @@ export default function App() {
             glitchAmount={isCompact ? 0.15 : 0.20}
             speed={isCompact ? 0.22 : 0.28}
             smooth={true}
-            interactive={!isCompact}
-            cursorRadius={120}
+            interactive={true}
+            cursorRadius={isCompact ? 105 : 120}
             clickEffect="none"
             flow={0.22}
             edgeFade={isCompact ? 0.09 : 0.12}
