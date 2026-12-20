@@ -1,0 +1,10 @@
+.DS_Store
+admin_config.json
+__pycache__/
+*.pyc
+papers/
+data/
+node_modules/
+ui/node_modules/
+.env
+.env.*
