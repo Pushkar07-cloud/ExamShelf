@@ -47,6 +47,15 @@
   display: inline-block;
 }
 
+.text-type__blink--anim {
+  animation: text-type-blink var(--tt-blink-dur, 1.04s) ease-in-out infinite;
+}
+
+@keyframes text-type-blink {
+  0%, 35%, 100% { opacity: 1; }
+  58%, 72% { opacity: 0; }
+}
+
 .text-type__cursor--character .text-type__blink {
   margin-left: 0.25rem;
 }

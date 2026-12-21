@@ -480,6 +480,60 @@ button, a {
   position: relative;
 }
 
+.motion-stage.is-animated {
+  animation: stage-enter 0.38s var(--ease) both;
+}
+
+.body-stage.is-animated {
+  animation: body-enter 0.26s var(--ease) both;
+}
+
+@keyframes stage-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes body-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.modal-backdrop {
+  animation: modal-backdrop-in 0.2s var(--ease) both;
+}
+
+.modal-dialog {
+  animation: modal-dialog-in 0.26s var(--ease) both;
+}
+
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 .icon-btn {
   width: 42px;
   height: 42px;

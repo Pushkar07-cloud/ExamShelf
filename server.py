@@ -73,7 +73,7 @@ def _get_gzip_bytes(path: str, mtime_ns: int, fsize: int) -> bytes:
 
 CSP_HEADER = (
     "default-src 'self'; "
-    "script-src 'self'; "
+    "script-src 'self' 'sha256-vqOD6lwyqPfttcTfy6R1ZoqKcKAynkb3cRw5Cs4X8vA='; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com; "
     "img-src 'self' data:; "
@@ -88,7 +88,6 @@ CSP_HEADER = (
 STATIC_ROOT_FILES = {
     "styles.css",
     "theme.js",
-    "app.js",
     "admin.js",
 }
 STATIC_ALLOWED_PREFIXES = (
@@ -435,19 +434,12 @@ class PYQHandler(BaseHTTPRequestHandler):
                 target = os.path.realpath(dist_index)
                 allowed_root = os.path.realpath(os.path.join(ROOT, "ui", "dist"))
             else:
-                legacy = "about.html" if req_lower.startswith("/about") else "index.html"
-                target = os.path.realpath(os.path.join(ROOT, legacy))
-                allowed_root = os.path.realpath(ROOT)
+                self._send_error_safe(HTTPStatus.SERVICE_UNAVAILABLE, "UI build missing — run npm run build inside ui/")
+                return
         elif req_lower == "/robots.txt":
             dist_robots = os.path.join(ROOT, "ui", "dist", "robots.txt")
             pub_robots = os.path.join(ROOT, "ui", "public", "robots.txt")
             chosen = dist_robots if os.path.isfile(dist_robots) else pub_robots
-            target = os.path.realpath(chosen)
-            allowed_root = os.path.realpath(os.path.join(ROOT, "ui"))
-        elif req_lower == "/theme-init.js":
-            dist_init = os.path.join(ROOT, "ui", "dist", "theme-init.js")
-            pub_init = os.path.join(ROOT, "ui", "public", "theme-init.js")
-            chosen = dist_init if os.path.isfile(dist_init) else pub_init
             target = os.path.realpath(chosen)
             allowed_root = os.path.realpath(os.path.join(ROOT, "ui"))
         elif req_lower.startswith("/rb-assets/"):
@@ -517,7 +509,7 @@ class PYQHandler(BaseHTTPRequestHandler):
             cache_control = "no-store"
         elif is_static_img:
             cache_control = "public, max-age=2592000, stale-while-revalidate=86400"
-        elif req_lower in ("/theme-init.js", "/robots.txt"):
+        elif req_lower == "/robots.txt":
             cache_control = "public, max-age=86400"
         elif target == INDEX_PATH or target.endswith(".html") or target.endswith(".js") or target.endswith(".css"):
             cache_control = "no-cache"

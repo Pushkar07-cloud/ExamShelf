@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LetterGlitch from './components/LetterGlitch.jsx';
 import PillNav from './components/PillNav.jsx';
 import FlipCard from './components/FlipCard.jsx';
-import Folder from './components/Folder.jsx';
 import SpotlightCard from './components/SpotlightCard.jsx';
-import BorderGlow from './components/BorderGlow.jsx';
-import SpecularButton from './components/SpecularButton.jsx';
 import Counter from './components/Counter/Counter.jsx';
 import TextType from './components/TextType.jsx';
+
+const Folder = lazy(() => import('./components/Folder.jsx'));
+const BorderGlow = lazy(() => import('./components/BorderGlow.jsx'));
+const SpecularButton = lazy(() => import('./components/SpecularButton.jsx'));
 
 const HERO_PHRASES = [
   'B.Tech Question Papers',
@@ -503,7 +503,7 @@ export default function App() {
   const folderHoverTimerRef = useRef(null);
   const folderAnchorRef = useRef({ x: 0, y: 0, sem: null });
   const pendingSearchFocusRef = useRef(false);
-  const pendingScrollTopRef = useRef(false);
+  const [hasNavigated, setHasNavigated] = useState(false);
   const bgLayerRef = useRef(null);
   const bgDpr = useMemo(() => (typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.25) : 1), []);
   const phoneBgDpr = 1;
@@ -666,6 +666,7 @@ export default function App() {
       window.history.replaceState(null, '', upgraded);
     }
     const onPop = () => {
+      setHasNavigated(true);
       setRoute(parseRoute(window.location.pathname, window.location.hash, window.location.search));
       setBranchFilters([]);
       setShowElectives(false);
@@ -806,7 +807,7 @@ export default function App() {
   const routePageKey = useCallback((r) => `${r.page}|${r.deptId || ''}|${r.branchId || ''}|${r.sem ?? ''}|${r.subject || ''}`, []);
 
   const navigate = useCallback((nextRoute, opts = {}) => {
-    const switchingPage = routePageKey(nextRoute) !== routePageKey(route);
+    setHasNavigated(true);
     setRoute(nextRoute);
     setBranchFilters([]);
     setShowElectives(false);
@@ -821,13 +822,9 @@ export default function App() {
       window.history.pushState(null, '', nextPath);
     }
     if (opts.scrollTop !== false && window.scrollY > 4) {
-      if (switchingPage && !reducedMotion) {
-        pendingScrollTopRef.current = true;
-      } else {
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, [route, routePageKey, reducedMotion]);
+  }, []);
 
   const goHome = useCallback(() => navigate({ page: 'home', deptId: null, branchId: null, sem: null, inOther: false, viewAll: false, subject: null }), [navigate]);
   const openAbout = useCallback(() => navigate({ page: 'about', deptId: null, branchId: null, sem: null, inOther: false, viewAll: false, subject: null }), [navigate]);
@@ -953,22 +950,23 @@ export default function App() {
       return <div key={key} className="rb-glow-card-fallback">{children}</div>;
     }
     return (
-      <BorderGlow
-        key={key}
-        className="rb-glow-card"
-        edgeSensitivity={54}
-        glowColor={isLight ? '209 100% 32%' : '210 99% 71%'}
-        backgroundColor={isLight ? '#ffffff' : '#14171f'}
-        borderRadius={16}
-        glowRadius={12}
-        glowIntensity={isLight ? 0.09 : 0.16}
-        coneSpread={16}
-        animated={false}
-        colors={isLight ? ['#0055a4', '#0b66c3', '#0055a4'] : ['#6cb4fe', '#478ff8', '#6cb4fe']}
-        fillOpacity={isLight ? 0.02 : 0.04}
-      >
-        {children}
-      </BorderGlow>
+      <Suspense key={key} fallback={<div className="rb-glow-card-fallback">{children}</div>}>
+        <BorderGlow
+          className="rb-glow-card"
+          edgeSensitivity={54}
+          glowColor={isLight ? '209 100% 32%' : '210 99% 71%'}
+          backgroundColor={isLight ? '#ffffff' : '#14171f'}
+          borderRadius={16}
+          glowRadius={12}
+          glowIntensity={isLight ? 0.09 : 0.16}
+          coneSpread={16}
+          animated={false}
+          colors={isLight ? ['#0055a4', '#0b66c3', '#0055a4'] : ['#6cb4fe', '#478ff8', '#6cb4fe']}
+          fillOpacity={isLight ? 0.02 : 0.04}
+        >
+          {children}
+        </BorderGlow>
+      </Suspense>
     );
   };
 
@@ -1245,28 +1243,30 @@ export default function App() {
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSem(); } }}
               >
                 <div className="sem-folder-wrap">
-                  <Folder
-                    items={docItems}
-                    label={s > 0 ? `S${s}` : 'MISC'}
-                    mode="flap"
-                    variant="matte"
-                    speed={0.85}
-                    color={folderTint}
-                    paperColor={isLight ? '#ffffff' : '#f4f6fa'}
-                    tabPosition="left"
-                    size={isTiny ? 0.44 : isCompact ? 0.56 : 0.78}
-                    open={useDesktopFx && hoveredSem === s}
-                    openOn="click"
-                    draggable={false}
-                    zoomOnClick={false}
-                    peek={false}
-                    intro={false}
-                    tilt={0}
-                    bounce={0}
-                    closeOnOutsideClick={false}
-                    theme={theme}
-                    onItemClick={openSem}
-                  />
+                  <Suspense fallback={<div style={{ width: isTiny ? 56 : isCompact ? 68 : 94, height: isTiny ? 44 : isCompact ? 54 : 74 }} aria-hidden="true" />}>
+                    <Folder
+                      items={docItems}
+                      label={s > 0 ? `S${s}` : 'MISC'}
+                      mode="flap"
+                      variant="matte"
+                      speed={0.85}
+                      color={folderTint}
+                      paperColor={isLight ? '#ffffff' : '#f4f6fa'}
+                      tabPosition="left"
+                      size={isTiny ? 0.44 : isCompact ? 0.56 : 0.78}
+                      open={useDesktopFx && hoveredSem === s}
+                      openOn="click"
+                      draggable={false}
+                      zoomOnClick={false}
+                      peek={false}
+                      intro={false}
+                      tilt={0}
+                      bounce={0}
+                      closeOnOutsideClick={false}
+                      theme={theme}
+                      onItemClick={openSem}
+                    />
+                  </Suspense>
                 </div>
                 <div className="sem-meta-block">
                   <div className="sem-title">{semLabel(s)}</div>
@@ -1845,21 +1845,12 @@ export default function App() {
               </section>
             ) : null;
 
-  const pageBodyNode = reducedMotion ? (
+  const pageBodyNode = reducedMotion || !hasNavigated ? (
     bodyContent
   ) : (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={bodyKey}
-        className="body-stage"
-        initial={{ opacity: 0, y: isCompact ? 6 : 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: isCompact ? -4 : -5, transition: { duration: 0.18, ease: [0.4, 0, 0.2, 1] } }}
-        transition={{ duration: isCompact ? 0.26 : 0.34, ease: [0.22, 1, 0.36, 1] }}
-      >
-        {bodyContent}
-      </motion.div>
-    </AnimatePresence>
+    <div key={bodyKey} className="body-stage is-animated">
+      {bodyContent}
+    </div>
   );
 
   return (
@@ -1962,34 +1953,16 @@ export default function App() {
         </header>
 
         <main className={`container main-wrap${isHome ? ' is-home' : ''}`}>
-          {reducedMotion ? (
+          {reducedMotion || !hasNavigated ? (
             <div className={isWide ? 'wide-shell' : 'reading-shell'}>
               {pageHeaderNode}
               {pageBodyNode}
             </div>
           ) : (
-            <AnimatePresence
-              mode="wait"
-              initial={false}
-              onExitComplete={() => {
-                if (pendingScrollTopRef.current) {
-                  pendingScrollTopRef.current = false;
-                  window.scrollTo({ top: 0, behavior: 'auto' });
-                }
-              }}
-            >
-              <motion.div
-                key={pageKey}
-                className={`motion-stage ${isWide ? 'wide-shell' : 'reading-shell'}`}
-                initial={{ opacity: 0, y: isCompact ? 10 : 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: isCompact ? -6 : -8, transition: { duration: isCompact ? 0.22 : 0.26, ease: [0.4, 0, 0.2, 1] } }}
-                transition={{ duration: isCompact ? 0.36 : 0.46, ease: [0.22, 1, 0.36, 1] }}
-              >
-                {pageHeaderNode}
-                {pageBodyNode}
-              </motion.div>
-            </AnimatePresence>
+            <div key={pageKey} className={`motion-stage is-animated ${isWide ? 'wide-shell' : 'reading-shell'}`}>
+              {pageHeaderNode}
+              {pageBodyNode}
+            </div>
           )}
         </main>
 
@@ -2048,27 +2021,15 @@ export default function App() {
           </button>
         </nav>
 
-        <AnimatePresence>
-          {modalPaper ? (
-            <motion.div
-              key="pdf-modal"
-              className="modal-backdrop"
-              role="dialog"
-              aria-modal="true"
-              initial={reducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={reducedMotion ? undefined : { opacity: 0 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
-            >
-              <motion.div
-                className="modal-dialog"
-                aria-labelledby="modalPaperTitle"
-                initial={reducedMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reducedMotion ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
-                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-              >
+        {modalPaper ? (
+          <div
+            key="pdf-modal"
+            className="modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
+          >
+            <div className="modal-dialog" aria-labelledby="modalPaperTitle">
                 <div className="modal-header">
                   <div>
                     <h2 id="modalPaperTitle">{modalPaper.subject}</h2>
@@ -2077,23 +2038,25 @@ export default function App() {
                   <div className="modal-actions">
                     <a className="btn-secondary" href={encodePath(modalPaper.path)} target="_blank" rel="noopener noreferrer">Open in tab</a>
                     {useDesktopFx ? (
-                      <SpecularButton
-                        size="sm"
-                        radius={8}
-                        tint={accent}
-                        tintOpacity={isLight ? 0.1 : 0.13}
-                        intensity={0.55}
-                        idleIntensity={0.18}
-                        glow={0.35}
-                        thickness={1}
-                        textColor={isLight ? '#0055a4' : '#eef0f5'}
-                        lineColor={accent}
-                        baseColor={accent}
-                        followMouse={false}
-                        onClick={() => triggerDownload(encodePath(modalPaper.path), modalPaper.filename)}
-                      >
-                        Download PDF
-                      </SpecularButton>
+                      <Suspense fallback={<a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>}>
+                        <SpecularButton
+                          size="sm"
+                          radius={8}
+                          tint={accent}
+                          tintOpacity={isLight ? 0.1 : 0.13}
+                          intensity={0.55}
+                          idleIntensity={0.18}
+                          glow={0.35}
+                          thickness={1}
+                          textColor={isLight ? '#0055a4' : '#eef0f5'}
+                          lineColor={accent}
+                          baseColor={accent}
+                          followMouse={false}
+                          onClick={() => triggerDownload(encodePath(modalPaper.path), modalPaper.filename)}
+                        >
+                          Download PDF
+                        </SpecularButton>
+                      </Suspense>
                     ) : (
                       <a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>
                     )}
@@ -2106,10 +2069,9 @@ export default function App() {
                 <div className="modal-body">
                   <iframe src={encodePath(modalPaper.path)} title="PDF Preview" />
                 </div>
-              </motion.div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+            </div>
+          </div>
+        ) : null}
 
         <button
           type="button"

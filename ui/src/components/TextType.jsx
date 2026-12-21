@@ -1,7 +1,6 @@
 'use client';
 
 import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { gsap } from 'gsap';
 import './TextType.css';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -120,7 +119,6 @@ const TextType = ({
   const caretRef = useRef(null);
   const cursorRef = useRef(null);
   const blinkRef = useRef(null);
-  const blinkTimeline = useRef(null);
   const blinkResume = useRef(null);
   const caretPosition = useRef(null);
   const placeCursor = useRef(() => {});
@@ -169,22 +167,16 @@ const TextType = ({
   useEffect(() => {
     const blink = blinkRef.current;
     if (!showCursor || !blink) return;
-    gsap.set(blink, { opacity: 1 });
-    if (reduceMotion || cursorBlinkDuration <= 0) return;
-
-    const hold = cursorBlinkDuration * 0.7;
-    const fade = cursorBlinkDuration * 0.45;
-    const timeline = gsap.timeline({ repeat: -1 });
-    timeline
-      .to(blink, { opacity: 0, duration: fade, ease: 'sine.inOut' }, hold)
-      .to(blink, { opacity: 1, duration: fade, ease: 'sine.inOut' }, hold + fade + cursorBlinkDuration * 0.4);
-    blinkTimeline.current = timeline;
-
+    if (reduceMotion || cursorBlinkDuration <= 0) {
+      blink.classList.remove('text-type__blink--anim');
+      blink.style.opacity = '1';
+      return;
+    }
+    blink.style.setProperty('--tt-blink-dur', `${(cursorBlinkDuration * 2).toFixed(3)}s`);
+    blink.classList.add('text-type__blink--anim');
     return () => {
-      timeline.kill();
-      blinkResume.current?.kill();
-      gsap.killTweensOf(blink);
-      blinkTimeline.current = null;
+      clearTimeout(blinkResume.current);
+      blink.classList.remove('text-type__blink--anim');
     };
   }, [showCursor, cursorBlinkDuration, reduceMotion]);
 
@@ -205,19 +197,23 @@ const TextType = ({
       caretPosition.current = { x, y };
 
       if (instant || !last || !cursorGlide || reduceMotion || Math.abs(last.y - y) > 1) {
-        gsap.killTweensOf(cursor);
-        gsap.set(cursor, { x, y });
+        cursor.style.transition = 'opacity 0.2s ease';
       } else {
-        gsap.to(cursor, { x, y, duration: glideTime, ease: 'power3.out', overwrite: true });
+        cursor.style.transition = `transform ${Math.round(glideTime * 1000)}ms cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease`;
       }
+      cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
-      const timeline = blinkTimeline.current;
       const blink = blinkRef.current;
-      if (instant || !timeline || !blink) return;
-      timeline.pause();
-      blinkResume.current?.kill();
-      gsap.to(blink, { opacity: 1, duration: 0.12, ease: 'power1.out' });
-      blinkResume.current = gsap.delayedCall(0.12, () => timeline.restart());
+      if (instant || !blink || reduceMotion || cursorBlinkDuration <= 0) return;
+      blink.classList.remove('text-type__blink--anim');
+      blink.style.opacity = '1';
+      clearTimeout(blinkResume.current);
+      blinkResume.current = setTimeout(() => {
+        if (blinkRef.current) {
+          blinkRef.current.style.opacity = '';
+          blinkRef.current.classList.add('text-type__blink--anim');
+        }
+      }, 120);
     };
     placeCursor.current(false);
   });

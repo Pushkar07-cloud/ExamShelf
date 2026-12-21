@@ -23,8 +23,31 @@ function preloadCriticalFonts() {
   };
 }
 
+function inlineMainCss() {
+  return {
+    name: 'inline-main-css',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const bundle = ctx?.bundle;
+        if (!bundle) return html;
+        return html.replace(
+          /<link[^>]+rel="stylesheet"[^>]+href="\/(rb-assets\/index-[^"]+\.css)"[^>]*>\s*/g,
+          (match, fileName) => {
+            const asset = bundle[fileName];
+            if (!asset || asset.type !== 'asset') return match;
+            const css = typeof asset.source === 'string' ? asset.source : Buffer.from(asset.source).toString('utf8');
+            delete bundle[fileName];
+            return `<style>${css}</style>\n`;
+          }
+        );
+      }
+    }
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), preloadCriticalFonts()],
+  plugins: [react(), inlineMainCss(), preloadCriticalFonts()],
   base: '/',
   build: {
     outDir: 'dist',
@@ -36,12 +59,6 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') || id.includes('node_modules/scheduler/')) {
             return 'react-vendor';
-          }
-          if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
-            return 'motion-vendor';
-          }
-          if (id.includes('node_modules/gsap')) {
-            return 'gsap-vendor';
           }
         }
       }
