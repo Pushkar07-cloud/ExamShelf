@@ -62,6 +62,16 @@
   src: url("./assets/fonts/nugget-almairatype.ttf") format("truetype");
 }
 
+/* Condensed metric-matched fallback so headings stay narrow and stable before Nugget swaps in */
+@font-face {
+  font-family: "Nugget Fallback";
+  src: local("Arial Narrow"), local("Helvetica Neue Condensed Bold"), local("Impact");
+  size-adjust: 88%;
+  ascent-override: 100%;
+  descent-override: 16%;
+  line-gap-override: 0%;
+}
+
 :root {
   color-scheme: dark;
   /* Radix Dark Slate + Leonardo OKLCH YMCA Blue (WCAG 2.2 AA/AAA verified) */
@@ -697,41 +707,41 @@ button, a {
 }
 
 .masthead-title {
-  font-family: "Nugget", Georgia, serif;
-  font-size: clamp(2.85rem, 2.0rem + 2.8vw, 4.6rem);
+  font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
+  font-size: clamp(2.85rem, 2.0rem + 2.6vw, 4.4rem);
   font-weight: 400;
-  line-height: 1.06;
-  letter-spacing: 0.024em;
-  word-spacing: 0.13em;
+  line-height: 1.08;
+  letter-spacing: 0.046em;
+  word-spacing: 0.2em;
   color: var(--ink);
   max-width: calc(100% / 1.16);
   margin-top: 0;
   margin-bottom: 0.24em;
   padding-top: 2px;
   transform-origin: left top;
-  transform: scale(1.16, 1.34);
+  transform: scale(1.16, 1.32);
   font-synthesis: none;
   text-wrap: balance;
 }
 
 .masthead-title.is-home {
-  font-family: "Nugget", Georgia, serif;
-  font-size: clamp(4.2rem, 3.0rem + 5.2vw, 8.6rem);
+  font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
+  font-size: clamp(4.0rem, 2.6rem + 4.7vw, 8.0rem);
   font-weight: 400;
-  line-height: 1;
-  min-height: 1.38em;
+  line-height: 1.02;
+  min-height: 1.4em;
   max-width: none;
   margin-top: 0;
-  margin-bottom: -0.14em;
+  margin-bottom: -0.1em;
   padding-top: 2px;
-  letter-spacing: 0.028em;
-  word-spacing: 0.16em;
+  letter-spacing: 0.048em;
+  word-spacing: 0.22em;
   transform: none;
   font-synthesis: none;
 }
 
 .masthead-title.is-home.is-font-nugget {
-  font-family: "Nugget", Georgia, serif;
+  font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
 }
 
 @media (min-width: 769px) {
@@ -740,9 +750,9 @@ button, a {
   }
 }
 
-@media (min-width: 1025px) and (max-width: 1120px) {
+@media (min-width: 1025px) and (max-width: 1180px) {
   .masthead-title.is-home {
-    font-size: clamp(3.6rem, 1.9rem + 3.6vw, 5.2rem);
+    font-size: clamp(3.4rem, 1.9rem + 3.4vw, 4.85rem);
   }
   .page-header.is-home .masthead-row {
     gap: 18px 24px;
@@ -753,7 +763,7 @@ button, a {
   vertical-align: top;
   padding-right: 0.06em;
   transform-origin: left top;
-  transform: scale(1.22, 1.38);
+  transform: scale(1.18, 1.34);
 }
 
 .masthead-title.is-home .text-type__cursor--bar .text-type__shape {
@@ -810,9 +820,9 @@ button, a {
 
 .masthead-stats {
   display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 14px 22px;
+  align-items: stretch;
+  gap: 22px;
+  padding: 15px 24px;
   border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -831,61 +841,85 @@ button, a {
 
 .stat-divider {
   width: 1px;
-  height: 30px;
+  height: 36px;
   align-self: center;
   background: var(--border);
 }
 
 .stat-divider.is-lead {
-  height: 30px;
+  height: 36px;
   background: var(--border-strong);
 }
 
 .masthead-stat {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 3px;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  min-width: 46px;
+  gap: 6px;
 }
 
 .masthead-stat strong {
-  font-family: "Nugget", Georgia, serif;
-  font-size: 1.95rem;
+  font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
+  font-size: 2.15rem;
   font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 0.92;
-  margin-bottom: -0.14em;
+  letter-spacing: 0.045em;
+  line-height: 1;
+  margin-bottom: 0;
   color: var(--ink);
   font-synthesis: none;
 }
 
 .masthead-stat.is-primary {
-  min-width: 0;
+  min-width: 68px;
 }
 
 .masthead-stat.is-primary strong,
 .masthead-stat.is-primary .counter-stat {
-  font-family: "Nugget", Georgia, serif;
-  font-size: 2.6rem;
+  font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
+  font-size: 2.25rem;
   font-weight: 400;
-  letter-spacing: 0.035em;
-  line-height: 0.9;
-  margin-bottom: -0.14em;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  margin-bottom: 0;
   color: var(--ink);
   font-synthesis: none;
 }
 
-.masthead-stat.is-primary .counter-stat * {
-  font-family: "Nugget", Georgia, serif;
+.masthead-stat.is-primary .counter-stat .counter__numeral,
+.masthead-stat.is-primary .counter-stat .counter__sizer {
+  font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
   font-weight: 400;
 }
 
+.masthead-stat.is-primary .counter-stat .counter__symbol-text,
+.about-facts strong .num-comma,
+.num-comma {
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 0.62em;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.82;
+  letter-spacing: 0;
+  display: inline-block;
+  vertical-align: baseline;
+  transform-origin: center bottom;
+  transform: scaleX(0.78) translateY(0.08em);
+  margin: 0 -0.02em 0 0;
+}
+
 .masthead-stat > span:not(.counter-stat) {
-  letter-spacing: 0.028em;
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  line-height: 1;
 }
 
 .masthead-stat.is-primary > span:not(.counter-stat) {
   color: var(--accent);
+  font-weight: 500;
 }
 
 /* Search */
@@ -1175,8 +1209,17 @@ mark.search-hl {
 .bento-grid .bento-btn {
   aspect-ratio: 1.618 / 1;
   min-height: 229px;
+  min-width: 0;
+  max-width: 100%;
   padding: 26px;
   gap: 24px;
+}
+
+@media (max-width: 1200px) {
+  .bento-grid .bento-btn {
+    aspect-ratio: auto;
+    min-height: 214px;
+  }
 }
 
 .bento-slot .rb-spot-card {
@@ -1883,7 +1926,69 @@ mark.search-hl {
 }
 
 .paper-branch.is-own {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--accent);
+}
+
+.own-tag {
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  padding: 2px 7px;
+  line-height: 1.2;
+}
+
+.rb-spot-card.is-own-card {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+.rb-spot-card.is-own-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 68%, var(--border));
+}
+
+[data-theme="light"] .rb-spot-card.is-own-card {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--border));
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+}
+
+.fy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 11px 15px;
+  border-radius: 12px;
+  border: 1px solid var(--accent-border);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+
+.fy-note strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.fy-note-dot {
+  width: 6px;
+  height: 6px;
+  margin-top: 0.5em;
+  border-radius: 999px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.sections-stack .fy-note {
+  margin-bottom: 0;
 }
 
 .paper-title {
@@ -2038,7 +2143,7 @@ mark.search-hl {
 
 /* About — back control outside architectural card */
 .about-wrap {
-  max-width: 720px;
+  max-width: 100%;
   margin: clamp(4px, 2vh, 20px) auto 12px;
   display: flex;
   flex-direction: column;
@@ -2050,7 +2155,7 @@ mark.search-hl {
   position: relative;
   overflow: hidden;
   width: 100%;
-  padding: 36px 40px;
+  padding: 40px 44px;
   border-radius: 16px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -2081,17 +2186,17 @@ mark.search-hl {
 }
 
 .about-title {
-  font-family: "Nugget", Georgia, serif;
-  font-size: clamp(2.65rem, 1.9rem + 2.4vw, 3.85rem);
+  font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
+  font-size: clamp(2.45rem, 1.85rem + 1.8vw, 3.3rem);
   font-weight: 400;
-  line-height: 1.06;
-  letter-spacing: 0.024em;
-  word-spacing: 0.16em;
-  max-width: calc(100% / 1.04);
+  line-height: 1.12;
+  letter-spacing: 0.056em;
+  word-spacing: 0.24em;
+  max-width: calc(100% / 1.16);
   margin: 16px 0 26px;
   color: var(--ink);
   transform-origin: left top;
-  transform: scale(1.04, 1.24);
+  transform: scale(1.16, 1.24);
   font-synthesis: none;
   text-wrap: balance;
 }
@@ -2101,7 +2206,7 @@ mark.search-hl {
   line-height: 1.618;
   color: var(--ink-2);
   margin-bottom: 28px;
-  max-width: 62ch;
+  max-width: 72ch;
   text-wrap: pretty;
 }
 
@@ -2122,13 +2227,13 @@ mark.search-hl {
 }
 
 .about-facts strong {
-  font-family: "Nugget", Georgia, serif;
+  font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
   font-size: 2.45rem;
   font-weight: 400;
   letter-spacing: 0.035em;
   word-spacing: 0.14em;
-  line-height: 0.95;
-  margin-bottom: -0.12em;
+  line-height: 1;
+  margin-bottom: 0;
   color: var(--ink);
   font-synthesis: none;
 }
@@ -2147,6 +2252,12 @@ mark.search-hl {
   gap: 8px 16px;
 }
 
+.about-credit-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
 .about-credit {
   font-size: var(--text-sm);
   color: var(--ink-2);
@@ -2155,6 +2266,12 @@ mark.search-hl {
 .about-credit strong {
   color: var(--ink);
   font-weight: 500;
+}
+
+.about-role {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  letter-spacing: 0.012em;
 }
 
 /* Compact architectural 3-column Footer */
@@ -2243,6 +2360,21 @@ mark.search-hl {
   gap: 8px 16px;
   padding-top: 14px;
   font-size: var(--text-xs);
+}
+
+@media (max-width: 1240px) {
+  .footer-bottom {
+    padding-right: 60px;
+  }
+}
+
+@media (max-width: 640px) {
+  .footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-right: 56px;
+  }
 }
 
 .footer-meta {
@@ -2504,7 +2636,7 @@ mark.search-hl {
   .masthead-title.is-home,
   .masthead-title.is-home.is-font-nugget,
   .about-title {
-    font-family: "Nugget", Georgia, serif;
+    font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
     font-weight: 400;
     font-synthesis: none;
     text-wrap: balance;
@@ -2512,30 +2644,30 @@ mark.search-hl {
   .masthead-title:not(.is-home) {
     font-size: clamp(2.55rem, 5.2vw, 3.8rem);
     line-height: 1.14;
-    letter-spacing: 0.032em;
-    word-spacing: 0.14em;
-    margin-bottom: 0.24em;
+    letter-spacing: 0.048em;
+    word-spacing: 0.19em;
+    margin-bottom: 0.28em;
     padding-top: 2px;
-    max-width: calc(100% / 1.12);
+    max-width: calc(100% / var(--h-sx, 1.18));
     transform-origin: left top;
-    transform: scale(1.12, 1.18);
+    transform: scale(var(--h-sx, 1.18), var(--h-sy, 1.3));
   }
   .masthead-title.is-home,
   .masthead-title.is-home.is-font-nugget {
-    font-size: clamp(3.6rem, 13.4vw, 7.2rem);
-    line-height: 1.04;
-    letter-spacing: 0.024em;
-    word-spacing: 0.13em;
-    min-height: 1.48em;
+    font-size: clamp(3.4rem, 11.4vw, 6.2rem);
+    line-height: 1.05;
+    letter-spacing: 0.044em;
+    word-spacing: 0.2em;
+    min-height: 1.5em;
     margin-top: 0;
-    margin-bottom: 0.04em;
+    margin-bottom: 0.06em;
     padding-top: 0;
     transform: none;
     white-space: nowrap;
   }
   .masthead-title.is-home .text-type {
     transform-origin: left top;
-    transform: scale(1.32, 1.38);
+    transform: scale(1.22, 1.34);
     padding-right: 0.04em;
   }
   .masthead-title.is-home .text-type__cursor--bar .text-type__shape {
@@ -2552,18 +2684,18 @@ mark.search-hl {
     text-wrap: balance;
   }
   .about-title {
-    font-size: clamp(2.35rem, 4.6vw, 3.25rem);
-    line-height: 1.16;
-    letter-spacing: 0.034em;
-    word-spacing: 0.16em;
+    font-size: clamp(2.25rem, 4.3vw, 3.05rem);
+    line-height: 1.14;
+    letter-spacing: 0.056em;
+    word-spacing: 0.24em;
     margin: 14px 0 24px;
-    max-width: calc(100% / 1.06);
+    max-width: calc(100% / 1.2);
     transform-origin: left top;
-    transform: scale(1.05, 1.1);
+    transform: scale(1.2, 1.24);
   }
   .masthead-stat strong {
-    font-family: "Nugget", Georgia, serif;
-    font-size: 1.95rem;
+    font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
+    font-size: 2.0rem;
     font-weight: 400;
     letter-spacing: 0.045em;
     line-height: 1;
@@ -2572,22 +2704,23 @@ mark.search-hl {
   }
   .masthead-stat.is-primary strong,
   .masthead-stat.is-primary .counter-stat,
-  .masthead-stat.is-primary .counter-stat * {
-    font-family: "Nugget", Georgia, serif;
-    font-size: 2.35rem;
+  .masthead-stat.is-primary .counter-stat .counter__numeral,
+  .masthead-stat.is-primary .counter-stat .counter__sizer {
+    font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
+    font-size: 2.12rem;
     font-weight: 400;
     letter-spacing: 0.04em;
-    line-height: 0.96;
+    line-height: 1;
     margin-bottom: 0;
     font-synthesis: none;
   }
   .about-facts strong {
-    font-family: "Nugget", Georgia, serif;
+    font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
     font-size: 2.25rem;
     font-weight: 400;
     letter-spacing: 0.042em;
     word-spacing: 0.16em;
-    line-height: 1.05;
+    line-height: 1;
     margin-bottom: 0;
     font-synthesis: none;
   }
@@ -2596,12 +2729,14 @@ mark.search-hl {
 @media (min-width: 901px) and (max-width: 1024px) {
   .masthead-title.is-home,
   .masthead-title.is-home.is-font-nugget {
-    font-size: clamp(4.2rem, 8.2vw, 5.4rem);
-    min-height: 1.44em;
-    margin-bottom: -0.04em;
+    font-size: clamp(3.5rem, 6.7vw, 4.55rem);
+    letter-spacing: 0.046em;
+    word-spacing: 0.2em;
+    min-height: 1.48em;
+    margin-bottom: -0.02em;
   }
   .masthead-title.is-home .text-type {
-    transform: scale(1.26, 1.36);
+    transform: scale(1.2, 1.34);
   }
 }
 
@@ -2671,8 +2806,8 @@ mark.search-hl {
   .masthead-title:not(.is-home) {
     font-size: clamp(2.25rem, 9.6vw, 3.3rem);
     line-height: 1.18;
-    letter-spacing: 0.026em;
-    word-spacing: 0.13em;
+    letter-spacing: 0.044em;
+    word-spacing: 0.18em;
     margin-bottom: 0.38em;
     padding-top: 2px;
     max-width: calc(100% / var(--h-sx, 1.24));
@@ -2680,9 +2815,9 @@ mark.search-hl {
   }
   .masthead-title.is-home,
   .masthead-title.is-home.is-font-nugget {
-    font-size: clamp(2.45rem, 13.4vw, 5.8rem);
-    letter-spacing: 0.022em;
-    word-spacing: 0.12em;
+    font-size: clamp(2.35rem, 12.2vw, 5.2rem);
+    letter-spacing: 0.04em;
+    word-spacing: 0.18em;
     line-height: 1.04;
     min-height: 1.54em;
     margin-top: 0;
@@ -2720,7 +2855,13 @@ mark.search-hl {
     margin-top: 0.45em;
   }
   .about-facts {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px 0;
+    margin-bottom: 14px;
+  }
+  .about-facts strong {
+    font-size: 1.7rem;
   }
   .branch-pills, .subject-pills {
     flex-wrap: nowrap;
@@ -2756,14 +2897,14 @@ mark.search-hl {
   }
   .masthead-stats {
     width: 100%;
-    justify-content: space-between;
-    padding: 13px 18px;
+    justify-content: space-around;
+    padding: 14px 18px;
     gap: 12px;
   }
   .masthead-stat.is-primary {
-    min-width: 72px;
-    align-items: flex-end;
-    text-align: right;
+    min-width: 64px;
+    align-items: center;
+    text-align: center;
   }
   .nav-center {
     display: none;
@@ -2773,7 +2914,7 @@ mark.search-hl {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
   .footer {
-    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
   }
   /* Crisp 2-column compact folder grid on phones */
   .sem-grid {
@@ -2786,11 +2927,11 @@ mark.search-hl {
     border-radius: 14px;
   }
   .about-wrap {
-    margin: 0 auto 24px;
-    gap: 12px;
+    margin: 0 auto 20px;
+    gap: 10px;
   }
   .about-shell {
-    padding: 24px 20px;
+    padding: 20px 18px;
     border-radius: 16px;
   }
   .subject-grid,
@@ -2804,37 +2945,48 @@ mark.search-hl {
     gap: 12px;
   }
   .masthead-stat strong {
-    font-size: 1.85rem;
+    font-size: 1.9rem;
     letter-spacing: 0.048em;
   }
   .masthead-stat.is-primary strong,
   .masthead-stat.is-primary .counter-stat,
-  .masthead-stat.is-primary .counter-stat * {
-    font-size: 2.2rem;
-    letter-spacing: 0.042em;
+  .masthead-stat.is-primary .counter-stat .counter__numeral,
+  .masthead-stat.is-primary .counter-stat .counter__sizer {
+    font-size: 2.0rem;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    margin-bottom: 0;
   }
   .about-title {
-    font-size: clamp(2.05rem, 8.2vw, 2.75rem);
+    font-size: clamp(1.96rem, 8.0vw, 2.38rem);
     line-height: 1.18;
-    letter-spacing: 0.036em;
-    word-spacing: 0.16em;
-    margin: 14px 0 22px;
-    max-width: calc(100% / 1.05);
-    transform: scale(1.04, 1.06);
+    letter-spacing: 0.056em;
+    word-spacing: 0.24em;
+    margin: 12px 0 18px;
+    max-width: calc(100% / 1.24);
+    transform: scale(1.24, 1.24);
   }
   .about-para {
-    font-size: var(--text-base);
-    line-height: 1.6;
-    margin-bottom: 16px;
+    font-size: 0.92rem;
+    line-height: 1.54;
+    margin-bottom: 14px;
   }
   .about-facts {
     gap: 8px;
     padding: 12px 0;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .about-facts strong {
+    font-size: 1.5rem;
+    letter-spacing: 0.03em;
+  }
+  .about-facts span {
+    font-size: 0.7rem;
   }
   .about-signoff {
     flex-direction: column;
-    gap: 4px;
+    align-items: flex-start;
+    gap: 6px;
     font-size: var(--text-sm);
   }
   .sem-folder-wrap {

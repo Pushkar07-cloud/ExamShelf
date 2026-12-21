@@ -498,6 +498,8 @@ class PYQHandler(BaseHTTPRequestHandler):
             ctype = "image/webp"
         elif target.endswith(".woff2"):
             ctype = "font/woff2"
+        elif target.endswith(".ttf"):
+            ctype = "font/ttf"
         elif target.endswith(".txt"):
             ctype = "text/plain; charset=utf-8"
         elif not ctype:

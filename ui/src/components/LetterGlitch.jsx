@@ -868,8 +868,8 @@ const LetterGlitch = ({
     const onPointerDown = event => {
       locate(event);
       if (event.pointerType !== 'mouse' && pointer.inside) {
-        pointer.holdUntil = performance.now() + 420;
-        pointer.stir = Math.max(pointer.stir, 0.5);
+        pointer.holdUntil = performance.now() + 450;
+        pointer.stir = Math.max(pointer.stir, 0.62);
         wake();
       }
       const s = settingsRef.current;
@@ -894,8 +894,8 @@ const LetterGlitch = ({
       if (!t) return;
       locate(t);
       if (pointer.inside) {
-        pointer.holdUntil = performance.now() + 420;
-        pointer.stir = Math.max(pointer.stir, 0.5);
+        pointer.holdUntil = performance.now() + 450;
+        pointer.stir = Math.max(pointer.stir, 0.62);
         wake();
       }
     };

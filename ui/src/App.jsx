@@ -349,7 +349,7 @@ function triggerDownload(href, filename) {
   a.remove();
 }
 
-function FitHeading({ children, className }) {
+function FitHeading({ children, className, mode = 'page' }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -358,11 +358,47 @@ function FitHeading({ children, className }) {
       el.style.removeProperty('font-size');
       el.style.removeProperty('white-space');
       el.style.removeProperty('margin-bottom');
+      el.style.removeProperty('max-width');
+      el.style.removeProperty('transform');
       el.style.removeProperty('--h-sx');
       el.style.removeProperty('--h-sy');
-      if (window.innerWidth > 720) return;
-      const parentW = el.parentElement ? el.parentElement.getBoundingClientRect().width : window.innerWidth - 32;
-      const targetW = parentW * 0.95;
+      const vw = window.innerWidth;
+      if (mode === 'about') {
+        if (vw <= 720) return;
+        const parentW = el.parentElement ? el.parentElement.getBoundingClientRect().width : vw - 64;
+        const cs = el.parentElement ? getComputedStyle(el.parentElement) : null;
+        const innerW = parentW - (cs ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) : 0);
+        const targetW = Math.max(260, innerW * 0.97);
+        const prevDisplay = el.style.display;
+        const prevWidth = el.style.width;
+        const prevMax = el.style.maxWidth;
+        const prevTransform = el.style.transform;
+        el.style.display = 'inline-block';
+        el.style.width = 'auto';
+        el.style.maxWidth = 'none';
+        el.style.whiteSpace = 'nowrap';
+        el.style.transform = 'none';
+        el.style.fontSize = '40px';
+        const natW = el.getBoundingClientRect().width || 1;
+        el.style.display = prevDisplay;
+        el.style.width = prevWidth;
+        el.style.maxWidth = prevMax;
+        el.style.transform = prevTransform;
+
+        const sx = 1.18;
+        const sy = 1.3;
+        const fs = Math.min(72, Math.max(28, (targetW / (natW * sx)) * 40));
+        el.style.fontSize = `${fs.toFixed(1)}px`;
+        el.style.whiteSpace = 'nowrap';
+        el.style.maxWidth = 'none';
+        el.style.transform = `scale(${sx}, ${sy})`;
+        el.style.marginBottom = `${Math.round(fs * (sy - 0.88) + 18)}px`;
+        return;
+      }
+      if (vw > 1080) return;
+      const isTablet = vw > 720;
+      const parentW = el.parentElement ? el.parentElement.getBoundingClientRect().width : vw - 32;
+      const targetW = parentW * (isTablet ? 0.90 : 0.94);
       const prevDisplay = el.style.display;
       const prevWidth = el.style.width;
       const prevMax = el.style.maxWidth;
@@ -379,25 +415,27 @@ function FitHeading({ children, className }) {
       el.style.maxWidth = prevMax;
       el.style.transform = prevTransform;
 
-      const sx = 1.24;
-      const sy = 1.4;
+      const sx = isTablet ? 1.18 : 1.24;
+      const sy = isTablet ? 1.3 : 1.4;
+      const minSingle = isTablet ? 36 : 28;
+      const maxSingle = isTablet ? 72 : 58;
       const idealFs = (targetW / (natW * sx)) * 40;
-      if (idealFs >= 28) {
-        const fs = Math.min(58, Math.max(28, idealFs));
+      if (idealFs >= minSingle) {
+        const fs = Math.min(maxSingle, Math.max(minSingle, idealFs));
         el.style.fontSize = `${fs.toFixed(1)}px`;
         el.style.whiteSpace = 'nowrap';
         el.style.setProperty('--h-sx', String(sx));
         el.style.setProperty('--h-sy', String(sy));
-        el.style.marginBottom = `${Math.round(fs * (sy - 0.94) + 8)}px`;
+        el.style.marginBottom = `${Math.round(fs * (sy - 0.94) + (isTablet ? 10 : 8))}px`;
       } else {
-        const sx2 = 1.18;
-        const sy2 = 1.28;
-        const fs2 = Math.min(38, Math.max(30, idealFs * 1.65));
+        const sx2 = isTablet ? 1.15 : 1.18;
+        const sy2 = isTablet ? 1.24 : 1.28;
+        const fs2 = Math.min(isTablet ? 52 : 38, Math.max(isTablet ? 34 : 30, idealFs * (isTablet ? 1.55 : 1.65)));
         el.style.fontSize = `${fs2.toFixed(1)}px`;
         el.style.whiteSpace = 'normal';
         el.style.setProperty('--h-sx', String(sx2));
         el.style.setProperty('--h-sy', String(sy2));
-        el.style.marginBottom = `${Math.round(fs2 * (sy2 - 0.88) + 10)}px`;
+        el.style.marginBottom = `${Math.round(fs2 * (sy2 - 0.88) + 12)}px`;
       }
     };
     fit();
@@ -407,7 +445,7 @@ function FitHeading({ children, className }) {
     }
     window.addEventListener('resize', fit);
     return () => { alive = false; window.removeEventListener('resize', fit); };
-  }, [children]);
+  }, [children, mode]);
   return <h1 ref={ref} className={className}>{children}</h1>;
 }
 
@@ -658,9 +696,61 @@ export default function App() {
 
   const branchSemesters = useCallback((bId) => {
     const sems = new Set(branchPapers(bId).map((p) => p.semester));
-    if (bId !== 'Common') sems.add(1);
+    if (bId !== 'Common') {
+      sems.add(1);
+      sems.add(2);
+    }
     return [...sems].sort((a, b) => (a === 0 ? 99 : a) - (b === 0 ? 99 : b));
   }, [branchPapers]);
+
+  const getFirstYearAllPapers = useCallback((bId, sem) => {
+    const keyToSubj = new Map();
+    const labelCounts = new Map();
+    for (const p of data.papers) {
+      if (p.semester !== sem) continue;
+      if (!p.canonicalKey) continue;
+      if (p.branchId === bId && !keyToSubj.has(p.canonicalKey)) {
+        keyToSubj.set(p.canonicalKey, p.subject);
+      }
+      if (!labelCounts.has(p.canonicalKey)) labelCounts.set(p.canonicalKey, new Map());
+      const m = labelCounts.get(p.canonicalKey);
+      m.set(p.subject, (m.get(p.subject) || 0) + 1);
+    }
+    for (const [ck, m] of labelCounts.entries()) {
+      if (!keyToSubj.has(ck)) {
+        let best = '';
+        let bestN = -1;
+        for (const [nm, n] of m.entries()) {
+          if (n > bestN) { best = nm; bestN = n; }
+        }
+        keyToSubj.set(ck, best);
+      }
+    }
+    const seen = new Set();
+    const out = [];
+    for (const p of data.papers) {
+      if (p.semester !== sem) continue;
+      const k = `${p.branchId}|${p.canonicalKey || p.subject}|${p.year}|${p.filename}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({
+        ...p,
+        mappedSubject: (p.canonicalKey && keyToSubj.get(p.canonicalKey)) || p.subject,
+      });
+    }
+    const yrNum = (y) => (/^\d{4}$/.test(String(y)) ? Number(y) : 0);
+    out.sort((a, b) => {
+      const aOwn = a.branchId === bId ? 0 : 1;
+      const bOwn = b.branchId === bId ? 0 : 1;
+      if (aOwn !== bOwn) return aOwn - bOwn;
+      const yd = yrNum(b.year) - yrNum(a.year);
+      if (yd !== 0) return yd;
+      if (a.branchId === 'Common' && b.branchId !== 'Common') return -1;
+      if (b.branchId === 'Common' && a.branchId !== 'Common') return 1;
+      return a.branchId.localeCompare(b.branchId) || a.filename.localeCompare(b.filename);
+    });
+    return out;
+  }, [data.papers]);
 
   const getOtherPapers = useCallback((bId, sem) => {
     const own = branchPapers(bId).filter((p) => p.semester === sem);
@@ -821,12 +911,13 @@ export default function App() {
     else setBranchFilters((prev) => (prev.includes(b) ? prev.filter((x) => x !== b) : [...prev, b]));
   };
 
-  const renderCardFrame = (key, children, intensity = 0.08, size = 220, borderGlow = 0.32) => {
+  const renderCardFrame = (key, children, intensity = 0.08, size = 220, borderGlow = 0.32, extraClass = '') => {
+    const cls = extraClass ? `rb-spot-card ${extraClass}` : 'rb-spot-card';
     if (!useDesktopFx) {
-      return <div key={key} className="rb-spot-card">{children}</div>;
+      return <div key={key} className={cls}>{children}</div>;
     }
     return (
-      <SpotlightCard key={key} className="rb-spot-card" spotlightColor={spotColor} intensity={intensity} spotlightSize={size} borderGlow={borderGlow} proximity={0} theme={theme} flare={false}>
+      <SpotlightCard key={key} className={cls} spotlightColor={spotColor} intensity={intensity} spotlightSize={size} borderGlow={borderGlow} proximity={0} theme={theme} flare={false}>
         {children}
       </SpotlightCard>
     );
@@ -856,8 +947,9 @@ export default function App() {
     );
   };
 
-  const renderPaperCards = (list) => {
+  const renderPaperCards = (list, opts = {}) => {
     const qHighlight = hasQuery ? query.trim() : '';
+    const highlightOwn = Boolean(opts.highlightOwn && activeBranch);
     return (
       <div className="papers-grid">
         {list.map((p) => {
@@ -871,7 +963,10 @@ export default function App() {
             <div className="paper-inner">
               <div>
                 <div className="paper-top">
-                  <span className={`paper-branch ${isOwn ? 'is-own' : ''}`} translate="no">{p.branchId}</span>
+                  <span className={`paper-branch ${isOwn ? 'is-own' : ''}`} translate="no">
+                    {p.branchId}
+                    {highlightOwn && isOwn ? <span className="own-tag">Your branch</span> : null}
+                  </span>
                   <span className="paper-top-right">
                     <span>{semShort(p.semester)} · {p.year}</span>
                     <button
@@ -903,7 +998,8 @@ export default function App() {
             </div>,
             0.08,
             220,
-            0.32
+            0.32,
+            highlightOwn && isOwn ? 'is-own-card' : ''
           );
         })}
       </div>
@@ -911,7 +1007,15 @@ export default function App() {
   };
 
   const renderFilterPills = (rawList) => {
-    const branches = [...new Set(rawList.map((p) => p.branchId))].sort();
+    const branches = [...new Set(rawList.map((p) => p.branchId))].sort((a, b) => {
+      if (activeBranch) {
+        if (a === activeBranch.id) return -1;
+        if (b === activeBranch.id) return 1;
+      }
+      if (a === 'Common') return -1;
+      if (b === 'Common') return 1;
+      return a.localeCompare(b);
+    });
     if (branches.length <= 1) return { items: rawList, node: null };
     const avail = new Set(branches);
     const active = branchFilters.filter((b) => avail.has(b));
@@ -946,10 +1050,23 @@ export default function App() {
       ? `Showing matches in ${activeDept.title}`
       : 'Showing matches across all B.Tech departments';
   } else if (activeBranch) {
+    const isFYRoute = route.sem === 1 || route.sem === 2;
     if (route.sem === null) {
       const sems = branchSemesters(activeBranch.id);
       headerTitle = activeBranch.name;
       headerSub = `${sems.length} semester folder${sems.length === 1 ? '' : 's'}`;
+    } else if (isFYRoute) {
+      const fyAll = getFirstYearAllPapers(activeBranch.id, route.sem);
+      if (route.subject) {
+        headerTitle = route.subject;
+        headerSub = `${activeBranch.name} · ${semLabel(route.sem)} (all branches)`;
+      } else if (route.viewAll) {
+        headerTitle = `All ${semShort(route.sem)} Papers`;
+        headerSub = `${activeBranch.name} · ${fyAll.length} papers across all branches`;
+      } else {
+        headerTitle = activeBranch.name;
+        headerSub = `${semLabel(route.sem)} · ${fyAll.length} papers across all branches`;
+      }
     } else if (route.subject) {
       headerTitle = route.subject;
       headerSub = route.inOther ? `Other branches · Same syllabus (${semLabel(route.sem)})` : `${activeBranch.name} · ${semLabel(route.sem)}`;
@@ -988,17 +1105,27 @@ export default function App() {
             </span>
             <span>J.C. Bose University of Science &amp; Technology, YMCA</span>
           </div>
-          <h1 className="about-title">Independent archive for YMCA B.Tech papers</h1>
+          <FitHeading className="about-title" mode="about">Independent archive for YMCA B.Tech papers</FitHeading>
           <p className="about-para">
             Previous year B.Tech question papers for J.C. Bose University of Science &amp; Technology, YMCA, hosted separately so they stay available when the college repository goes down. Browse by department, branch, semester folder, and subject, or pull matching papers from other branches under the same syllabus. Every PDF previews and downloads directly with no sign-in.
           </p>
           <div className="about-facts">
             <div><strong>13</strong><span>B.Tech branches</span></div>
             <div><strong>Sem 1-8</strong><span>Folder layout</span></div>
-            <div><strong>{data.papers.length ? data.papers.length.toLocaleString() : '1,586'}</strong><span>Hosted PDFs</span></div>
+            <div>
+              <strong>
+                {(data.papers.length ? data.papers.length.toLocaleString() : '1,636').split(',').flatMap((part, idx, arr) => (
+                  idx < arr.length - 1 ? [part, <span key={idx} className="num-comma">,</span>] : [part]
+                ))}
+              </strong>
+              <span>Hosted PDFs</span>
+            </div>
           </div>
           <div className="about-signoff">
-            <span className="about-credit">Made by <strong>Pushkar Kataria</strong></span>
+            <div className="about-credit-group">
+              <span className="about-credit">Made by <strong>Pushkar Kataria</strong></span>
+              <span className="about-role">Robotics &amp; AI · 3rd Year (2028 Batch)</span>
+            </div>
             <span className="crumb-mono" translate="no">JCBOSEUST · Faridabad</span>
           </div>
         </article>
@@ -1040,9 +1167,10 @@ export default function App() {
       bodyContent = (
         <div className="sem-grid">
           {sems.map((s) => {
+            const isFY = activeBranch.id !== 'Common' && (s === 1 || s === 2);
             const ownSem = branchPapers(activeBranch.id).filter((p) => p.semester === s);
-            const otherSem = getOtherPapers(activeBranch.id, s);
-            const srcList = ownSem.length ? ownSem : otherSem;
+            const otherSem = isFY ? [] : getOtherPapers(activeBranch.id, s);
+            const srcList = isFY ? getFirstYearAllPapers(activeBranch.id, s) : (ownSem.length ? ownSem : otherSem);
             const subjCounts = new Map();
             for (const p of srcList) {
               const nm = p.mappedSubject || p.subject;
@@ -1122,11 +1250,19 @@ export default function App() {
                 <div className="sem-meta-block">
                   <div className="sem-title">{semLabel(s)}</div>
                   <div className="sem-sub">
-                    {ownSem.length > 0
+                    {isFY
+                      ? `${subjNames.length} subject${subjNames.length === 1 ? '' : 's'} · ${srcList.length} paper${srcList.length === 1 ? '' : 's'}`
+                      : ownSem.length > 0
                       ? `${subjNames.length} subject${subjNames.length === 1 ? '' : 's'} · ${ownSem.length} paper${ownSem.length === 1 ? '' : 's'}`
                       : `${subjNames.length} shared subject${subjNames.length === 1 ? '' : 's'} · ${otherSem.length} paper${otherSem.length === 1 ? '' : 's'}`}
                   </div>
-                  {otherSem.length > 0 && ownSem.length > 0 ? (
+                  {isFY ? (
+                    <div className="sem-foot">
+                      {ownSem.length > 0
+                        ? `All branches · ${ownSem.length} ${activeBranch.id} first`
+                        : 'All branches included'}
+                    </div>
+                  ) : otherSem.length > 0 && ownSem.length > 0 ? (
                     <div className="sem-foot">+{otherSem.length} shared branch papers</div>
                   ) : null}
                 </div>
@@ -1135,6 +1271,103 @@ export default function App() {
           })}
         </div>
       );
+    } else if (activeBranch.id !== 'Common' && (route.sem === 1 || route.sem === 2)) {
+      const fyAll = getFirstYearAllPapers(activeBranch.id, route.sem);
+      const fyBySubj = new Map();
+      for (const p of fyAll) {
+        const sub = p.mappedSubject || p.subject;
+        if (!fyBySubj.has(sub)) fyBySubj.set(sub, []);
+        fyBySubj.get(sub).push(p);
+      }
+      const fySubjects = [...fyBySubj.keys()].sort((a, b) => {
+        const aOwn = fyBySubj.get(a).some((p) => p.branchId === activeBranch.id) ? 0 : 1;
+        const bOwn = fyBySubj.get(b).some((p) => p.branchId === activeBranch.id) ? 0 : 1;
+        if (aOwn !== bOwn) return aOwn - bOwn;
+        return fyBySubj.get(b).length - fyBySubj.get(a).length || a.localeCompare(b);
+      });
+      const ownTotal = fyAll.filter((p) => p.branchId === activeBranch.id).length;
+
+      const fyNote = (countOwn) => (
+        <div className="fy-note" role="note">
+          <span className="fy-note-dot" aria-hidden="true" />
+          <span>
+            1st year syllabus is common across branches —{' '}
+            {countOwn > 0 ? (
+              <><strong>{activeBranch.id}</strong> papers appear first (highlighted), and you can solve other branches&apos; papers too.</>
+            ) : (
+              <>showing papers from all branches so you can practice freely.</>
+            )}
+          </span>
+        </div>
+      );
+
+      if (!route.subject && !route.viewAll) {
+        bodyContent = (
+          <div className="sections-stack">
+            {fyNote(ownTotal)}
+            <section className="subject-group">
+              <div className="section-head">
+                <div className="section-heading">
+                  <h2 className="section-title">{semLabel(route.sem)} subjects</h2>
+                  <span className="section-meta">{fySubjects.length} subjects · all branches</span>
+                </div>
+                <button type="button" className="section-link" onClick={() => navigate({ ...route, inOther: false, viewAll: true, subject: null })}>
+                  <span>View all ({fyAll.length})</span> <ArrowIcon />
+                </button>
+              </div>
+              <div className="subject-grid">
+                {fySubjects.map((subj) => {
+                  const list = fyBySubj.get(subj);
+                  const ownInSubj = list.filter((p) => p.branchId === activeBranch.id).length;
+                  const topLabel = ownInSubj > 0 ? `${activeBranch.id} · ${ownInSubj} first` : 'All branches';
+                  const metaLine = ownInSubj > 0 && list.length > ownInSubj
+                    ? `+${list.length - ownInSubj} other branches · ${yearSummary(list)}`
+                    : yearSummary(list);
+                  const cardInner = (
+                    <button type="button" className="subject-tile" onClick={() => navigate({ ...route, inOther: false, viewAll: false, subject: subj })}>
+                      <div className="subject-tile-top">
+                        <span className={`subject-code ${ownInSubj > 0 ? '' : 'is-shared'}`} translate="no">{topLabel}</span>
+                        <span className="subject-count">{list.length} paper{list.length === 1 ? '' : 's'}</span>
+                      </div>
+                      <div className="subject-tile-title">{subj}</div>
+                      <div className="subject-tile-foot">
+                        <span className="subject-tile-meta">{metaLine}</span>
+                        <span className="arrow-icon"><ArrowIcon /></span>
+                      </div>
+                    </button>
+                  );
+                  return renderCardFrame(`fy-${subj}`, cardInner, 0.06, 200, 0.24, ownInSubj > 0 ? 'is-own-card' : '');
+                })}
+              </div>
+            </section>
+          </div>
+        );
+      } else {
+        const rawList = route.subject ? [...(fyBySubj.get(route.subject) || [])] : [...fyAll];
+        const ownInList = rawList.filter((p) => p.branchId === activeBranch.id).length;
+        const { items, node } = renderFilterPills(rawList);
+        bodyContent = (
+          <>
+            {fyNote(ownInList)}
+            <div className="toolbar">
+              <div className="toolbar-left">{node}</div>
+              <span className="crumb-mono">{items.length} paper{items.length === 1 ? '' : 's'}</span>
+            </div>
+            {!route.subject && fySubjects.length > 1 ? (
+              <div className="subject-pills">
+                <button type="button" className="subj-pill active" onClick={() => navigate({ ...route, subject: null, viewAll: true, inOther: false })}>All</button>
+                {fySubjects.map((s) => (
+                  <button key={s} type="button" className="subj-pill" onClick={() => navigate({ ...route, subject: s, viewAll: false, inOther: false })}>
+                    <span>{s}</span>
+                    <span className="crumb-mono">{fyBySubj.get(s).length}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {items.length ? renderPaperCards(items, { highlightOwn: true }) : <div className="empty-box">No papers match this filter</div>}
+          </>
+        );
+      }
     } else {
       const own = branchPapers(activeBranch.id).filter((p) => p.semester === route.sem);
       const other = getOtherPapers(activeBranch.id, route.sem);
@@ -1485,8 +1718,10 @@ export default function App() {
                                   motionBlur={false}
                                   fade={0.08}
                                   intro={false}
-                                  fontSize={isCompact ? 34 : isTabletOrMobile ? 37 : 42}
+                                  fontSize={isCompact ? 32 : isTabletOrMobile ? 34 : 36}
                                   fontWeight={400}
+                                  gap={1.5}
+                                  padding={0}
                                   textColor="var(--ink)"
                                   tabular={true}
                                   className="counter-stat"
@@ -1597,12 +1832,12 @@ export default function App() {
             fontSize={isCompact ? 11 : 13}
             spacing={isCompact ? 0.55 : 0.72}
             density={isCompact ? 0.72 : 0.78}
-            baseOpacity={isLight ? (isCompact ? 0.08 : 0.095) : (isCompact ? 0.085 : 0.105)}
-            glitchAmount={isCompact ? 0.15 : 0.20}
-            speed={isCompact ? 0.22 : 0.28}
+            baseOpacity={isLight ? (isCompact ? 0.085 : 0.10) : (isCompact ? 0.09 : 0.115)}
+            glitchAmount={isCompact ? 0.20 : 0.26}
+            speed={isCompact ? 0.24 : 0.30}
             smooth={true}
             interactive={true}
-            cursorRadius={isCompact ? 105 : 120}
+            cursorRadius={isCompact ? 132 : 155}
             clickEffect="none"
             flow={0.22}
             edgeFade={isCompact ? 0.09 : 0.12}
