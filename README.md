@@ -1,10 +1,10 @@
 # YMCA PYQ — Complete Technical Reference & AI Handoff Manual
 
-**Made by Pushkar Kataria** · **Live:** https://ymca-pyq.pages.dev · **GitHub:** https://github.com/Pushkar07-cloud/YMCA-PYQ (`main` at `43672b3`+)
+**Made by Pushkar Kataria** · **Live:** https://ymca-pyq.pages.dev · **GitHub:** https://github.com/Pushkar07-cloud/YMCA-PYQ (`main` at `b28e16e`+)
 
-Offline-ready, syllabus-aligned Previous Year Question Papers (PYQ) archive for B.Tech students at **J.C. Bose University of Science and Technology, YMCA (Faridabad)**, paired with a hidden local upload studio at `/admin`. Every indexed PDF (`1,586` records totaling `1,558.67 MB`, `1,605` PDF files currently on disk under `papers/`, `0` case-sensitivity mismatches) is served with zero runtime dependency on `dspace-jcboseust.refread.com`.
+Offline-ready, syllabus-aligned Previous Year Question Papers (PYQ) archive for B.Tech students at **J.C. Bose University of Science and Technology, YMCA (Faridabad)**, paired with a hidden local upload studio at `/admin`. Every indexed End-Sem PDF (`1,636` records totaling `1,654.55 MB`, `1,636` PDF files on disk under `papers/`, `0` duplicates, `0` case-sensitivity mismatches) is served with zero runtime dependency on `dspace-jcboseust.refread.com`.
 
-> **AI Handoff Notice:** This document is the single authoritative technical manual for `YMCA-PYQ`. Read the **Hard Constraints**, **Code Checkpoints**, and **Operational Gotchas** before editing any file — the active stack is **React `19.3.1` + Vite `8.4.4` + Motion `15.0.3` + GSAP `3.15.1` + pure stdlib Python `server.py`** (`App.jsx`: `1,849` lines, `index.css`: `2,993` lines, `server.py`: `865` lines, `scrape_all.py`: `749` lines).
+> **AI Handoff Notice:** This document is the single authoritative technical manual for `YMCA-PYQ`. Read the **Hard Constraints**, **Code Checkpoints**, and **Operational Gotchas** before editing any file — the active stack is **React `19.3.1` + Vite `8.4.5` + pure GPU-composited CSS animations + pure stdlib Python `server.py`** (`App.jsx`: `2,088` lines, `index.css`: `3,199` lines, `server.py`: `859` lines, `scrape_all.py`: `749` lines). `gsap`, `motion`, and legacy vanilla frontend files (`index.html`, `about.html`, `app.js`) have been completely removed.
 
 ---
 
@@ -36,30 +36,31 @@ Offline-ready, syllabus-aligned Previous Year Question Papers (PYQ) archive for 
 ### 1.1 Product Purpose
 - **Audience:** B.Tech undergraduates across J.C. Bose University of Science and Technology, YMCA (`JCBOSEUST · Faridabad`).
 - **Problem Solved:** University DSpace portals frequently go offline or throttle right before semester exams. `YMCA PYQ` mirrors papers locally into a calm, fast, keyboard- and touch-friendly React 19 SPA organized as **Department → Branch → Semester Folder → Subject Tile → Paper Tile / PDF Preview Modal**.
-- **Scope:** `5` balanced engineering departments, `13` visible B.Tech branches (`14` archive buckets including hidden `Common` shared pool), `216` unique normalized subjects (`canonicalKey` strictly 1-to-1 with `subject`), `1,586` indexed papers spanning `2018`–`2026` plus `30` `Unknown`-year archival papers.
+- **Scope:** `5` balanced engineering departments, `13` visible B.Tech branches (`14` archive buckets including hidden `Common` shared pool), `221` unique normalized subjects (`217` `canonicalKey` buckets), `1,636` indexed End-Sem papers (`1,586` DSpace mirror + `50` unique Google Drive End-Sem PYQs) spanning `2017`–`2026` plus `31` `Unknown`-year archival papers.
 - **Independent Operation:** Zero Google Fonts CDN calls, zero external JS/CSS CDNs, zero analytics beacons, zero external PDF URLs required at runtime.
 
 ### 1.2 Hard Constraints & Non-Negotiable Rules
 1. **Push/deploy only on explicit user request.** Production hosting is Cloudflare Pages project **`ymca-pyq`** (**https://ymca-pyq.pages.dev**); source repo is **`Pushkar07-cloud/YMCA-PYQ`** (`main`). Always ignore Cloudflare preview hash links (`<hash>.ymca-pyq.pages.dev`) when sharing the main URL.
 2. **Strict workspace isolation.** Never read-modify-write `/Users/pushkarkataria07/Desktop/PYQRAI`. That is a separate Robotics & AI-only project even if files from it are open in the user's editor.
-3. **Zero `"admin"` mentions in public student UI.** `ui/src/**`, `index.html`, `about.html`, and `app.js` must return `0` matches for `grep -rni "admin"`. The hidden studio lives exclusively at `/admin` backed by legacy `admin.html`, `admin.js`, `styles.css`, and `theme.js`.
-4. **Preserve attribution & official crest.** Keep `Made by Pushkar Kataria` on the footer and `/#/about`, and keep `/assets/jcbust-logo.png` (official J.C. Bose YMCA crest).
-5. **Real unmodified React Bits components only.** Never hand-roll custom clones of React Bits primitives. Fetch components directly from the live React Bits registry via `/Users/pushkarkataria07/.gemini/config/skills/react-bits/scripts/rb-add.mjs`.
+3. **Zero `"admin"` mentions in public student UI.** `ui/src/**` must return `0` matches for `grep -rni "admin"`. The hidden studio lives exclusively at `/admin` backed by `admin.html`, `admin.js`, `styles.css`, and `theme.js`. Never store plaintext admin passcodes in the repo — hashes live solely in gitignored `admin_config.json` (`0600`).
+4. **Preserve attribution & official crest.** Keep `Made by Pushkar Kataria` (`Robotics & AI · 3rd Year (2028 Batch)`) on the footer and `/about`, and keep `/assets/jcbust-logo.png` + `/assets/jcbust-logo.webp` (official J.C. Bose YMCA crest).
+5. **Real unmodified React Bits components (adapted only where explicitly optimized).** Components originate from `/Users/pushkarkataria07/.gemini/config/skills/react-bits/scripts/rb-add.mjs`; `TextType` and `FlipCard` were converted to pure CSS animations to eliminate `gsap` and `motion`.
 6. **Do NOT re-introduce rejected components or rejected light palettes.** Every entry in [Section 7.2](#72-rejected--unused-react-bits-components) and [Section 8.3](#83-rejected-light-palettes-do-not-reuse) was tested live in the browser and explicitly rejected by the user.
-7. **Keep the `Common` bucket hidden as a landing card.** Do not restore a "Fresher Year" / "Common" card on the Home screen. Shared Sem 1–2 papers surface inside each branch's own semester view (`Shared Sem 1 Subjects` / `Shared Sem 2 Subjects`) and cross-branch matches appear under the subject-level `Other Branches` tab.
+7. **Keep the `Common` bucket hidden as a landing card, and keep Semester 1 & Semester 2 unified.** Every non-`Common` branch displays all Sem 1 (`86` papers) and Sem 2 (`75` papers) papers together in one list (no hidden `Other Branches` split), with own-branch papers sorted first and highlighted (`Your branch`) plus a concise note explaining shared first-year papers. Sem 3–8 keep the subject-level `Branch Papers` / `Other Branches` toggle.
 8. **Keep `RAI` under Mechanical Engineering** and **`EIC` under Electrical Engineering** inside `DEPARTMENTS` in `ui/src/App.jsx`.
-9. **Respect `data/papers.json` audit overrides.** Do not blindly overwrite `data/papers.json` from live DSpace without re-applying the Page-1 PDF OCR overrides, cross-branch reroutes, duplicate removals, and `Misc` (`semester: 0`) classifications documented in [Section 15](#15-scraper--normalization-pipeline--scrape_allpy-747-lines).
+9. **Keep clean History API URLs (no `#/`).** Legacy `#/...` URLs are automatically upgraded via `history.replaceState`. Subjects containing `/` (e.g. `CAD / CAM`) pass via `?subject=` query parameter.
+10. **Respect `data/papers.json` audit overrides.** Do not blindly overwrite `data/papers.json` from live DSpace without re-applying the Page-1 PDF OCR overrides, Google Drive End-Sem additions (`+50` unique PDFs), cross-branch reroutes, duplicate removals, rotated PDFs, and `Misc` (`semester: 0`) classifications.
 
-### 1.3 Live Invariants & Known Discrepancies (Read First!)
+### 1.3 Live Invariants
 | Metric | Value on Disk | Notes for Future AI |
 | --- | ---: | --- |
-| `len(data.papers)` | `1,586` | Authoritative count rendered by `App.jsx` (`Counter` & `About`) |
-| `sum(b.paperCount for b in data.branches)` | `1,586` | Matches `len(data.papers)` exactly across all 14 buckets |
-| `data.totalPapers` (top-level JSON field) | `1,606` | **Stale field by +20** after duplicate cleanup; do not display `data.totalPapers` without syncing it first |
-| PDF files under `papers/` on disk | `1,605` | **19 unindexed PDF files** remain on disk from removed duplicates; `server.py` serves only indexed paths from UI |
-| `adminUploads` (`uploadedByAdmin: true`) | `0` | All `1,586` records originate from DSpace mirror + manual audits |
-| `uniqueSubjects` / `uniqueCanonicalKeys` | `216` / `216` | Strictly 1-to-1 bijection verified |
-| Total indexed PDF bytes | `1,634,386,428` B | `1,558.67 MB` (`~1.52 GiB`) |
+| `len(data.papers)` | `1,636` | Exact 1:1 parity with `data.totalPapers` and disk PDFs |
+| `data.totalPapers` (top-level JSON field) | `1,636` | Synced with `len(data.papers)` |
+| `sum(b.paperCount for b in data.branches)` | `1,636` | Matches `len(data.papers)` across all 14 buckets |
+| PDF files under `papers/` on disk | `1,636` | `19` byte-identical unindexed duplicates removed |
+| `adminUploads` (`uploadedByAdmin: true`) | `0` | All `1,636` records originate from DSpace mirror + Drive End-Sem audit |
+| `uniqueSubjects` / `uniqueCanonicalKeys` | `221` / `217` | Normalized across all 14 buckets |
+| Total indexed PDF bytes | `1,734,925,913` B | `1,654.55 MB` (`~1.62 GiB`) |
 | `grep -rni "admin" ui/src/` | `0` matches | Must remain clean on every edit |
 
 ---
@@ -88,45 +89,50 @@ PATH="/usr/local/bin:$PATH" npm run dev
 | URL | Served Handler / File | Purpose |
 | --- | --- | --- |
 | `http://127.0.0.1:8787/` | `ui/dist/index.html` | Primary Student Portal SPA (Home: 5 departments) |
-| `http://127.0.0.1:8787/#/dept/:deptId` | SPA hash route | Branch list inside a department (`mechanical`, `computing`, `electronics`, `electrical`, `civil`) |
-| `http://127.0.0.1:8787/#/branch/:branchId` | SPA hash route | Semester folder grid (`Folder` component) for a branch |
-| `http://127.0.0.1:8787/#/branch/:branchId/sem/:s` | SPA hash route | Core/elective subject tiles (+ shared Sem 1–2 `Common` subjects) |
-| `http://127.0.0.1:8787/#/branch/:branchId/sem/:s/all` | SPA hash route | All papers flat tile grid inside a semester |
-| `http://127.0.0.1:8787/#/branch/:branchId/sem/:s/:subject` | SPA hash route | Subject view with `Branch Papers` / `Other Branches` segmented toggle |
-| `http://127.0.0.1:8787/#/branch/:branchId/sem/:s/other` | SPA hash route | Cross-branch matching papers for the semester |
-| `http://127.0.0.1:8787/#/about` (or `/about`) | `ui/dist/index.html` | Architectural About card, archive stats strip, Pushkar Kataria attribution |
+| `http://127.0.0.1:8787/dept/:deptId` | SPA History route | Branch list inside a department (`mechanical`, `computing`, `electronics`, `electrical`, `civil`) |
+| `http://127.0.0.1:8787/branch/:branchId` | SPA History route | Semester folder grid (`Folder` component, lazy-loaded) for a branch |
+| `http://127.0.0.1:8787/branch/:branchId/sem/:s` | SPA History route | Unified Sem 1–2 list (own-branch first) or core/elective subject tiles (Sem 3–8) |
+| `http://127.0.0.1:8787/branch/:branchId/sem/:s/all` | SPA History route | All papers flat tile grid inside a semester |
+| `http://127.0.0.1:8787/branch/:branchId/sem/:s?subject=<name>` | SPA History route | Subject view (`?subject=` safely handles literal `/` such as `CAD / CAM`) |
+| `http://127.0.0.1:8787/about` | `ui/dist/index.html` | Architectural About card, stats strip, Pushkar Kataria attribution |
 | `http://127.0.0.1:8787/admin` (or `/admin/`) | `admin.html` | Hidden local admin studio (login, upload PDF, manage/delete, change passcode) |
-| `http://127.0.0.1:8787/rb-assets/*` | `ui/dist/rb-assets/*` | Bundled JS, CSS, and self-hosted variable WOFF2 fonts |
-| `http://127.0.0.1:8787/data/papers.json` | `data/papers.json` | Master paper catalog (`no-store` header) |
+| `http://127.0.0.1:8787/rb-assets/*` | `ui/dist/rb-assets/*` | Bundled JS, lazy CSS chunks, and self-hosted variable fonts (`immutable`) |
+| `http://127.0.0.1:8787/data/papers.json` | `data/papers.json` | Master paper catalog (gzipped, `ETag`/`304`, `max-age=3600` on CF Pages) |
 | `http://127.0.0.1:8787/papers/...` | `papers/...` | Local PDFs with HTTP `Range` (`206 Partial Content`) support |
-| `http://127.0.0.1:8787/assets/jcbust-logo.png` | `assets/jcbust-logo.png` | Official JCBOSEUST YMCA university crest |
+| `http://127.0.0.1:8787/assets/jcbust-logo.webp` | `assets/jcbust-logo.webp` | Optimized `64×66` (`2.7 KB`) university crest (`png` fallback + favicon) |
 | `http://127.0.0.1:8787/api/health` | `server.py` JSON | Server health probe |
 | `http://127.0.0.1:8787/api/admin/status` | `server.py` JSON | Returns auth status + config state |
 | `http://127.0.0.1:8787/README.md` | Blocked (`404`) | Excluded from HTTP serving alongside `server.py`, `scrape_all.py`, `admin_config.json` |
 
-### 2.3 Latest Verified Production Build (`ui/dist/`, `vite v8.4.4`, `125ms`)
+### 2.3 Latest Verified Production Build (`ui/dist/`, `vite v8.4.5`, `35` modules, `117ms`)
 | File | Disk Size | Notes |
 | --- | ---: | --- |
-| `ui/dist/index.html` | `1.7 KB` | SPA shell with `og:site_name="YMCA PYQ"`, `canonical`, `theme-init.js`, and split vendor modulepreloads |
+| `ui/dist/index.html` | `70.9 KB` (`14.16 kB` gz) | SPA shell with **inlined main CSS**, **inlined SHA-256 theme-init script**, `og:site_name="YMCA PYQ"`, `canonical`, and `Geist` + `Nugget` font preloads |
+| `ui/dist/_headers` | `537 B` | Cloudflare Pages cache + security headers (`immutable` `/rb-assets/*`, `30d` `/assets/*`, `no-cache` HTML) |
 | `ui/dist/robots.txt` | `56 B` | Allows `/`, disallows `/api/` and `/admin` |
-| `ui/dist/theme-init.js` | `264 B` | CSP-compliant external theme restore (`script-src 'self'`) |
-| `ui/dist/assets/jcbust-logo.webp` | `5.8 KB` | `96×100` alpha WebP served via `<picture>` (`-98.5%` vs original `390 KB` PNG) |
+| `ui/dist/assets/jcbust-logo.webp` | `2.7 KB` (`2,768 B`) | `64×66` alpha WebP served via `<picture>` (`-99.3%` vs original `390 KB` PNG) |
 | `ui/dist/assets/jcbust-logo.png` | `27.8 KB` | `124×128` PNG fallback + favicon |
-| `ui/dist/rb-assets/index-B0jzejt7.js` | `155.6 KB` | App code (`54.53 kB` gzip) |
-| `ui/dist/rb-assets/index-DKqkdkcE.css` | `76.6 KB` | Stylesheet (`14.75 kB` gzip) |
-| `ui/dist/rb-assets/react-vendor-V2mFPTZC.js` | `204.7 KB` | Split React `19.3.1` + ReactDOM (`65.30 kB` gzip) |
-| `ui/dist/rb-assets/motion-vendor-Dx1WY8jL.js` | `182.3 KB` | Split Motion `15.0.3` (`64.98 kB` gzip) |
-| `ui/dist/rb-assets/gsap-vendor-BC-tJYOx.js` | `68.3 KB` | Split GSAP `3.15.1` (`27.33 kB` gzip) |
-| `ui/dist/rb-assets/rolldown-runtime-BLXQ4ufn.js` | `779 B` | Vite 8 Rolldown runtime (`0.44 kB` gzip) |
-| `ui/dist/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2` | `28.7 KB` | Variable Geist `100–900` Latin |
-| `ui/dist/rb-assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2` | `16.1 KB` | Variable Geist `100–900` Latin-ext |
-| `ui/dist/rb-assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2` | `39.5 KB` | Variable JetBrains Mono `100–800` Latin |
-| `ui/dist/rb-assets/jetbrains-mono-latin-ext-wght-normal-DBQx-q_a.woff2` | `14.8 KB` | Variable JetBrains Mono `100–800` Latin-ext |
-| `ui/dist/rb-assets/nugget-almairatype-GXQpihc2.ttf` | `19.7 KB` | Self-hosted `Nugget` by Almairatype Studio (*personal use only*; swap for OFL/licensed font before commercial use) |
+| `ui/dist/rb-assets/index-bsMqpIUZ.js` | `116.7 KB` (`37.18 kB` gz) | App bundle (no `gsap`, no `motion`) |
+| `ui/dist/rb-assets/react-vendor-C3c38EsY.js` | `217.9 KB` (`67.88 kB` gz) | Split React `19.3.1` + ReactDOM |
+| `ui/dist/rb-assets/BorderGlow-Dzho16hA.js` + `.css` | `3.6 KB` + `5.8 KB` | Lazy chunk (`1.75 kB` + `1.23 kB` gz; desktop card glow) |
+| `ui/dist/rb-assets/Folder-Bo5rjluV.js` + `.css` | `37.4 KB` + `6.9 KB` | Lazy chunk (`14.48 kB` + `1.69 kB` gz; not loaded on `/`) |
+| `ui/dist/rb-assets/SpecularButton-Bywn9I0y.js` + `.css` | `9.1 KB` + `1.4 KB` | Lazy chunk (`3.94 kB` + `0.61 kB` gz; desktop modal only) |
+| `ui/dist/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2` | `29.4 KB` | Preloaded variable Geist `100–900` Latin |
+| `ui/dist/rb-assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2` | `16.5 KB` | Variable Geist `100–900` Latin-ext |
+| `ui/dist/rb-assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2` | `40.4 KB` | Variable JetBrains Mono `100–800` Latin |
+| `ui/dist/rb-assets/jetbrains-mono-latin-ext-wght-normal-DBQx-q_a.woff2` | `15.2 KB` | Variable JetBrains Mono `100–800` Latin-ext |
+| `ui/dist/rb-assets/nugget-almairatype-GXQpihc2.ttf` | `20.2 KB` | Preloaded self-hosted `Nugget` (*personal use only*; swap for OFL/licensed font before commercial use) |
 
-**Lighthouse (measured locally against `server.py`):** **Mobile `100 / 100 / 100 / 100 / 100`** (`FCP 0.9s`, `LCP 0.9s`, `TBT 0ms`, `CLS 0.006`, `bfcache: pass`) · **Desktop `100 / 100 / 100 / 100 / 100`** (`FCP 0.5s`, `LCP 0.7s`, `TBT 0ms`, `CLS 0`, `bfcache: pass`).
+**Total initial JS on `/`:** `106.8 kB` gz (down from `213.8 kB` gz, **`-50%`**).
 
-**Gotcha notes updated:** `server.py` now implements **`do_HEAD`**, **gzip compression** (`papers.json` `915.4 KB → 89.2 KB`), **`Vary: Accept-Encoding`**, **`ETag` / `304 Not Modified`**, **`Cache-Control: no-cache`** on public HTML/JS/CSS (unlocking bfcache), 30-day caching on `/assets/*` images, and `Permissions-Policy`. All 73 previously wrong-case PDF paths in `papers.json` have been canonicalized (`1,586 / 1,586` exact case-sensitive matches).
+**Lighthouse (measured via clean headless Brave, `b28e16e`):**
+- **Local Mobile:** **`100 / 100 / 100 / 100 / 100`** (`FCP 0.8s`, `LCP 0.8s`, `TBT 20ms`, `CLS 0`, `SI 1.2s`)
+- **Local Desktop:** **`100 / 100 / 100 / 100 / 100`** (`FCP 0.4s`, `LCP 0.4s`, `TBT 0ms`, `CLS 0`, `SI 0.4s`)
+- **Live Mobile (`ymca-pyq.pages.dev`):** **`99 / 100 / 100 / 100`** (`FCP 1.0s`, `LCP 1.0s`, `TBT 110ms`, `CLS 0`, `SI 1.5s`)
+- **Live Desktop (`ymca-pyq.pages.dev`):** **`100 / 100 / 100 / 100`** (`FCP 0.5s`, `LCP 0.5s`, `TBT 0ms`, `CLS 0`, `SI 0.6s`)
+- **Insights (both local & live):** `render-blocking-insight: score=1`, `cache-insight: score=1`, `image-delivery-insight: score=1`, `unused-css-rules: score=1`, `errors-in-console: score=1`, `unused-javascript`: `29–33 KiB` (`react-vendor` only). *(Note: live `agentic-browsing` reads `50` solely because Cloudflare Pages returns SPA `200` HTML for `/llms.txt` and `/.well-known/ai-catalog.json` rather than `404`. Running DevTools Lighthouse in a non-Incognito window can also report extension `Unchecked runtime.lastError` messages unrelated to app code.)*
+
+**Server notes:** `server.py` implements **`do_HEAD`**, cached **gzip compression**, **`Vary: Accept-Encoding`**, **`ETag` / `304 Not Modified`**, **`font/ttf` MIME**, strict allowlist SPA routing (`/`, `/about`, `/dept/*`, `/branch/*`), **`script-src 'self' 'sha256-vqOD6lwyqPfttcTfy6R1ZoqKcKAynkb3cRw5Cs4X8vA='`** CSP, `immutable` `/rb-assets/*`, 30-day `/assets/*`, `no-cache` HTML, and `Permissions-Policy`. All `1,636 / 1,636` PDF paths match exact disk case.
 
 ### 2.4 Operational Gotchas (Learned the Hard Way)
 1. **Surviving `server.py` process (`Errno 48`):** A background `python3 server.py` process typically owns `127.0.0.1:8787`. It reads `ui/dist/` live from disk per request — after `npm run build`, do **not** try to spawn a second server; the existing process serves the new build immediately.
@@ -152,35 +158,33 @@ PATH="/usr/local/bin:$PATH" npm run dev
 ├── server.py                  # 602 lines (24,302 B) — stdlib HTTP server, Range PDFs, /api/admin/* (HTTP 404 blocked)
 ├── scrape_all.py              # 747 lines (42,713 B) — DSpace mirror crawler & subject normalizer (HTTP 404 blocked)
 ├── admin_config.json          # 297 B — PBKDF2 admin hash + HMAC secret, chmod 0600 (HTTP 404 blocked)
-├── admin.html                 # 196 lines (9,441 B) — hidden /admin studio HTML
-├── admin.js                   # 453 lines (17,067 B) — hidden /admin studio logic
-├── index.html                 # 148 lines (7,613 B) — legacy vanilla SPA fallback (no longer served when ui/dist exists)
-├── about.html                 # 105 lines (5,751 B) — legacy vanilla about page fallback
-├── app.js                     # 1,870 lines (69,952 B) — legacy vanilla JS frontend
-├── styles.css                 # 2,804 lines (64,872 B) — legacy stylesheet (still loaded by admin.html!)
-├── theme.js                   # 220 lines (8,644 B) — legacy theme switcher (loaded by admin.html)
+├── admin.html                 # 200 lines (9,736 B) — hidden /admin studio HTML
+├── admin.js                   # 497 lines (18,453 B) — hidden /admin studio logic
+├── styles.css                 # 2,804 lines (64,872 B) — stylesheet loaded by admin.html
+├── theme.js                   # 220 lines (8,644 B) — theme switcher loaded by admin.html
 ├── assets/
-│   └── jcbust-logo.png        # Official J.C. Bose YMCA crest
+│   ├── jcbust-logo.png        # Official J.C. Bose YMCA crest (124×128 fallback + favicon)
+│   └── jcbust-logo.webp       # Optimized 64×66 alpha WebP (2,768 B)
 ├── data/
-│   └── papers.json            # Master index: 14 branches, 1,586 indexed papers (generatedAt 2026-12-14)
-├── papers/                    # 14 branch folders, 1,605 PDF files on disk (1,586 indexed)
+│   └── papers.json            # Master index: 14 branches, 1,636 indexed End-Sem papers
+├── papers/                    # 14 branch folders, 1,636 PDF files on disk (1:1 parity)
 │   ├── CSE/  CVL/  Common/  ECE/  EE/  EIC/  ELX/
 │   └── ENC/  ENV/  IT/  IoT/  ME/  ME-Hindi/  RAI/
-└── ui/                        # ACTIVE React 19 + Vite 6.1 Student Portal
-    ├── index.html             # 15 lines (521 B)
-    ├── vite.config.js         # 20 lines (432 B) — base '/', assetsDir 'rb-assets'
-    ├── package.json           # 21 lines (400 B) — gsap, motion, react 19, react-dom 19, react-router-dom 7
+└── ui/                        # ACTIVE React 19 + Vite 8.4.5 Student Portal (zero gsap/motion)
+    ├── index.html             # 25 lines — inline SHA-256 theme script, OG/canonical metadata
+    ├── vite.config.js         # 75 lines — inlineMainCss(), preloadCriticalFonts(), react-vendor chunk
+    ├── package.json           # react 19.3.1, react-dom 19.3.1, vite 8.4.5, @vitejs/plugin-react 6.3.1
     ├── package-lock.json
-    ├── public/                # Empty (do not place assets here — see Gotcha #2)
-    ├── dist/                  # Production build served live by server.py
-    │   ├── index.html         # 623 B
-    │   └── rb-assets/         # Hashed JS, CSS, and 4 variable WOFF2 fonts
+    ├── public/                # Static root copies: _headers, robots.txt, assets/
+    ├── dist/                  # Production build served live by server.py & synced to CF Pages
+    │   ├── index.html         # 70.9 KB (14.16 kB gz) — inlined CSS + font preloads
+    │   └── rb-assets/         # Hashed JS, lazy component chunks, and 5 self-hosted fonts
     └── src/
-        ├── main.jsx           # 10 lines (233 B) — StrictMode mount
-        ├── App.jsx            # 1,463 lines (65,945 B) — entire student portal SPA
-        ├── index.css          # 1,904 lines (38,463 B) — fonts, tokens, layout, responsive rules
-        ├── assets/fonts/      # 4 variable WOFF2 files (Geist + JetBrains Mono)
-        └── components/        # React Bits registry components (10 active, 19 unused/rejected)
+        ├── main.jsx           # 10 lines — StrictMode mount
+        ├── App.jsx            # 2,088 lines — student portal SPA
+        ├── index.css          # 3,199 lines — fonts, tokens, layout, CSS keyframes, responsive rules
+        ├── assets/fonts/      # 4 variable WOFF2 files (Geist + JetBrains Mono) + Nugget TTF
+        └── components/        # 9 active components (Folder/BorderGlow/SpecularButton lazy-split)
 ```
 
 ### 3.2 `ui/package.json` & `ui/vite.config.js` (Exact Latest Versions)
@@ -195,27 +199,28 @@ PATH="/usr/local/bin:$PATH" npm run dev
     "build": "vite build"
   },
   "dependencies": {
-    "gsap": "^3.15.1",
-    "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
-    "vite": "^8.4.4"
+    "vite": "^8.4.5"
   }
 }
 ```
-Unused `react-router-dom` and all 24 unused React Bits components were removed. `ui/vite.config.js` splits vendor chunks (`react-vendor`, `motion-vendor`, `gsap-vendor`) with `cssCodeSplit: true` and Vite 8's default modern target. `npm audit`: **`0 vulnerabilities`**.
+`gsap`, `motion`, `react-router-dom`, and all 24 unused React Bits components were removed. `npm outdated` is empty; `npm audit`: **`0 vulnerabilities`**.
 
 `ui/vite.config.js` configures:
-- `plugins: [react()]`
+- `plugins: [react(), inlineMainCss(), preloadCriticalFonts()]`
+  - `inlineMainCss()` inlines `rb-assets/index-*.css` into `<style>` inside `dist/index.html` and deletes the orphaned CSS file (eliminates render-blocking CSS).
+  - `preloadCriticalFonts()` injects `<link rel="preload" as="font" ... crossorigin />` for hashed `Geist` (`.woff2`) and `Nugget` (`.ttf`).
 - `base: '/'`
-- `build: { outDir: 'dist', assetsDir: 'rb-assets', emptyOutDir: true }`
+- `build: { outDir: 'dist', assetsDir: 'rb-assets', emptyOutDir: true, cssCodeSplit: true }`
+- Single `react-vendor` manual chunk
 - Dev proxy forwarding `/data`, `/papers`, `/assets`, and `/api` → `http://127.0.0.1:8787`
 
-### 3.3 `ui/index.html` (`15` lines) & `ui/src/main.jsx` (`10` lines)
-- `ui/index.html`: `<html lang="en" data-theme="dark">`, responsive viewport without zoom lock (preserves WCAG 1.4.4 pinch-zoom), `<meta name="author" content="Pushkar Kataria" />`, `<meta name="theme-color" content="#0c0e12" id="metaThemeColor" />`, favicon `/assets/jcbust-logo.png`, **zero Google Fonts `<link>` tags**.
+### 3.3 `ui/index.html` (`25` lines) & `ui/src/main.jsx` (`10` lines)
+- `ui/index.html`: `<html lang="en" data-theme="dark">`, responsive viewport without zoom lock (preserves WCAG 1.4.4 pinch-zoom), `og:site_name` / `application-name` = `YMCA PYQ`, `canonical` = `https://ymca-pyq.pages.dev/`, `<meta name="author" content="Pushkar Kataria" />`, `<meta name="theme-color" content="#0c0e12" id="metaThemeColor" />`, favicon `/assets/jcbust-logo.png`, **inlined single-line theme-init `<script>`** locked to CSP `'sha256-vqOD6lwyqPfttcTfy6R1ZoqKcKAynkb3cRw5Cs4X8vA='`, and **zero Google Fonts `<link>` tags**.
 - `ui/src/main.jsx`: Imports `StrictMode`, `createRoot`, `./index.css`, and `App`, mounting into `#root`.
 
 ### 3.4 `.gitignore`
@@ -816,59 +821,60 @@ When `ui/dist/index.html` exists (current state), `server.py` serves the React S
 | `tier` | `string` | `"core"` or `"elective"` |
 
 ### 14.2 Complete `14` Branch Metadata (`data.branches`)
-| Branch ID | Department (UI) | UI Display Name | `shortCode` | DSpace Handle | Declared / Actual |
+| Branch ID | Department (UI) | UI Display Name | `shortCode` | DSpace Handle | Total |
 | --- | --- | --- | --- | --- | ---: |
-| `Common` | *(Hidden Pool)* | Common & Fresher Year | `Common` | `123456789/3520` | `109` / `109` |
-| `CSE` | Computer Engg. | Computer Science & Engg. | `CSE · DS · AIML` | `123456789/186` | `221` / `221` |
-| `IT` | Computer Engg. | Information Technology | `IT` | `123456789/187` | `72` / `72` |
-| `RAI` | Mechanical Engg. | Robotics & Artificial Intelligence | `RAI` | `123456789/1379` | `98` / `98` |
-| `ECE` | Electronics Engg. | Electronics & Communication | `ECE` | `123456789/191` | `135` / `135` |
-| `ENC` | Electronics Engg. | Electronics & Computer | `ENC` | `123456789/1731` | `96` / `96` |
-| `IoT` | Electronics Engg. | Electronics Engineering (IoT) | `IoT` | `123456789/1126` | `94` / `94` |
-| `EIC` | Electrical Engg. | Electronics & Instrumentation | `EIC` | `123456789/1177` | `82` / `82` |
-| `ELX` | Electronics Engg. | Electronics Engineering | `ELX` | `123456789/1318` | `25` / `25` |
-| `EE` | Electrical Engg. | Electrical Engineering | `EE` | `123456789/188` | `177` / `177` |
-| `ME` | Mechanical Engg. | Mechanical Engineering | `ME` | `123456789/193` | `164` / `164` |
-| `ME-Hindi` | Mechanical Engg. | Mechanical Engg. (Hindi) | `ME Hindi` | `123456789/194` | `77` / `77` |
-| `CVL` | Civil & Env. | Civil Engineering | `Civil` | `123456789/190` | `163` / `163` |
-| `ENV` | Civil & Env. | Environmental Engineering | `ENV` | `123456789/2229` | `73` / `73` |
-| **Total** | **5 Depts** | **13 Visible + 1 Hidden** | — | — | **`1,586` / `1,586`** |
+| `Common` | *(Hidden Pool)* | Common & Fresher Year | `Common` | `123456789/3520` | `134` |
+| `CSE` | Computer Engg. | Computer Science & Engg. | `CSE · DS · AIML` | `123456789/186` | `223` |
+| `IT` | Computer Engg. | Information Technology | `IT` | `123456789/187` | `72` |
+| `RAI` | Mechanical Engg. | Robotics & Artificial Intelligence | `RAI` | `123456789/1379` | `109` |
+| `ECE` | Electronics Engg. | Electronics & Communication | `ECE` | `123456789/191` | `142` |
+| `ENC` | Electronics Engg. | Electronics & Computer | `ENC` | `123456789/1731` | `98` |
+| `IoT` | Electronics Engg. | Electronics Engineering (IoT) | `IoT` | `123456789/1126` | `95` |
+| `EIC` | Electrical Engg. | Electronics & Instrumentation | `EIC` | `123456789/1177` | `82` |
+| `ELX` | Electronics Engg. | Electronics Engineering | `ELX` | `123456789/1318` | `25` |
+| `EE` | Electrical Engg. | Electrical Engineering | `EE` | `123456789/188` | `177` |
+| `ME` | Mechanical Engg. | Mechanical Engineering | `ME` | `123456789/193` | `164` |
+| `ME-Hindi` | Mechanical Engg. | Mechanical Engg. (Hindi) | `ME Hindi` | `123456789/194` | `77` |
+| `CVL` | Civil & Env. | Civil Engineering | `Civil` | `123456789/190` | `165` |
+| `ENV` | Civil & Env. | Environmental Engineering | `ENV` | `123456789/2229` | `73` |
+| **Total** | **5 Depts** | **13 Visible + 1 Hidden** | — | — | **`1,636`** |
 
 **Why users sometimes say "14 or 15 branches":** `13` distinct B.Tech branches appear in the UI (`CSE` bundles `CE/CSE`, `Data Science`, and `AIML` under the same DSpace handle `123456789/186`), plus the hidden `Common` pool = `14` archive buckets (counting `DS`/`AIML` separately explains the perceived `15`).
 
 ### 14.3 Exact `14 × 9` Branch × Semester Matrix (`S1..S8`, `S0 = Misc`)
 | Branch ID | Total | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | Misc (S0) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `Common` | `109` | `23` | `15` | `21` | `7` | `17` | `10` | `16` | `0` | `0` |
-| `CSE` | `221` | `4` | `6` | `28` | `34` | `47` | `38` | `55` | `0` | `9` |
+| `Common` | `134` | `38` | `22` | `22` | `7` | `18` | `11` | `16` | `0` | `0` |
+| `CSE` | `223` | `4` | `6` | `28` | `34` | `47` | `40` | `55` | `0` | `9` |
 | `IT` | `72` | `0` | `2` | `12` | `6` | `16` | `16` | `20` | `0` | `0` |
-| `RAI` | `98` | `5` | `8` | `20` | `16` | `22` | `11` | `16` | `0` | `0` |
-| `ECE` | `135` | `1` | `6` | `23` | `22` | `30` | `23` | `19` | `5` | `6` |
-| `ENC` | `96` | `5` | `4` | `24` | `21` | `17` | `13` | `12` | `0` | `0` |
-| `IoT` | `94` | `2` | `4` | `18` | `14` | `21` | `18` | `17` | `0` | `0` |
+| `RAI` | `109` | `8` | `9` | `22` | `18` | `22` | `14` | `16` | `0` | `0` |
+| `ECE` | `142` | `1` | `6` | `25` | `22` | `30` | `27` | `20` | `5` | `6` |
+| `ENC` | `98` | `5` | `4` | `24` | `21` | `17` | `14` | `13` | `0` | `0` |
+| `IoT` | `95` | `2` | `4` | `18` | `14` | `21` | `18` | `18` | `0` | `0` |
 | `EIC` | `82` | `0` | `1` | `5` | `10` | `12` | `23` | `17` | `10` | `4` |
 | `ELX` | `25` | `3` | `1` | `5` | `4` | `6` | `2` | `3` | `0` | `1` |
 | `EE` | `177` | `5` | `3` | `34` | `24` | `32` | `28` | `41` | `7` | `3` |
 | `ME` | `164` | `5` | `5` | `26` | `24` | `31` | `40` | `30` | `3` | `0` |
 | `ME-Hindi` | `77` | `4` | `7` | `19` | `11` | `22` | `7` | `7` | `0` | `0` |
-| `CVL` | `163` | `7` | `3` | `17` | `29` | `39` | `42` | `26` | `0` | `0` |
+| `CVL` | `165` | `7` | `3` | `17` | `29` | `39` | `44` | `26` | `0` | `0` |
 | `ENV` | `73` | `4` | `2` | `11` | `13` | `16` | `11` | `16` | `0` | `0` |
-| **Column Sum** | **`1,586`** | **`68`** | **`67`** | **`263`** | **`235`** | **`328`** | **`282`** | **`295`** | **`25`** | **`23`** |
+| **Column Sum** | **`1,636`** | **`86`** | **`75`** | **`268`** | **`237`** | **`329`** | **`295`** | **`298`** | **`25`** | **`23`** |
 
-### 14.4 Year & Tier Distribution
+### 14.4 Year Distribution
 | Year | Papers | Share |
 | --- | ---: | ---: |
-| `2018` | `23` | `1.5%` |
-| `2019` | `103` | `6.5%` |
-| `2020` | `0` | `0.0%` |
+| `2017` | `1` | `0.1%` |
+| `2018` | `26` | `1.6%` |
+| `2019` | `111` | `6.8%` |
+| `2020` | `1` | `0.1%` |
 | `2021` | `18` | `1.1%` |
-| `2022` | `91` | `5.7%` |
-| `2023` | `292` | `18.4%` |
-| `2024` | `475` | `29.9%` |
-| `2025` | `539` | `34.0%` |
+| `2022` | `113` | `6.9%` |
+| `2023` | `303` | `18.5%` |
+| `2024` | `477` | `29.2%` |
+| `2025` | `540` | `33.0%` |
 | `2026` | `15` | `0.9%` |
-| `Unknown` | `30` | `1.9%` |
-| **Total** | **`1,586`** | **`100.0%`** |
+| `Unknown` | `31` | `1.9%` |
+| **Total** | **`1,636`** | **`100.0%`** |
 
 ### 14.5 Sample Real Records — Complete `RAI` Semester 5 (`22` papers)
 | Paper ID | Subject | Course Code | Year | Filename | Tier |
@@ -1016,6 +1022,14 @@ Global skills live under `/Users/pushkarkataria07/.gemini/config/skills/` (`56` 
 
 21. **Passive mobile/tablet touch interaction on `LetterGlitch` (`43672b3`):** Switched `interactive={true}` on all viewports (`cursorRadius={isCompact ? 105 : 120}`) and added passive `touchstart`/`touchmove`/`touchend`/`touchcancel` listeners + `380–420 ms` `holdUntil` fade pulse so taps and finger drags animate background letters smoothly without blocking vertical scrolling. Verified live on `https://ymca-pyq.pages.dev`.
 
+22. **Author bio, local `/admin` passcode rotation & Google Drive End-Sem PYQ audit (`7c75fbb`):** Added `Pushkar Kataria — Robotics & AI · 3rd Year (2028 Batch)` in About (mobile/tablet clearance above `.mobile-dock` and `.scroll-top-btn`). Rotated local `/admin` passcode hash inside gitignored `admin_config.json` (zero plaintext exposure). Audited 3 public Google Drive folders (`436` folders, `1,925` unique files), strictly filtering to End-Sem PYQs only, OCR'ing and visually inspecting scans, rotating 2 sideways Biology PDFs, canonicalizing path case, and adding **`+50` unique End-Sem PDFs** (`1,586 → 1,636`).
+
+23. **Unified Sem 1–2 cross-branch view, full-width About/iPad headings & font preloading (`7c75fbb`):** Combined all Sem 1 (`86` papers) and Sem 2 (`75` papers) papers across branches with own-branch papers sorted first & highlighted (`Your branch`) plus a concise note. Added `<FitHeading mode="about">` for MacBook Air 13" and iPad Pro (`1024×1366`), refined balanced `5 | 13 | 1,636` hero stats card with slim condensed comma, added `preloadCriticalFonts()` + `Nugget Fallback` + `font/ttf` MIME + `ui/public/_headers` caching rules.
+
+24. **Clean History API URLs & bug fixes (`51c8841`):** Replaced `#/` hash routing with clean History API URLs (`/`, `/about`, `/dept/...`, `/branch/...`, `?subject=` for literal `/` like `CAD / CAM`), auto-upgrading legacy `#/...` links via `history.replaceState`. Fixed reduced-motion dot-like comma, `searchLimit` reset on navigation, Safari `onBlur` click swallowing, trailing breadcrumb segment, dynamic `document.title`, and `server.py` SPA fallback.
+
+25. **Zero `gsap`/`motion` optimization, inlined CSS & redundant file cleanup (`b28e16e`):** Upgraded `vite` to `8.4.5`; uninstalled `gsap` and `motion` (pure CSS `TextType` blink/glide, CSS 3D `FlipCard` coin, CSS `@keyframes` route/modal transitions gated by `hasNavigated` so initial LCP paints immediately at `opacity: 1`); lazy-split `Folder`, `BorderGlow`, and `SpecularButton`; inlined main CSS (`inlineMainCss()`) and theme-init `<script>` (SHA-256 CSP hash in `server.py`); deleted legacy `index.html`, `about.html`, `app.js`, `theme-init.js`, and `19` duplicate PDFs (`1,636 === 1,636` exact parity); resized `jcbust-logo.webp` to `64×66` (`2.7 KB`). Build shrank `490 → 35` modules (`117ms`), initial JS halved (`213.8 → 106.8 kB` gz), and Lighthouse insights (`render-blocking`, `cache`, `image-delivery`, `unused-css`, `errors-in-console`) all hit **`score=1`** both locally and live.
+
 ---
 
 ## 18. Verification Playbook, CDP Audit Suite & Troubleshooting
@@ -1026,21 +1040,18 @@ Global skills live under `/Users/pushkarkataria07/.gemini/config/skills/` (`56` 
 cd /Users/pushkarkataria07/.gemini/antigravity/scratch/YMCA-PYQ/ui && PATH="/usr/local/bin:$PATH" npm run build
 
 # 2. Verify zero "admin" leaks in public UI
-grep -rni "admin" /Users/pushkarkataria07/.gemini/antigravity/scratch/YMCA-PYQ/ui/src/ \
-  /Users/pushkarkataria07/.gemini/antigravity/scratch/YMCA-PYQ/index.html \
-  /Users/pushkarkataria07/.gemini/antigravity/scratch/YMCA-PYQ/about.html \
-  /Users/pushkarkataria07/.gemini/antigravity/scratch/YMCA-PYQ/app.js
+grep -rni "admin" /Users/pushkarkataria07/.gemini/antigravity/scratch/YMCA-PYQ/ui/src/
 
-# 3. Verify HTTP routes (use GET, never HEAD -sI!)
-for p in "/" "/about" "/admin" "/data/papers.json" "/api/health" "/assets/jcbust-logo.png"; do
+# 3. Verify HTTP routes
+for p in "/" "/about" "/dept/mechanical" "/branch/ECE" "/branch/RAI/sem/1/all" "/admin" "/data/papers.json" "/api/health" "/assets/jcbust-logo.webp"; do
   curl -s -o /dev/null -w "GET $p -> %{http_code}\n" "http://127.0.0.1:8787$p"
 done
-for p in "/admin_config.json" "/server.py" "/scrape_all.py" "/README.md"; do
+for p in "/admin_config.json" "/server.py" "/scrape_all.py" "/README.md" "/theme-init.js"; do
   curl -s -o /dev/null -w "GET $p -> %{http_code}\n" "http://127.0.0.1:8787$p"
 done
 
 # 4. Verify font serving & Content-Type
-curl -s -D - -o /dev/null "http://127.0.0.1:8787/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2" | grep -iE "^HTTP/|content-type"
+curl -sI "http://127.0.0.1:8787/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2" | grep -iE "^HTTP/|content-type|cache-control"
 ```
 
 ### 18.2 Preserved CDP Verification Suite (`scratch/ui-audit/`)
@@ -1070,13 +1081,13 @@ Before any public release (if ever requested), manually verify:
 | --- | --- | --- |
 | `OSError: [Errno 48] Address already in use` | Existing `server.py` already owns `:8787` | Rebuild `ui/` only (`npm run build`); do not start a second server |
 | Font/asset returns `404` | File placed in `ui/public/` instead of `ui/src/assets/` | Move to `ui/src/assets/` and reference via relative `url(...)` so Vite emits to `/rb-assets/` |
-| `curl -sI` returns `501` | `PYQHandler` has no `do_HEAD` | Use `curl -s -D - -o /dev/null <url>` |
+| `curl -sI` returns `501` | *(Fixed in `server.py`)* | `do_HEAD` is now implemented across static and API routes |
 | Open browser still shows old UI | Browser tab cache or stale bundle | Hard-refresh (`Cmd+Shift+R`) |
 | `npm: command not found` | zsh non-login shell missing `/usr/local/bin` | Prefix command with `PATH="/usr/local/bin:$PATH"` |
 | Typing in search drops focus immediately | `hasQuery` leaked into `pageKey` | Keep `hasQuery` in `bodyKey` ONLY, never in `pageKey` |
 | Folder flickers open crossing to navbar | Dwell timer bypassed or `openOn="hover"` set | Keep `openOn="click"` on `Folder` and `170ms` / `<6px` check in `.sem-item` |
 | Light mode cards disappear or look tinted | Re-introduced rejected `#f7f8fa`, `#e2e6ed`, or `#eeebe3` | Restore Pure Neutral Zinc (`#ededef` / `#ffffff` / `#e4e4e7` / `#e1e1e5`) |
-| `totalPapers` shows `1,606` instead of `1,586` | Code read top-level `data.totalPapers` instead of `data.papers.length` | Always use `data.papers.length` (or resync `data.totalPapers` carefully) |
+| `totalPapers` mismatch | *(Fixed — synced at `1,636`)* | Always keep `data.totalPapers === data.papers.length ===` disk PDF count |
 
 ---
 
