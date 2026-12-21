@@ -1,6 +1,6 @@
 # YMCA PYQ — Complete Technical Reference & AI Handoff Manual
 
-**Made by Pushkar Kataria** · **Live:** https://ymca-pyq.pages.dev · **GitHub:** https://github.com/Pushkar07-cloud/YMCA-PYQ (`main` at `b28e16e`+)
+**Made by Pushkar Kataria** · **Live:** https://ymca-pyq.pages.dev · **GitHub:** https://github.com/Pushkar07-cloud/YMCA-PYQ (`main` at `54b63ad`+) · **Report:** [docs/PROJECT_REPORT.md](./docs/PROJECT_REPORT.md)
 
 Offline-ready, syllabus-aligned Previous Year Question Papers (PYQ) archive for B.Tech students at **J.C. Bose University of Science and Technology, YMCA (Faridabad)**, paired with a hidden local upload studio at `/admin`. Every indexed End-Sem PDF (`1,636` records totaling `1,654.55 MB`, `1,636` PDF files on disk under `papers/`, `0` duplicates, `0` case-sensitivity mismatches) is served with zero runtime dependency on `dspace-jcboseust.refread.com`.
 
@@ -37,7 +37,7 @@ Offline-ready, syllabus-aligned Previous Year Question Papers (PYQ) archive for 
 - **Audience:** B.Tech undergraduates across J.C. Bose University of Science and Technology, YMCA (`JCBOSEUST · Faridabad`).
 - **Problem Solved:** University DSpace portals frequently go offline or throttle right before semester exams. `YMCA PYQ` mirrors papers locally into a calm, fast, keyboard- and touch-friendly React 19 SPA organized as **Department → Branch → Semester Folder → Subject Tile → Paper Tile / PDF Preview Modal**.
 - **Scope:** `5` balanced engineering departments, `13` visible B.Tech branches (`14` archive buckets including hidden `Common` shared pool), `221` unique normalized subjects (`217` `canonicalKey` buckets), `1,636` indexed End-Sem papers (`1,586` DSpace mirror + `50` unique Google Drive End-Sem PYQs) spanning `2017`–`2026` plus `31` `Unknown`-year archival papers.
-- **Independent Operation:** Zero Google Fonts CDN calls, zero external JS/CSS CDNs, zero analytics beacons, zero external PDF URLs required at runtime.
+- **Independent Operation:** Zero Google Fonts CDN calls, zero external JS/CSS CDNs, zero login walls, zero external PDF URLs required at runtime. Production uses cookieless **Cloudflare Web Analytics** (free, privacy-first, no cookies/banners).
 
 ### 1.2 Hard Constraints & Non-Negotiable Rules
 1. **Push/deploy only on explicit user request.** Production hosting is Cloudflare Pages project **`ymca-pyq`** (**https://ymca-pyq.pages.dev**); source repo is **`Pushkar07-cloud/YMCA-PYQ`** (`main`). Always ignore Cloudflare preview hash links (`<hash>.ymca-pyq.pages.dev`) when sharing the main URL.
@@ -929,6 +929,8 @@ Global skills live under `/Users/pushkarkataria07/.gemini/config/skills/` (`56` 
 24. **Clean History API URLs & bug fixes (`51c8841`):** Replaced `#/` hash routing with clean History API URLs (`/`, `/about`, `/dept/...`, `/branch/...`, `?subject=` for literal `/` like `CAD / CAM`), auto-upgrading legacy `#/...` links via `history.replaceState`. Fixed reduced-motion dot-like comma, `searchLimit` reset on navigation, Safari `onBlur` click swallowing, trailing breadcrumb segment, dynamic `document.title`, and `server.py` SPA fallback.
 
 25. **Zero `gsap`/`motion` optimization, inlined CSS & redundant file cleanup (`b28e16e`):** Upgraded `vite` to `8.4.5`; uninstalled `gsap` and `motion` (pure CSS `TextType` blink/glide, CSS 3D `FlipCard` coin, CSS `@keyframes` route/modal transitions gated by `hasNavigated` so initial LCP paints immediately at `opacity: 1`); lazy-split `Folder`, `BorderGlow`, and `SpecularButton`; inlined main CSS (`inlineMainCss()`) and theme-init `<script>` (SHA-256 CSP hash in `server.py`); deleted legacy `index.html`, `about.html`, `app.js`, `theme-init.js`, and `19` duplicate PDFs (`1,636 === 1,636` exact parity); resized `jcbust-logo.webp` to `64×66` (`2.7 KB`). Build shrank `490 → 35` modules (`117ms`), initial JS halved (`213.8 → 106.8 kB` gz), and Lighthouse insights (`render-blocking`, `cache`, `image-delivery`, `unused-css`, `errors-in-console`) all hit **`score=1`** both locally and live.
+
+26. **Adaptive `Home` nav, Cloudflare Web Analytics & Project Report (`54b63ad`+):** Replaced `GridIcon` + `Depts` with line-art `HomeIcon` + **`Home`** on mobile phones (`≤ 640px` bottom dock) and **`Home`** on tablets (`≤ 1024px` top pill nav), while keeping **`Departments`** on laptops/desktops (`> 1024px`). Enabled cookieless **Cloudflare Web Analytics** on `ymca-pyq` (`site_tag: f3aa031f93e44c03ba7a34b0983f43a8`; live `LCP P50 = 516 ms`, `P75 = 518 ms`), removed duplicate Vercel integration and obsolete `pyqrai` Pages project (keeping `ymca-pyq` & `ymca-rai`), switched repo-local Git author to `Pushkar07-cloud`, and added the full report with Mermaid graphs and screenshots at [docs/PROJECT_REPORT.md](./docs/PROJECT_REPORT.md).
 
 ---
 
