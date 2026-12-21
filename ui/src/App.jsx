@@ -217,14 +217,16 @@ function safeDecode(s) {
   }
 }
 
-function parseRoute(pathname, hash) {
+function parseRoute(pathname, hash, search = '') {
   const cleanHash = (hash || '').replace(/^#\/?/, '');
   const empty = { page: 'home', deptId: null, branchId: null, sem: null, inOther: false, viewAll: false, subject: null };
-  if (!cleanHash) {
-    if (pathname === '/about' || pathname === '/about/') return { ...empty, page: 'about' };
-    return empty;
-  }
-  const parts = cleanHash.split('/').filter(Boolean);
+  const raw = cleanHash || (pathname || '/').replace(/^\/+/, '');
+  const qsSubject = (() => {
+    try { return new URLSearchParams(search || '').get('subject') || ''; } catch { return ''; }
+  })();
+  if (!raw) return empty;
+  const parts = raw.split('/').filter(Boolean);
+  if (!parts.length) return empty;
   if (parts[0] === 'about') return { ...empty, page: 'about' };
   if (parts[0] === 'dept' && parts[1]) {
     const dId = safeDecode(parts[1]);
@@ -241,10 +243,16 @@ function parseRoute(pathname, hash) {
         next.sem = s;
         if (parts[4] === 'other') {
           next.inOther = true;
-          if (parts[5] === 'all') next.viewAll = true;
+          if (qsSubject) next.subject = qsSubject;
+          else if (parts[5] === 'all') next.viewAll = true;
           else if (parts[5]) next.subject = safeDecode(parts[5]);
-        } else if (parts[4] === 'all') next.viewAll = true;
-        else if (parts[4]) next.subject = safeDecode(parts[4]);
+        } else if (qsSubject) {
+          next.subject = qsSubject;
+        } else if (parts[4] === 'all') {
+          next.viewAll = true;
+        } else if (parts[4]) {
+          next.subject = safeDecode(parts[4]);
+        }
       }
     }
     return next;
@@ -252,23 +260,33 @@ function parseRoute(pathname, hash) {
   return empty;
 }
 
-function buildHash(r) {
-  if (r.page === 'about') return '#/about';
+function buildPath(r) {
+  if (r.page === 'about') return '/about';
   if (r.branchId) {
-    let h = `#/branch/${encodeURIComponent(r.branchId)}`;
+    let p = `/branch/${encodeURIComponent(r.branchId)}`;
     if (r.sem !== null) {
-      h += `/sem/${r.sem}`;
-      if (r.inOther) {
-        h += '/other';
-        if (r.subject) h += `/${encodeURIComponent(r.subject)}`;
-        else if (r.viewAll) h += '/all';
-      } else if (r.subject) h += `/${encodeURIComponent(r.subject)}`;
-      else if (r.viewAll) h += '/all';
+      p += `/sem/${r.sem}`;
+      if (r.inOther) p += '/other';
+      if (r.subject) {
+        if (r.subject.includes('/')) {
+          p += `?subject=${encodeURIComponent(r.subject)}`;
+        } else {
+          p += `/${encodeURIComponent(r.subject)}`;
+        }
+      } else if (r.viewAll) {
+        p += '/all';
+      }
     }
-    return h;
+    return p;
   }
-  if (r.deptId) return `#/dept/${encodeURIComponent(r.deptId)}`;
-  return '#/';
+  if (r.deptId) return `/dept/${encodeURIComponent(r.deptId)}`;
+  return '/';
+}
+
+function renderFormattedNumber(num) {
+  return num.toLocaleString().split(',').flatMap((part, idx, arr) => (
+    idx < arr.length - 1 ? [part, <span key={idx} className="num-comma">,</span>] : [part]
+  ));
 }
 
 const SUBJECT_ABBREV = {
@@ -460,7 +478,7 @@ export default function App() {
       return raw ? JSON.parse(raw) : null;
     } catch { return null; }
   });
-  const [route, setRoute] = useState(() => parseRoute(window.location.pathname, window.location.hash));
+  const [route, setRoute] = useState(() => parseRoute(window.location.pathname, window.location.hash, window.location.search));
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchAllBranches, setSearchAllBranches] = useState(false);
@@ -642,13 +660,19 @@ export default function App() {
   }, [route, useInteractiveBg, isCompact]);
 
   useEffect(() => {
+    // Seamlessly upgrade legacy #/... URLs to clean paths (no #/)
+    if (window.location.hash && window.location.hash.startsWith('#/')) {
+      const upgraded = buildPath(parseRoute(window.location.pathname, window.location.hash, window.location.search));
+      window.history.replaceState(null, '', upgraded);
+    }
     const onPop = () => {
-      setRoute(parseRoute(window.location.pathname, window.location.hash));
+      setRoute(parseRoute(window.location.pathname, window.location.hash, window.location.search));
       setBranchFilters([]);
       setShowElectives(false);
       setShowSaved(false);
       setModalPaper(null);
       setQuery('');
+      setSearchLimit(90);
       setSearchOpen(false);
       setSearchAllBranches(false);
     };
@@ -786,14 +810,15 @@ export default function App() {
     setRoute(nextRoute);
     setBranchFilters([]);
     setShowElectives(false);
+    setSearchLimit(90);
     if (!opts.keepSearch) {
       setQuery('');
       setSearchOpen(Boolean(opts.openSearch));
       setSearchAllBranches(false);
     }
-    const h = buildHash(nextRoute);
-    if (window.location.hash !== h || window.location.pathname !== '/') {
-      window.history.pushState(null, '', `/${h}`);
+    const nextPath = buildPath(nextRoute);
+    if (window.location.pathname + window.location.search !== nextPath || window.location.hash) {
+      window.history.pushState(null, '', nextPath);
     }
     if (opts.scrollTop !== false && window.scrollY > 4) {
       if (switchingPage && !reducedMotion) {
@@ -860,7 +885,7 @@ export default function App() {
   const activeBranch = !isAbout && route.branchId ? indexes.branchMap.get(route.branchId) : null;
   const isHome = !isAbout && !activeDept && !activeBranch && !hasQuery;
   const isWide = hasQuery || Boolean(activeBranch && (route.subject || route.inOther || route.viewAll));
-  const navActiveHref = isAbout ? '#/about' : (hasQuery || searchOpen) ? '#search' : '#/';
+  const navActiveHref = isAbout ? '/about' : (hasQuery || searchOpen) ? '/search' : '/';
 
   const matchedPapers = useMemo(() => {
     if (!hasQuery) return [];
@@ -894,15 +919,15 @@ export default function App() {
   }, [bookmarks, data.loaded, indexes]);
 
   const pillItems = useMemo(() => [
-    { label: 'Departments', href: '#/' },
-    { label: 'Search', href: '#search' },
-    { label: 'About', href: '#/about' },
+    { label: 'Departments', href: '/' },
+    { label: 'Search', href: '/search' },
+    { label: 'About', href: '/about' },
   ], []);
 
   const handleNavClick = useCallback((item, _idx, e) => {
     if (e && e.preventDefault) e.preventDefault();
-    if (item.href === '#/about') openAbout();
-    else if (item.href === '#search') openSearch();
+    if (item.href === '/about') openAbout();
+    else if (item.href === '/search') openSearch();
     else goHome();
   }, [openAbout, openSearch, goHome]);
 
@@ -1113,11 +1138,7 @@ export default function App() {
             <div><strong>13</strong><span>B.Tech branches</span></div>
             <div><strong>Sem 1-8</strong><span>Folder layout</span></div>
             <div>
-              <strong>
-                {(data.papers.length ? data.papers.length.toLocaleString() : '1,636').split(',').flatMap((part, idx, arr) => (
-                  idx < arr.length - 1 ? [part, <span key={idx} className="num-comma">,</span>] : [part]
-                ))}
-              </strong>
+              <strong>{renderFormattedNumber(data.papers.length || 1636)}</strong>
               <span>Hosted PDFs</span>
             </div>
           </div>
@@ -1604,6 +1625,23 @@ export default function App() {
   const bodyKey = `${route.inOther ? 1 : 0}|${route.viewAll ? 1 : 0}|${hasQuery ? 'q' : 'b'}`;
 
   useEffect(() => {
+    if (isAbout) {
+      document.title = 'About — YMCA PYQ';
+    } else if (hasQuery) {
+      document.title = `Search "${query.trim()}" — YMCA PYQ`;
+    } else if (activeBranch && route.sem !== null) {
+      if (route.subject) document.title = `${route.subject} (${activeBranch.shortCode} ${semShort(route.sem)}) — YMCA PYQ`;
+      else document.title = `${activeBranch.name} (${semShort(route.sem)}) — YMCA PYQ`;
+    } else if (activeBranch) {
+      document.title = `${activeBranch.name} — YMCA PYQ`;
+    } else if (activeDept) {
+      document.title = `${activeDept.title} — YMCA PYQ`;
+    } else {
+      document.title = 'YMCA PYQ — JCBOSEUST B.Tech Question Papers';
+    }
+  }, [isAbout, hasQuery, query, activeBranch, activeDept, route.sem, route.subject]);
+
+  useEffect(() => {
     if (!isAbout && pendingSearchFocusRef.current) {
       let innerRaf = 0;
       const timer = setTimeout(() => {
@@ -1650,7 +1688,11 @@ export default function App() {
                           <>
                             <span className="crumb-sep" aria-hidden="true">/</span>
                             {(route.subject || route.inOther || route.viewAll) ? (
-                              <button type="button" className="crumb-link" onClick={() => navigate({ ...route, inOther: false, viewAll: false, subject: null })}>{semShort(route.sem)}</button>
+                              <>
+                                <button type="button" className="crumb-link" onClick={() => navigate({ ...route, inOther: false, viewAll: false, subject: null })}>{semShort(route.sem)}</button>
+                                <span className="crumb-sep" aria-hidden="true">/</span>
+                                <span className="crumb-current" aria-current="page">{route.subject || (route.viewAll ? 'All papers' : 'Shared papers')}</span>
+                              </>
                             ) : <span className="crumb-current" aria-current="page">{semShort(route.sem)}</span>}
                           </>
                         ) : null}
@@ -1708,7 +1750,7 @@ export default function App() {
                           <div className="masthead-stat is-primary">
                             {paperTotal > 0 ? (
                               reducedMotion ? (
-                                <strong>{paperTotal.toLocaleString()}</strong>
+                                <strong>{renderFormattedNumber(paperTotal)}</strong>
                               ) : (
                                 <Counter
                                   value={paperTotal}
@@ -1765,7 +1807,7 @@ export default function App() {
                         value={query}
                         onChange={(e) => { setQuery(e.target.value); setSearchLimit(90); setBranchFilters([]); }}
                         onBlur={(e) => {
-                          if (!query.trim() && !e.currentTarget.closest('.search-row')?.contains(e.relatedTarget)) {
+                          if (!query.trim() && e.relatedTarget && !e.currentTarget.closest('.search-row')?.contains(e.relatedTarget)) {
                             setSearchOpen(false);
                           }
                         }}
