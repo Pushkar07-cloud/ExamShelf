@@ -14,17 +14,17 @@ Offline-ready, syllabus-aligned Previous Year Question Papers (PYQ) archive for 
 2. [Quick Start, Build Artifacts & Operational Gotchas](#2-quick-start-build-artifacts--operational-gotchas)
 3. [Repository File Tree & Exact Inventory](#3-repository-file-tree--exact-inventory)
 4. [System Architecture & Request Flows](#4-system-architecture--request-flows)
-5. [Active Frontend Code Checkpoints — `ui/src/App.jsx` (`1,849` lines)](#5-active-frontend-code-checkpoints--uisrcappjsx-1463-lines)
-6. [Active Stylesheet Checkpoints — `ui/src/index.css` (`2,993` lines)](#6-active-stylesheet-checkpoints--uisrcindexcss-1904-lines)
+5. [Active Frontend Code Checkpoints — `ui/src/App.jsx` (`2,088` lines)](#5-active-frontend-code-checkpoints--uisrcappjsx-2088-lines)
+6. [Active Stylesheet Checkpoints — `ui/src/index.css` (`3,199` lines)](#6-active-stylesheet-checkpoints--uisrcindexcss-3199-lines)
 7. [React Bits Component Inventory (Active vs Rejected)](#7-react-bits-component-inventory-active-vs-rejected)
 8. [Color System & WCAG 2.2 AA/AAA Audit](#8-color-system--wcag-22-aaaaa-audit)
 9. [Typography, Variable Fonts & Accessibility Scale](#9-typography-variable-fonts--accessibility-scale)
 10. [Motion, Interaction & Mobile Performance Choreography](#10-motion-interaction--mobile-performance-choreography)
 11. [Navigation, Search, Tiering & Subject Abbreviations](#11-navigation-search-tiering--subject-abbreviations)
-12. [Backend Server Specification — `server.py` (`865` lines)](#12-backend-server-specification--serverpy-602-lines)
-13. [Legacy Frontend & Hidden `/admin` Upload Studio](#13-legacy-frontend--hidden-admin-upload-studio)
+12. [Backend Server Specification — `server.py` (`859` lines)](#12-backend-server-specification--serverpy-859-lines)
+13. [Hidden `/admin` Upload Studio](#13-hidden-admin-upload-studio)
 14. [Archive Data Reference — `data/papers.json`](#14-archive-data-reference--datapapersjson)
-15. [Scraper & Normalization Pipeline — `scrape_all.py` (`749` lines)](#15-scraper--normalization-pipeline--scrape_allpy-747-lines)
+15. [Scraper & Normalization Pipeline — `scrape_all.py` (`749` lines)](#15-scraper--normalization-pipeline--scrape_allpy-749-lines)
 16. [Installed Global Skills (`56`) & Conflict Resolution](#16-installed-global-skills-56--conflict-resolution)
 17. [Chronological Design Evolution Log](#17-chronological-design-evolution-log)
 18. [Verification Playbook, CDP Audit Suite & Troubleshooting](#18-verification-playbook-cdp-audit-suite--troubleshooting)
@@ -138,9 +138,9 @@ PATH="/usr/local/bin:$PATH" npm run dev
 1. **Surviving `server.py` process (`Errno 48`):** A background `python3 server.py` process typically owns `127.0.0.1:8787`. It reads `ui/dist/` live from disk per request — after `npm run build`, do **not** try to spawn a second server; the existing process serves the new build immediately.
 2. **Fonts & bundled assets MUST live in `ui/src/assets/`:** `server.py` line `301` only maps `/rb-assets/*` to `ui/dist/rb-assets/*`. Assets placed inside `ui/public/fonts/` return `404` because non-`/rb-assets/` URLs resolve against the repo root rather than `ui/dist/`. Reference font files with relative `url("./assets/fonts/...")` inside `ui/src/index.css` so Vite hashes and emits them into `ui/dist/rb-assets/`.
 3. **Node path in zsh:** Default non-login shells may not include `/usr/local/bin` where `node v22.17.0` lives (required for `npm run build` and native `WebSocket` in CDP verification scripts). Always prefix with `PATH="/usr/local/bin:$PATH"`.
-4. **HTTP `HEAD` returns `501`:** Python's `PYQHandler` implements `do_GET`, `do_POST`, and `do_DELETE` only — `curl -sI` returns `501 Unsupported method ('HEAD')`. Always test headers with `curl -s -D - -o /dev/null <url>`.
-5. **Browser caching:** `server.py` returns `Cache-Control: no-store` for `.html`, `.js`, `.css`, `.json`, and JSON APIs, and `public, max-age=3600` for PDFs/fonts/images. Tell the user to hard-refresh (`Cmd+Shift+R`) if an already-open tab displays cached assets.
-6. **WebGL context cap (~16/page):** Chromium drops the oldest WebGL context past ~16 active contexts. This app mounts at most **`2`** WebGL contexts simultaneously on desktop (`LetterGlitch` `1` + `SpecularButton` inside the open PDF modal `1`) and **`1`** lightweight context on phones/tablets (`LetterGlitch` at `dpr: 1`, `fontSize={15}`, `spacing={0.85}`). **`0`** WebGL contexts mount under `prefers-reduced-motion: reduce`. Never mount `SpecularButton` on repeating PDF tiles.
+4. **HTTP `HEAD` is implemented:** `server.py` supports `do_HEAD` alongside `do_GET`, `do_POST`, and `do_DELETE` (`curl -sI <url>` works).
+5. **Browser caching:** `server.py` serves `public, max-age=31536000, immutable` for hashed `/rb-assets/*`, `public, max-age=2592000, stale-while-revalidate=86400` for `/assets/*` images, `no-cache` with `ETag`/`304` for HTML/JS/CSS/`data/papers.json`, and `no-store` for `/admin` and JSON APIs (matching `ui/public/_headers` on Cloudflare Pages).
+6. **WebGL context cap (~16/page):** Chromium drops the oldest WebGL context past ~16 active contexts. This app mounts at most **`2`** WebGL contexts simultaneously on desktop (`LetterGlitch` `1` + `SpecularButton` inside the open PDF modal `1`) and **`1`** lightweight context on phones/tablets (`LetterGlitch` at `dpr: 1`, `fontSize={11}`, `spacing={0.55}`). **`0`** WebGL contexts mount under `prefers-reduced-motion: reduce`. Never mount `SpecularButton` on repeating PDF tiles.
 7. **Headless Brave WebGL flags:** When automating visual QA with Brave, pass `--headless=new --disable-gpu-sandbox --use-gl=angle --use-angle=swiftshader-webgl --enable-webgl --enable-unsafe-swiftshader --ignore-gpu-blocklist`. Wait `250ms` after closing Brave before `fs.rmSync` on its temporary profile dir (`ENOTEMPTY` race fix).
 8. **`colorjs.io` achromatic hue guard:** Pure white (`#ffffff`) and exact greys return `oklch.h === null` (or `NaN`). Always guard `.toFixed(1)` with `h == null || Number.isNaN(h) ? 'none' : h.toFixed(1)`.
 9. **Node ESM imports inside `accessible-color-system`:** Run palette scripts from inside `/Users/pushkarkataria07/.gemini/config/skills/accessible-color-system/` so bare imports (`colorjs.io`, `@radix-ui/colors`, `@adobe/leonardo-contrast-colors`) resolve cleanly without polluting `ui/package.json`.
@@ -153,11 +153,11 @@ PATH="/usr/local/bin:$PATH" npm run dev
 ### 3.1 Directory Layout
 ```text
 /Users/pushkarkataria07/.gemini/antigravity/scratch/YMCA-PYQ/
-├── .gitignore                 # 61 B — ignores .DS_Store, admin_config.json, __pycache__/, *.pyc, papers/, data/
+├── .gitignore                 # 113 B — ignores .DS_Store, admin_config.json, __pycache__/, *.pyc, papers/, data/, node_modules/, .env*, .serena/
 ├── README.md                  # This encyclopedic reference manual (HTTP 404 blocked)
-├── server.py                  # 602 lines (24,302 B) — stdlib HTTP server, Range PDFs, /api/admin/* (HTTP 404 blocked)
-├── scrape_all.py              # 747 lines (42,713 B) — DSpace mirror crawler & subject normalizer (HTTP 404 blocked)
-├── admin_config.json          # 297 B — PBKDF2 admin hash + HMAC secret, chmod 0600 (HTTP 404 blocked)
+├── server.py                  # 859 lines (34,959 B) — stdlib HTTP server, Range PDFs, gzip/ETag, /api/admin/* (HTTP 404 blocked)
+├── scrape_all.py              # 749 lines (42,782 B) — DSpace mirror crawler & subject normalizer (HTTP 404 blocked)
+├── admin_config.json          # 343 B — PBKDF2 admin hash + HMAC secret, chmod 0600 (HTTP 404 blocked)
 ├── admin.html                 # 200 lines (9,736 B) — hidden /admin studio HTML
 ├── admin.js                   # 497 lines (18,453 B) — hidden /admin studio logic
 ├── styles.css                 # 2,804 lines (64,872 B) — stylesheet loaded by admin.html
@@ -234,42 +234,20 @@ data/
 ```
 Large PDFs (`papers/`), index (`data/`), and local admin secrets (`admin_config.json`) are intentionally git-ignored.
 
-### 3.5 `ui/src/components/` Exact File Inventory
-**Nested component directories:**
-- `LetterGlitch.jsx` (`940` lines) + `LetterGlitch.css` (`14` lines) — **ACTIVE** *(desktop background, omit `backgroundColor` prop so canvas stays transparent!)*
-- `FlipCard.jsx` (`270` lines) + `FlipCard.css` (`124` lines) — **ACTIVE** *(44×44 3D flipping Moon/Sun coin theme toggle)*
-- `Waves/`: `Waves.jsx` (`719` lines), `Waves.css` (`13` lines) — unused/replaced by `LetterGlitch`
-- `RubberSegment/`: `RubberSegment.jsx` (`371` lines), `RubberSegment.css` (`125` lines) — unused/replaced by `FlipCard`
-- `SquishSwitch/`: `SquishSwitch.jsx` (`199` lines), `SquishSwitch.css` (`106` lines) — unused/replaced by `RubberSegment` → `FlipCard`
-- `Counter/`: `Counter.jsx` (`533` lines), `Counter.css` (`110` lines) — **ACTIVE**
-- `FadeContent/`: `FadeContent.jsx` (`378` lines) — unused/removed from `/#/about` (eliminated nested GSAP delay)
-- `AnimatedContent/`: `AnimatedContent.jsx` (`214` lines) — unused/replaced by single-engine `motion/react` transitions
-- `BlurText/`: `BlurText.jsx` (`397` lines) — unused/rejected
-- `ClickSpark/`: `ClickSpark.jsx` (`420` lines) — unused/rejected
-- `CountUp/`: `CountUp.jsx` (`444` lines) — unused/replaced by `Counter`
-- `Crosshair/`: `Crosshair.jsx` (`442` lines) — unused/rejected
-- `DecryptedText/`: `DecryptedText.jsx` (`594` lines) — unused/rejected
-- `DotField/`: `DotField.jsx` (`651` lines), `DotField.css` (`14` lines) — unused/replaced by `Waves`
-- `Magnet/`: `Magnet.jsx` (`240` lines) — unused/rejected
+### 3.5 `ui/src/components/` Exact File Inventory (`9` active components — `0` unused files on disk)
+All `26` rejected/unused components were pruned. Only the `9` active components remain:
 
-**Flat component files:**
-- `PillNav.jsx` (`860` lines) + `PillNav.css` (`460` lines) — **ACTIVE**
-- `Folder.jsx` (`1,932` lines) + `Folder.css` (`352` lines) — **ACTIVE**
-- `SpotlightCard.jsx` (`288` lines) + `SpotlightCard.css` (`51` lines) — **ACTIVE**
-- `BorderGlow.jsx` (`183` lines) + `BorderGlow.css` (`153` lines) — **ACTIVE**
-- `SpecularButton.jsx` (`455` lines) + `SpecularButton.css` (`81` lines) — **ACTIVE (modal only)**
-- `BlobCursor.jsx` (`861` lines) + `BlobCursor.css` (`12` lines) — unused/rejected (`three` removed)
-- `CursorGrid.jsx` (`596` lines) + `CursorGrid.css` (`21` lines) — unused/replaced by `DotField` → `Waves`
-- `GhostCursor.jsx` (`946` lines) + `GhostCursor.css` (`14` lines) — unused/rejected
-- `GlareHover.jsx` (`290` lines) + `GlareHover.css` (`48` lines) — unused/rejected
-- `GlowCursor.jsx` (`953` lines) + `GlowCursor.css` (`23` lines) — unused/rejected
-- `Noise.jsx` (`289` lines) + `Noise.css` (`36` lines) — unused/rejected
-- `Ribbons.jsx` (`526` lines) + `Ribbons.css` (`12` lines) — unused/rejected
-- `ShinyText.jsx` (`364` lines) + `ShinyText.css` (`21` lines) — unused/rejected
-- `SplashCursor.jsx` (`1,019` lines) + `SplashCursor.css` (`15` lines) — unused/rejected
-- `SplitFlapText.jsx` (`410` lines) + `SplitFlapText.css` (`400` lines) — unused/rejected
-- `StarBorder.jsx` (`578` lines) + `StarBorder.css` (`54` lines) — unused/rejected
-- `SwarmCursor.jsx` (`947` lines) + `SwarmCursor.css` (`21` lines) — unused/rejected
+| Component | Files | Lines (JS / CSS) | Bundle / Loading | Notes |
+| --- | --- | --- | --- | --- |
+| **`LetterGlitch`** | `LetterGlitch.jsx`, `LetterGlitch.css` | `993` / `14` | Eager | Interactive background across desktop, tablet & phone (passive touch + tap pulse; omit `backgroundColor` prop so canvas stays transparent!) |
+| **`TextType`** | `TextType.jsx`, `TextType.css` | `391` / `88` | Eager | Home hero typewriter; pure CSS `@keyframes text-type-blink` + `transform` glide (`gsap` removed) |
+| **`FlipCard`** | `FlipCard.jsx`, `FlipCard.css` | `136` / `144` | Eager | `44×44` circular 3D Moon/Sun coin theme toggle; pure CSS 3D flip/tilt/glare (`motion` removed) |
+| **`PillNav`** | `PillNav.jsx`, `PillNav.css` | `860` / `460` | Eager | Joined header navigation pill (`Departments`, `Search`, `About`) |
+| **`SpotlightCard`** | `SpotlightCard.jsx`, `SpotlightCard.css` | `288` / `51` | Eager | Home stats box, subject tiles, and PDF tiles |
+| **`Counter`** | `Counter/Counter.jsx`, `Counter/Counter.css` | `533` / `120` | Eager | Hero `1,636` counter (`motionBlur={false}`, slim condensed `Geist` comma) |
+| **`BorderGlow`** | `BorderGlow.jsx`, `BorderGlow.css` | `183` / `157` | **Lazy** (`React.lazy`) | Desktop dept & branch card border glow (`1.75 kB` + `1.23 kB` gz) |
+| **`Folder`** | `Folder.jsx`, `Folder.css` | `1,932` / `352` | **Lazy** (`React.lazy`) | Branch overview semester folders (`14.48 kB` + `1.69 kB` gz; not loaded on `/`) |
+| **`SpecularButton`** | `SpecularButton.jsx`, `SpecularButton.css` | `455` / `81` | **Lazy** (`React.lazy`) | Desktop PDF preview modal download button only (`3.94 kB` + `0.61 kB` gz; not loaded on `/`) |
 
 ---
 
@@ -279,14 +257,14 @@ Large PDFs (`papers/`), index (`data/`), and local admin secrets (`admin_config.
 flowchart TD
   Browser["Browser (Desktop / Tablet / Phone)"]
   Server["server.py (127.0.0.1:8787, Python stdlib)"]
-  SPA["ui/dist/index.html + /rb-assets/* (React 19 + Vite)"]
+  SPA["ui/dist/index.html (inlined CSS + theme-init) + /rb-assets/*"]
   Admin["admin.html + admin.js + styles.css + theme.js"]
-  Index["data/papers.json (1,586 indexed papers)"]
+  Index["data/papers.json (1,636 indexed End-Sem papers)"]
   PDFs["papers/<branchId>/Sem_<sem>/<subject>/*.pdf"]
   Cfg["admin_config.json (chmod 0600, PBKDF2 + HMAC)"]
   Blocked["404 Blocked: server.py, scrape_all.py, README.md, admin_config.json"]
 
-  Browser -->|"GET / or /about"| Server
+  Browser -->|"GET /, /about, /dept/*, /branch/*"| Server
   Browser -->|"GET /rb-assets/*"| Server
   Browser -->|"GET /data/papers.json"| Server
   Browser -->|"GET /papers/* (Range)"| Server
@@ -301,16 +279,16 @@ flowchart TD
   Server -.-> Blocked
 ```
 
-### 4.1 Student Portal Route Hierarchy
+### 4.1 Student Portal Route Hierarchy (Clean History API URLs — No `#/`)
 ```mermaid
 flowchart LR
-  Home["#/ (5 Balanced Departments)"] --> Dept["#/dept/:deptId (Branches)"]
-  Dept --> Branch["#/branch/:branchId (Folder Grid)"]
-  Branch --> Sem["#/branch/:branchId/sem/:s (Subjects + Shared Sem 1-2)"]
-  Sem --> Subject["#/branch/:branchId/sem/:s/:subject (Branch | Other Branches)"]
-  Sem --> All["#/branch/:branchId/sem/:s/all (Flat Paper Tiles)"]
-  Sem --> Other["#/branch/:branchId/sem/:s/other (Cross-branch Match)"]
-  Home --> About["#/about (About Card)"]
+  Home["/ (5 Balanced Departments)"] --> Dept["/dept/:deptId (Branches)"]
+  Dept --> Branch["/branch/:branchId (Folder Grid)"]
+  Branch --> Sem["/branch/:branchId/sem/:s (Unified Sem 1-2 or Subjects)"]
+  Sem --> Subject["/branch/:branchId/sem/:s?subject=name (Branch | Other Branches)"]
+  Sem --> All["/branch/:branchId/sem/:s/all (Flat Paper Tiles)"]
+  Sem --> Other["/branch/:branchId/sem/:s/other (Cross-branch Match)"]
+  Home --> About["/about (About Card)"]
   Home --> Search["Query in #searchInput (Live Filtered Results)"]
   Subject --> Modal["PDF Preview Modal (iframe + SpecularButton)"]
   All --> Modal
@@ -318,56 +296,22 @@ flowchart LR
 ```
 
 ### 4.2 Layer Stack (`z-index`)
-- `z-index: 0`: `.rb-bg-layer` (`Waves` WebGL2 canvas on desktop) or `.static-grid-fallback` (repeating CSS `-12deg` lines, `0%` GPU on phone/tablet/reduced motion). Always `pointer-events: none`.
+- `z-index: 0`: `.rb-bg-layer` (`LetterGlitch` canvas on desktop, tablet & phone) or `.static-grid-fallback` (repeating CSS `-12deg` lines, `0%` GPU under `prefers-reduced-motion`). Always `pointer-events: none`.
 - `z-index: 1`: `.app-shell` (full page layout with `overflow-x: clip` to prevent horizontal overflow while preserving sticky navbar).
-- `z-index: 40`: `.navbar` (sticky top frosted obsidian/zinc shelf holding crest, `PillNav`, and `SquishSwitch`).
+- `z-index: 40`: `.navbar` (sticky top opaque `--nav-bg` shelf holding crest, `PillNav`, and pure-CSS 3D `FlipCard` theme coin).
 - Modal & mobile dock sit above content layers; `body.modal-open` locks background scroll when the PDF preview modal is open.
 
 ---
 
-## 5. Active Frontend Code Checkpoints — `ui/src/App.jsx` (`1,463` lines)
+## 5. Active Frontend Code Checkpoints — `ui/src/App.jsx` (`2,088` lines)
 
-### 5.1 Line-by-Line Map
-| Lines | Symbol / Section | Detailed Responsibility |
-| --- | --- | --- |
-| `1–10` | Imports | React hooks (`useCallback`, `useEffect`, `useMemo`, `useRef`, `useState`), `AnimatePresence` + `motion` from `motion/react`, and all **8** active React Bits components (`LetterGlitch`, `PillNav`, `FlipCard`, `Folder`, `SpotlightCard`, `BorderGlow`, `SpecularButton`, `Counter`) — zero `gsap` runtime imported! |
-| `14–50` | `DEPARTMENTS` | Ordered 5-department definition array (see table in §5.2). Keeps `RAI` under `mechanical` and `EIC` under `electrical`. Descriptions omit trailing periods |
-| `52–99` | Inline SVG Icons | Minimal geometric line icons: `ArrowIcon`, `BackIcon`, `SunIcon`, `MoonIcon`, `CheckIcon`, `SearchIcon`, `GridIcon`, `InfoIcon` |
-| `100–176` | Utility Helpers | `encodePath`, `normAlpha`, `levenshtein`, `isRedundantTitle`, `uniqueCourseCodes`, `formatBytes`, `semLabel`, `semShort`, `getDept`, `getDeptForBranch`, `yearSummary` |
-| `177–211` | `parseRoute(pathname, hash)` | Parses `/about` and hash routes `#/`, `#/about`, `#/dept/:id`, `#/branch/:id`, `#/branch/:id/sem/:s`, `/other`, `/all`, `/:subject` into structured route state |
-| `212–230` | `buildHash(r)` | Serializes structured route object back to canonical hash URL |
-| `231–284` | `SUBJECT_ABBREV` | `51` normalized lowercase subject-name → short folder label mappings (listed verbatim in §11.5) |
-| `285–299` | `subjectAbbrev(name)` | Strips parenthetical qualifiers, checks `SUBJECT_ABBREV`, then synthesizes clean acronym/short token for `Folder` preview sheets (`ML`, `DSP`, `P&S`, `CAD`, etc.) |
-| `300–308` | `triggerDownload(href, filename)` | Creates transient `<a download>` element for desktop modal `SpecularButton` PDF downloads |
-| `309–328` | `App()` State & Refs | All primary React states and refs (cataloged in §5.3) |
-| `329–332` | Theme Color Derived Values | `isLight`, `accent` (`#0055a4` light / `#6cb4fe` dark), `spotColor` (`rgba(0,85,164,0.09)` light / `rgba(108,180,254,0.20)` dark) |
-| `333–362` | Responsive / FX Gate | `isCompact` (`max-width: 960px` or coarse pointer), `finePointer`, `reducedMotion`, listeners cleanup, and **`useDesktopFx = finePointer && !isCompact && !reducedMotion`** |
-| `364–379` | Theme Sync & Data Fetch | Sets `data-theme`, updates `#metaThemeColor` (`#ededef` / `#0c0e12`), persists `ymca-pyq-theme` in `localStorage`, fetches `/data/papers.json` |
-| `380–391` | Background Click Isolation | `document.body.addEventListener('pointerdown', blockBgClick)` guard preventing stray background interactions from leaking into interactive cards/folders |
-| `392–404` | `popstate` Handler | Syncs route on Back/Forward AND **clears `query`, `searchOpen`, `searchAllBranches`, `branchFilters`, `showElectives`** so Search never sticks active across navigation |
-| `405–420` | Folder Dwell Cleanup | Clears `folderHoverTimerRef` on route change and scroll events |
-| `421–444` | Modal & Keyboard Shortcuts | Toggles `body.modal-open`, focuses `modalCloseRef`, binds `Escape` (closes modal or clears search) and `/` (focuses `#searchInput`) |
-| `445–494` | Data Indexes & Matching | Memoized `indexes` (`branchMap`, `papersByBranch`, `papersByKey`), `branchPapers`, `branchSemesters`, and `getOtherPapers(bId, sem)` (matches `canonicalKey` across other branches + pulls Sem 1–2 `Common` pool) |
-| `495–542` | Navigation Actions | `navigate`, `goHome`, `openAbout`, `openSearch` (sets `pendingSearchFocusRef`, smooth scrolls up if `scrollY > 120`, focuses `#searchInput`), `goUpOneLevel` |
-| `543–568` | Derived Route Flags & PillNav | `hasQuery`, `isAbout`, `activeDept`, `activeBranch`, `isHome`, `isWide`, `navActiveHref`, `pillItems` (`Departments`, `Search`, `About`), `handleNavClick`, `toggleBranchFilter` |
-| `569–603` | Card Frame Renderers | `renderCardFrame` (`SpotlightCard` on desktop, plain `.rb-spot-card` fallback otherwise) and `renderGlowCard` (`BorderGlow` on desktop with calibrated light/dark opacity) |
-| `604–641` | `renderPaperCards(list)` | PDF tile grid with CSS `.btn-download-desktop` and `.btn-download-mobile` (**zero WebGL buttons on repeating tiles**) |
-| `642–676` | `renderFilterPills(rawList)` | Multi-select branch checkbox pills (`All` + individual branch checkboxes with `.check-box` high-contrast tick) |
-| `677–703` | Header Copy | Dynamic `headerTitle` and `headerSub` per route with strict singular/plural grammar (`1 subject`, `1 paper`) |
-| `704–738` | Error & `/#/about` Views | Data load error panel; `/#/about` view inside `.about-wrap` with `< Back to departments` **outside and above** `.about-shell`, seal eyebrow inside card, one-paragraph editorial copy, `FadeContent` facts strip (`13` / `Sem 1–8` / `1,586`), `Made by Pushkar Kataria` |
-| `739–788` | Search Results View | Scored full-text matching across subjects/titles/codes/branches/years, branch filter pills, `Show more` chunk pagination (`90` per step) |
-| `789–912` | Branch Overview (`Folder` Grid) | Renders real React Bits `Folder` cards per semester with **`170ms` stationary `<6px` pointer dwell** (`scheduleFolderDwell`, `handleFolderMove`, `handleFolderLeave`), `S1..S8` / `MISC` tab labels, real short subject names (`ML`, `DSP`, `CAD`) on preview sheets |
-| `913–1025` | Semester & Subject Views | `renderSubjCard` (`3-col` tile grid), core/elective split toggle when `>8` subjects, Sem 1–2 `Shared Subjects` section, and subject-level `Branch Papers | Other Branches` segmented switcher |
-| `1026–1087` | Department & Home Views | `activeDept` renders branch cards via `renderGlowCard` (`shortCode` chip + `Sem X–Y` top, `N paper(s)` bottom); Home renders balanced 5-department grid (`N branches` / `N papers` top, **no `01`–`05` index badges**) |
-| `1088–1090` | Transition Keys | **`pageKey`** (excludes `hasQuery` so typing never unmounts `#searchInput`!) and **`bodyKey`** (includes `hasQuery` so body transitions smoothly between browse and search results) |
-| `1091–1224` | `pageHeaderNode` | Breadcrumbs, masthead eyebrow (`J.C. Bose University of Science & Technology, YMCA`), `headerTitle`, `headerSub`, `SpotlightCard` stats card (static `5` & `13`, React Bits **`Counter`** animating ONLY `1,586`), search bar with `onBlur` clearing `searchOpen` only when query empty & focus leaves `.search-row` |
-| `1225–1240` | `pageBodyNode` | Wraps `bodyContent` in `AnimatedContent` keyed by `bodyKey` (disabled cleanly when `reducedMotion`) |
-| `1260–1294` | Background Layer | `useDesktopFx ? <LetterGlitch .../> : <div className="static-grid-fallback" />` *(must omit `backgroundColor` prop!)* |
-| `1274–1330` | Header (`<header className="navbar">`) | Circular `38px` crest + `YMCA PYQ` / `JCBOSEUST`, `PillNav` (`size="md"`), right slot = `.theme-switch-wrap` with decorative `MoonIcon` + **`SquishSwitch`** + `SunIcon` (no duplicate Search button) |
-| `1331–1353` | Main Stage | `AnimatePresence mode="wait" initial={false}` wrapping `motion.div` keyed by `pageKey` (`pageHeaderNode` + `pageBodyNode`) |
-| `1354–1390` | 3-Column Editorial Footer | Brand block, `Explore` (`Departments`, `About` only), `Departments` (5 links), bottom bar (`JCBOSEUST · Faridabad` + `Made by Pushkar Kataria`) |
-| `1391–1405` | Mobile Bottom Dock | 4 tabs (`Back`, `Depts`, `Search`, `About`) — `Search` gated by `!isAbout && (hasQuery || searchOpen)` to prevent double active highlight |
-| `1406–1463` | PDF Preview Modal | `AnimatePresence` backdrop + dialog, `iframe` preview, `Open in tab`, desktop `SpecularButton` Download PDF / mobile `<a>` fallback, close button (`modalCloseRef`) |
+> *Note:* The app evolved substantially past the initial `1,463`-line snapshot (adding `<FitHeading>`, unified Sem 1–2 `getFirstYearAllPapers`, bookmarks, `highlightMatch`, clean History API routing, `React.lazy()` code-splitting, and pure CSS route/modal transitions with zero `gsap`/`motion`). Key architectural anchors inside `ui/src/App.jsx`:
+- **Imports & Lazy Splits:** `React` hooks only (`Suspense`, `lazy`) + 6 eager components (`LetterGlitch`, `PillNav`, `FlipCard`, `SpotlightCard`, `Counter`, `TextType`) + 3 lazy chunks (`Folder`, `BorderGlow`, `SpecularButton`).
+- **Routing (`parseRoute` / `buildPath`):** Clean History API paths (`/`, `/about`, `/dept/:id`, `/branch/:id`, `/branch/:id/sem/:s`, `/all`, `/other`, `?subject=...` for literal `/` such as `CAD / CAM`), auto-upgrading legacy `#/...` hashes via `history.replaceState`, dynamic per-route `document.title`, and `searchLimit` reset on navigation/`popstate`.
+- **Unified First-Year View (`getFirstYearAllPapers`):** Every non-`Common` branch combines Sem 1 (`86` papers) and Sem 2 (`75` papers) across all branches in one list with own-branch papers sorted first and highlighted (`.is-own-card` + `Your branch` pill) plus a concise `.fy-note` banner. Sem 3–8 retain the subject-level `Branch Papers` / `Other Branches` toggle.
+- **Heading Auto-Fit (`<FitHeading>`):** Auto-measures `Nugget` glyph widths across mobile (`≤ 720px`), iPad Pro (`1024×1366`), and `mode="about"` (`1280×800` / `1440×900`) so display headings fill viewport width cleanly.
+- **First-Paint LCP Gate (`hasNavigated`):** `.motion-stage.is-animated` and `.body-stage.is-animated` CSS `@keyframes` run **only** after client-side navigation (`hasNavigated === true`), ensuring initial load paints at `opacity: 1` immediately (`LCP 0.8 s` mobile / `0.4 s` desktop).
+- **Author Attribution (`/about`):** Displays `Made by Pushkar Kataria` / `Robotics & AI · 3rd Year (2028 Batch)` / `JCBOSEUST · Faridabad` with compact mobile/tablet `.about-facts` clearing `.mobile-dock` and `.scroll-top-btn`. Zero `"admin"` mentions anywhere in `ui/src/`.
 
 ### 5.2 `DEPARTMENTS` Constant (`App.jsx:14–50`)
 | Order | `id` | `title` | `description` | `ids` | `folderColor` |
@@ -403,9 +347,9 @@ flowchart LR
 
 ---
 
-## 6. Active Stylesheet Checkpoints — `ui/src/index.css` (`1,904` lines)
+## 6. Active Stylesheet Checkpoints — `ui/src/index.css` (`3,199` lines)
 
-### 6.1 Section Map
+> *Note:* Includes the base `@font-face` + `Nugget Fallback`, `Obsidian Slate` / `Pure Neutral Zinc` tokens, responsive `FitHeading` overrides, unified Sem 1–2 `.fy-note`/`.is-own-card`, slim condensed `Geist` comma, opaque `--nav-bg` header, `.about-facts` mobile/tablet spacing, and GPU-composited `@keyframes` route/modal transitions (`.motion-stage.is-animated`, `.body-stage.is-animated`, `.modal-backdrop`, `.modal-dialog`). Key sections:
 | Lines | Section | Key Selectors & Notes |
 | --- | --- | --- |
 | `1–55` | `@font-face` declarations | Self-hosted variable `Geist` (`100 900`) & `JetBrains Mono` (`100 800`), Latin + Latin-ext subsets via relative `./assets/fonts/*.woff2`, plus metric-matched `Geist Fallback` & `JetBrains Mono Fallback` |
@@ -468,27 +412,27 @@ flowchart LR
 | `<= 960px` (Tablet) | `4`-col balanced `2+2+1` centered dept grid (`378px` each @ `820px`), `2`-col folders & subjects, `useDesktopFx = false` (static CSS contour lines, `0%` GPU) |
 | `<= 768px` | Solid navbar background (drops `backdrop-filter` blur for smooth scroll on budget phones), `44px+` touch targets |
 | `<= 720px` | `1`-col dept grid, horizontally scrollable pill strip where needed |
-| `<= 640px` (Phone) | `2`-col compact semester folders (`size={0.56}`), `1`-col subjects & PDF tiles, `50px` fixed bottom `.mobile-dock` (4 tabs: `Back`, `Depts`, `Search`, `About`), flush-right `Counter` (`fontSize={24}`) |
-| `<= 480px` | Tightened padding & compact header spacing (`119px` breathing room verified between brand crest & `SquishSwitch` on `390×844`) |
+| `<= 640px` (Phone) | `2`-col compact semester folders (`size={0.44–0.56}`), `1`-col subjects & PDF tiles, `50px` fixed bottom `.mobile-dock` (4 tabs: `Back`, `Depts`, `Search`, `About`), centered balanced stats (`5 \| 13 \| 1,636`), compact 3-col `.about-facts` |
+| `<= 480px` | Tightened padding & compact header spacing (`119px+` breathing room between brand crest & `FlipCard` theme coin on `390×844`) |
 
 ---
 
 ## 7. React Bits Component Inventory (Active vs Rejected)
 
-All components were fetched unmodified from the live React Bits registry (`https://reactbits.dev/registry.json`, which exposes **`643` unique entries** — note that newer components such as `SquishSwitch`, `RubberSegment`, and `BellToggle` are present in live `registry.json` even though they are absent from older offline `catalog.md` snapshots).
+All components were fetched from the live React Bits registry (`https://reactbits.dev/registry.json`).
 
-### 7.1 Active Components (`9` unmodified/tuned; unused `24` pruned from disk)
+### 7.1 Active Components (`9` on disk; `26` unused/rejected pruned)
 | # | Component | Path | Mounted Where | Key Config / Notes | WebGL | Extra Deps |
 | :---: | --- | --- | --- | --- | :---: | --- |
-| 1 | **`LetterGlitch`** | `components/LetterGlitch.jsx` | Fixed `.rb-bg-layer` (`!reducedMotion` — desktop, tablet & phone) | `interactive={true}` on ALL devices, passive `touchstart`/`touchmove`/`touchend`/`touchcancel` listeners + `380–420 ms` `holdUntil` tap glow, `cursorRadius={isCompact ? 105 : 120}`, `clickEffect="none"`, subtle palette-matched opacity (`0.105`/`0.095` desktop), `dpr` `1` phone / `<=1.25` desktop *(omit `backgroundColor`!)* | `1` | None |
-| 2 | **`TextType`** | `components/TextType.jsx` | Home hero `<h1>` | Cycles 2 zero-descender lines (`'B.Tech Question Papers'` ↔ `'YMCA Exam Archive'`), `deleteMode="backspace"`, `typeEffect="none"`, `initialDelay={0}`, `typingSpeed={40}`, `deletingSpeed={24}`, `cursorStyle="bar"`, `cursorColor={accent}` | `0` | `gsap` |
-| 3 | **`FlipCard`** | `components/FlipCard.jsx` | `.nav-right` (`44×44` circular Moon/Sun coin) | `width={44}`, `height={44}`, `radius={22}`, `flipped={isLight}`, `draggable={false}`, `tilt={true}`, `tiltMax={7}`, `glareOpacity={0.08}`, `hoverScale={1.02}` | `0` | `motion` |
+| 1 | **`LetterGlitch`** | `components/LetterGlitch.jsx` | Fixed `.rb-bg-layer` (`!reducedMotion` — desktop, tablet & phone) | `interactive={true}` on ALL devices, passive touch listeners + `450 ms` hold, `cursorRadius={isCompact ? 132 : 155}`, `glitchAmount={isCompact ? 0.20 : 0.26}`, `speed={isCompact ? 0.24 : 0.30}`, `clickEffect="none"`, `dpr` `1` phone / `<=1.25` desktop *(omit `backgroundColor`!)* | `1` | None |
+| 2 | **`TextType`** | `components/TextType.jsx` | Home hero `<h1>` | Cycles `'B.Tech Question Papers'` ↔ `'YMCA Exam Archive'`, pure CSS `@keyframes text-type-blink` + `transform` glide (`gsap` removed) | `0` | None |
+| 3 | **`FlipCard`** | `components/FlipCard.jsx` | `.nav-right` (`44×44` circular Moon/Sun coin) | Pure CSS 3D flip/tilt/glare via CSS vars + `data-flipped` (`motion` removed) | `0` | None |
 | 4 | **`PillNav`** | `components/PillNav.jsx` | `.nav-center` header | `Departments`, `Search`, `About`; `layout="joined"`, `size="md"`, `surface="solid"`, `bounce={0}`, `stretch={0}` | `0` | None |
-| 5 | **`Folder`** | `components/Folder.jsx` | Branch Overview semester grid | `items={docItems}` (deduped abbreviations via `seenAbbr`), `size={isTiny ? 0.44 : isCompact ? 0.56 : 0.78}`, tuned lift (`g.tabH + g.h * 0.28`) so hovered papers stay cleanly inside card bounds, stationary dwell (`240ms`/`6px`) | `0` | None |
-| 6 | **`SpotlightCard`** | `components/SpotlightCard.jsx` | Home stat box (desktop), subject tiles, PDF tiles | Single border (`.spotlight-card__border` hidden on `.rb-spot-card`), subtle spotlight + hover lift | `0` | None |
-| 7 | **`BorderGlow`** | `components/BorderGlow.jsx` | Home dept cards & branch cards (desktop) | Restrained `glowIntensity` (`0.09` light / `0.16` dark) | `0` | None |
-| 8 | **`SpecularButton`** | `components/SpecularButton.jsx` | **PDF modal Download PDF button ONLY** (desktop) | `size="sm"`, `radius={8}`, `tint={accent}`, `followMouse={false}` | `1` *(modal only)* | None |
-| 9 | **`Counter`** | `components/Counter/Counter.jsx` | Hero `1,586` papers stat ONLY (`5` & `13` static) | `Nugget` font (`fontWeight={400}`, `fontSize={isCompact ? 34 : isTabletOrMobile ? 37 : 42}`), `motionBlur={false}`, `intro={false}` | `0` | None |
+| 5 | **`Folder`** | `components/Folder.jsx` | Branch Overview semester grid *(lazy)* | `items={docItems}`, `size={isTiny ? 0.44 : isCompact ? 0.56 : 0.78}`, stationary dwell | `0` | None |
+| 6 | **`SpotlightCard`** | `components/SpotlightCard.jsx` | Home stat box, subject tiles, PDF tiles | Single border, subtle spotlight + hover lift | `0` | None |
+| 7 | **`BorderGlow`** | `components/BorderGlow.jsx` | Home dept cards & branch cards *(lazy, desktop)* | Restrained `glowIntensity` (`0.09` light / `0.16` dark) | `0` | None |
+| 8 | **`SpecularButton`** | `components/SpecularButton.jsx` | **PDF modal Download PDF button ONLY** *(lazy, desktop)* | `size="sm"`, `radius={8}`, `tint={accent}`, `followMouse={false}` | `1` *(modal only)* | None |
+| 9 | **`Counter`** | `components/Counter/Counter.jsx` | Hero `1,636` papers stat ONLY (`5` & `13` static) | `Nugget` font + slim condensed `Geist` `600` comma, `motionBlur={false}` | `0` | None |
 
 **Note on `PillNav` CSS override:** `ui/src/index.css` overrides `.nav-center .pill-nav` to match the lighter solid `--nav-bg` header (`#151922` dark / `#f6f6f8` light, `backdrop-filter: none`, zero bleed-through on scroll).
 
@@ -586,7 +530,7 @@ All 4 variable WOFF2 files live in `ui/src/assets/fonts/` and are emitted by Vit
   - Fallback: `Geist Fallback` (`Arial`, `Helvetica Neue`, `size-adjust: 104%`, `ascent-override: 93%`, `descent-override: 22%`, `line-gap-override: 0%`).
 - **`JetBrains Mono`** (`100 800`, `font-display: swap`) — disambiguated `0 / O` and `1 / l / I` for course codes (`PCC-RAI-504/21`), counters, years, and file sizes.
   - Fallback: `JetBrains Mono Fallback` (`Menlo`, `Courier New`, `size-adjust: 100%`, `ascent-override: 96%`, `descent-override: 24%`, `line-gap-override: 0%`).
-- **`Nugget`** (`400`, `font-display: swap`, `nugget-almairatype.ttf`, `19.7 KB`, Almairatype Studio / BeFonts — *personal use only*) — display font for hero `TextType`, inner `<FitHeading>` titles (auto-sized to `~95%` viewport width on mobile `≤ 720px`), About title, and hero/About numerals (`Sem 1-8` uses a native hyphen).
+- **`Nugget`** (`400`, `font-display: swap`, `nugget-almairatype.ttf`, `20.2 KB`, Almairatype Studio / BeFonts — *personal use only*) — preloaded display font with condensed metric-matched `Nugget Fallback` for hero `TextType`, inner `<FitHeading>` titles, About title, and hero/About numerals (`Sem 1-8` uses a native hyphen).
 
 ### 9.2 Typographic Features & Selective Bold Hierarchy
 - **Numeric alignment:** `font-variant-numeric: tabular-nums lining-nums` on counters, paper counts, and table/metadata numbers.
@@ -594,40 +538,31 @@ All 4 variable WOFF2 files live in `ui/src/assets/fonts/` and are emitted by Vit
 - **No hover width jitter:** `.branch-pill` and `.subj-pill` lock `font-weight: 500` in both resting and active states.
 - **Selective bolding (per user refinement):**
   - `720`: `.masthead-title`, `.about-title`
-  - `700`: Hero `Counter` (`1,586`), `.masthead-stat.is-primary`
+  - `700`: Hero `Counter` (`1,636`), `.masthead-stat.is-primary`
   - `650`: `.bento-title`, `.section-title`
   - `400`–`500`: Body copy, metadata, pills, chips, nav items
 - **WCAG 1.4.4 & 1.4.12 compliance:**
   - `0.75rem` (`12px`) strict minimum floor across all text tokens.
   - `rem + vw` inside `clamp()` for display sizes (`--text-display`, `--text-display-sm`) so browser text zoom scales predictably.
   - `min-height` (never rigid `height`) on text-bearing controls so WCAG 1.4.12 text-spacing overrides (`line-height: 1.5`, `letter-spacing: 0.12em`, `word-spacing: 0.16em`) produce zero clipping (`overflow: false`).
-  - Editorial reading measure on `/#/about`: `1rem` (`16px`), `line-height: 1.65`, `max-width: 62ch`, `text-wrap: pretty`.
+  - Editorial reading measure on `/about`: `1rem` (`16px`), `line-height: 1.65`, `max-width: 62ch`, `text-wrap: pretty`.
 
 ---
 
-## 10. Motion, Interaction & Mobile Performance Choreography
+## 10. Motion, Interaction & Mobile Performance Choreography *(Zero `gsap` / Zero `motion`)*
 
-### 10.1 Full-Stage Page & Modal Transitions
-- **`AnimatePresence mode="wait" initial={false}`** wraps the entire `<motion.div key={pageKey}>` stage containing **both** `pageHeaderNode` and `pageBodyNode`.
-  - Desktop entrance/exit: `initial={{ opacity: 0, y: 10 }}`, `animate={{ opacity: 1, y: 0 }}`, `exit={{ opacity: 0, y: -6 }}`, `duration: 0.22s`, ease `[0.22, 1, 0.36, 1]`.
-  - Compact/mobile entrance/exit: `y: 6 / -4`, `duration: 0.16s`.
-  - Verified mid-transition opacity fade (`0.031374`) during route switch.
-- **Critical Focus Preservation Rule (`pageKey` vs `bodyKey`):**
-  ```js
-  const pageKey = `${route.page}|${route.deptId || ''}|${route.branchId || ''}|${route.sem ?? ''}|${route.inOther ? 1 : 0}|${route.viewAll ? 1 : 0}|${route.subject || ''}`;
-  const bodyKey = `${pageKey}|${hasQuery ? 'q' : ''}`;
-  ```
-  `pageKey` deliberately **excludes** `hasQuery` so typing the first character in `#searchInput` transitions ONLY `bodyContent` (`AnimatedContent`) without unmounting `#searchInput` or dropping keyboard focus!
-- **PDF Modal:** `AnimatePresence` fades backdrop (`0.18s`) and lifts/scales `.modal-dialog` (`y: 12 → 0`, `scale: 0.98 → 1`, `0.22s`, ease `[0.22, 1, 0.36, 1]`).
+### 10.1 Pure CSS Page & Modal Transitions
+- **Initial Paint Gate (`hasNavigated`):** First load renders directly at `opacity: 1` (preventing LCP delays). Once the user navigates (`navigate()` or `popstate`), `<div key={pageKey} className="motion-stage is-animated">` and `<div key={bodyKey} className="body-stage is-animated">` run GPU-composited `@keyframes stage-enter` (`0.38s`) / `body-enter` (`0.26s`).
+- **Critical Focus Preservation Rule (`pageKey` vs `bodyKey`):** `pageKey` deliberately excludes `hasQuery`, so typing the first character in `#searchInput` transitions only `bodyContent` without unmounting `#searchInput` or dropping keyboard focus!
+- **PDF Modal:** Pure CSS `@keyframes modal-backdrop-in` (`0.2s`) and `modal-dialog-in` (`0.26s`).
 
-### 10.2 `SquishSwitch` Light/Dark Toggle
-- Mounted in `.nav-right` inside `.theme-switch-wrap` (`height: 44px`, matching `PillNav size="md"`).
-- Uses decorative `MoonIcon` and `SunIcon` glyphs flanking the unmodified React Bits `SquishSwitch` (`52×28`, `stretch={28}`, `colorDuration={260}`).
-- Verified live: `darkState.checked: "false"` → `lightState.checked: "true"`, smooth elastic thumb squish, zero overlap on `390×844` (`119px` gap between brand seal and switch).
+### 10.2 Pure CSS 3D `FlipCard` Light/Dark Toggle
+- Mounted in `.nav-right` (`44×44` circular Moon/Sun coin matching `PillNav size="md"`).
+- Uses CSS custom properties (`--fc-rx`, `--fc-ry`, `--fc-turn`, `--fc-scale`, `--fc-sheen`) and `data-flipped` attribute for smooth GPU-composited 3D flip/tilt/glare (`matrix3d(...)`) with zero JS animation library.
 
 ### 10.3 `Counter` Hero Statistic
-- Animates **only** `1,586` (`5` departments and `13` branches remain crisp static `<strong>` numerals).
-- `intro={true}` plays once on mount (`duration={0.95}`, `bounce={0.14}`, `stagger={0.07}`, `fade={0.32}`, `motionBlur={false}`).
+- Animates **only** `1,636` (`5` departments and `13` branches remain crisp static `<strong>` numerals), with a slim condensed `Geist` `600` comma (`.num-comma` + `.counter__symbol-text`).
+- **Reduced motion:** Renders crisp static formatted numbers (`renderFormattedNumber`) so the comma never collapses to a dot.
 - **Zero hover replay** (`hoverChanged: false` verified via CDP).
 
 ### 10.4 Semester `Folder` Dwell Logic (`App.jsx:811–827`)
@@ -648,7 +583,7 @@ All 4 variable WOFF2 files live in `ui/src/assets/fonts/` and are emitted by Vit
 
 ### 11.1 Search Architecture & Focus Hygiene
 - **Single desktop Search trigger:** Inside `PillNav` (`Departments`, `Search`, `About`). Duplicate `.nav-search-btn` and footer `Search archive` links were removed during unslop pass.
-- **Clicking `Search` from `/#/about`:** Navigates to `#/` with `pendingSearchFocusRef.current = true`; `#searchInput` focuses cleanly after `AnimatePresence` mounts it and retains focus through typing (verified typing `"cad"`).
+- **Clicking `Search` from `/about`:** Navigates to `/` with `pendingSearchFocusRef.current = true`; `#searchInput` focuses cleanly after navigation and retains focus through typing.
 - **`onBlur` safety:** Clears `searchOpen` ONLY when `query` is empty AND `e.relatedTarget` is outside `.search-row`.
 - **`popstate` safety:** Browser Back/Forward clears `query`, `searchOpen`, `searchAllBranches`, `branchFilters`, and `showElectives`.
 - **Keyboard shortcuts:** `/` focuses `#searchInput` when not typing in an input; `Escape` closes the PDF modal first, otherwise clears active search query/state.
@@ -662,7 +597,7 @@ All 4 variable WOFF2 files live in `ui/src/assets/fonts/` and are emitted by Vit
 
 ### 11.3 Core / Elective Tiering & Shared Sem 1–2 Subjects
 - When a semester contains `>8` subjects, `App.jsx` displays `core` subjects prominently and tucks `elective` subjects behind a clean `.electives-toggle` disclosure so first-time visitors are not overwhelmed.
-- In Semesters `1` and `2`, each branch view appends a `Shared Sem 1 Subjects` / `Shared Sem 2 Subjects` section pulled from the hidden `Common` bucket (`109` papers total) — keeping the Home page free of a confusing "Common Year" card while ensuring no fresher paper is unreachable.
+- In Semesters `1` and `2`, every non-`Common` branch unifies all Sem 1 (`86` papers) and Sem 2 (`75` papers) papers across all branches into one view (`getFirstYearAllPapers`), sorting the student's own branch first and highlighting it (`.is-own-card` + `Your branch` pill) with a concise `.fy-note` banner. Sem 3–8 keep the subject-level `Branch Papers` / `Other Branches` toggle.
 
 ### 11.4 Cross-Branch Matching (`canonicalKey`)
 - Opening any subject renders a segmented switcher: **`<Branch> · <Subject>` | `Other Branch · Same Subject`**.
@@ -723,26 +658,14 @@ Used by `subjectAbbrev(name)` to print crisp short names on the paper sheets ins
 
 ---
 
-## 12. Backend Server Specification — `server.py` (`602` lines)
+## 12. Backend Server Specification — `server.py` (`859` lines)
 
-Pure Python standard library (`BaseHTTPRequestHandler`, `threading`, `hashlib`, `hmac`, `secrets`, `urllib.parse`, `argparse`). Zero third-party Python dependencies required.
+Pure Python standard library (`BaseHTTPRequestHandler`, `threading`, `hashlib`, `hmac`, `secrets`, `gzip`, `urllib.parse`, `argparse`). Zero third-party Python dependencies required.
 
-### 12.1 Code Checkpoints
-| Lines | Symbol / Block | Responsibility |
-| --- | --- | --- |
-| `26–41` | Constants & Locks | `ROOT`, `DATA_DIR`, `PAPERS_DIR`, `INDEX_PATH`, `ADMIN_CONFIG_PATH`, `MAX_UPLOAD_BYTES` (`25 MB`), `TOKEN_TTL_SECONDS` (`24 h`), `PBKDF2_ITERATIONS` (`600,000`), `MIN_PASSCODE_LENGTH` (`12`), `INDEX_LOCK`, `CONFIG_LOCK`, `LOGIN_LOCK`, `LOGIN_MAX_FAILURES` (`10`), `LOGIN_WINDOW_SECONDS` (`60.0`) |
-| `42–54` | `CSP_HEADER` | Content-Security-Policy header attached to responses |
-| `55–79` | Login Rate Limiter | `_check_login_rate_limit(ip)`, `_record_login_failure(ip)`, `_clear_login_failures(ip)` |
-| `81–90` | Reused Helpers | `slug_folder`, `clean_subject_and_key` imported/fallback from `scrape_all.py` |
-| `91–133` | PBKDF2 Auth | `_pbkdf2_hash(password, salt_hex)`, `ensure_admin_config(override_password)` (creates `admin_config.json` with `0600` perms), `verify_password(password)` |
-| `134–160` | Bearer Tokens | `issue_token()` (HMAC-SHA256 signed expiring token, `24h` TTL) and `verify_token(token)` |
-| `161–176` | Atomic Index IO | `read_index_safe()` and `write_index_atomic(data)` (writes temp file + `os.replace` under `INDEX_LOCK`) |
-| `177–224` | `parse_multipart_form` | Zero-dep multipart/form-data parser for PDF uploads |
-| `225–272` | `PYQHandler` helpers | `log_message`, `_send_security_headers`, `_send_json`, `_read_body`, `_bearer_token`, `_require_admin` |
-| `273–383` | `do_GET` | API health/status, SPA/admin routing, `/rb-assets/*`, blocked files (`404`), `Range` byte streaming (`206` / `416`), cache headers |
-| `384–523` | `do_POST` | `/api/admin/login`, `/api/admin/password`, `/api/admin/upload` |
-| `524–572` | `do_DELETE` | `/api/admin/papers/<id>` (atomic index removal + safe PDF unlink) |
-| `573–602` | `main()` | CLI flags (`--host`, `--port`, `--set-password`) |
+### 12.1 Key Capabilities & Code Checkpoints
+- **Compression & Caching:** Cached gzip (`_get_gzip_bytes`, max `64` entries), `Vary: Accept-Encoding`, `ETag`/`304 Not Modified`, `do_HEAD`, `font/ttf` MIME, `immutable` `/rb-assets/*`, 30-day `/assets/*` images, `no-cache` HTML/JS/CSS/`data/papers.json`, `no-store` `/admin` and JSON APIs.
+- **Auth & Security:** PBKDF2-SHA256 (`600,000` iterations, `MIN_PASSCODE_LENGTH = 12`), HMAC-SHA256 bearer tokens with `24h` TTL and `tokenVersion` revocation on logout/passcode change, login rate limit (`10` fails / `60s`), `CSP_HEADER` with `script-src 'self' 'sha256-vqOD6lwyqPfttcTfy6R1ZoqKcKAynkb3cRw5Cs4X8vA='`, `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`.
+- **Static Allowlist (`STATIC_ROOT_FILES`):** Serves only `styles.css`, `theme.js`, and `admin.js` from repo root; SPA fallback covers `/`, `/about`, `/dept/*`, and `/branch/*`. Case-insensitive allowlist blocks `/ADMIN_CONFIG.JSON`, `/SERVER.PY`, `/SCRAPE_ALL.PY`, `/README.md`, `/.git/*`, and `/.serena/*` (`404`).
 
 ### 12.2 Complete HTTP API Contract
 | Method | Endpoint | Auth | Request Payload / Params | Responses |
@@ -750,56 +673,33 @@ Pure Python standard library (`BaseHTTPRequestHandler`, `threading`, `hashlib`, 
 | `GET` | `/api/health` | Public | None | `200 OK` JSON health payload |
 | `GET` | `/api/admin/status` | Optional Bearer | `Authorization: Bearer <token>` | `200 OK` JSON auth/config status |
 | `POST` | `/api/admin/login` | Public (rate-limited) | `{"password": "..."}` | `200 OK` `{ok, token, expiresAt}` · `400` bad JSON · `401` wrong passcode · `429` >10 fails/60s |
-| `POST` | `/api/admin/password` | Admin Bearer | `{"password": "..."}` (min `4` chars) | `200 OK` `{ok, token, expiresAt}` (re-issues token) · `400` invalid · `401` unauth |
-| `POST` | `/api/admin/upload` | Admin Bearer | `multipart/form-data`: PDF file (`<= 25 MB`, must start with `%PDF`), `branchId`, `semester` (`0..8`), `subject`, `year` (4 digits) | `201 Created` `{ok, paper, totalPapers}` · `400` validation error · `401` unauth |
+| `POST` | `/api/admin/logout` | Admin Bearer | None | `200 OK` bumps `tokenVersion` (revokes active tokens) |
+| `POST` | `/api/admin/password` | Admin Bearer | `{"currentPassword", "newPassword"}` (`>= 12` chars) | `200 OK` `{ok, token, expiresAt}` (re-issues token) · `400` invalid · `401` unauth |
+| `POST` | `/api/admin/upload` | Admin Bearer | `multipart/form-data`: PDF (`<= 25 MB`, `%PDF` magic), `branchId`, `semester` (`0..8`), `subject`, `year` | `201 Created` `{ok, paper, totalPapers}` · `400` validation error · `401` unauth |
 | `DELETE` | `/api/admin/papers/<id>` | Admin Bearer | Path matches `[A-Za-z0-9_-]+` | `200 OK` `{ok, deletedId, totalPapers}` · `401` unauth · `404` missing paper/index |
 
-### 12.3 Security Headers, Cache Control & Blocked Paths
-- **Security headers on responses (`_send_security_headers`):**
-  - `X-Content-Type-Options: nosniff`
-  - `X-Frame-Options: SAMEORIGIN`
-  - `Referrer-Policy: strict-origin-when-cross-origin`
-  - `Content-Security-Policy: <CSP_HEADER>`
-- **Cache policy:**
-  - `Cache-Control: no-store` on JSON APIs and `.html`/`.js`/`.css`/`.json`
-  - `Cache-Control: public, max-age=3600` on static binaries (PDFs, fonts, images)
+### 12.3 PDF Streaming & Allowlist
 - **PDF streaming:** Supports `Accept-Ranges: bytes` and `Range: bytes=start-end` (`206 Partial Content` + `Content-Range`, or `416` if out of range) so Chrome/Safari PDF iframes seek cleanly across large scanned papers.
-- **Strict static allowlist (`server.py`):** Serves only `/`, `/about`, `/admin`, `/theme-init.js`, `/rb-assets/*`, `/assets/*`, `/data/papers.json`, `/papers/*`, and root admin/legacy assets (`styles.css`, `theme.js`, `app.js`, `admin.js`). Case-insensitive matching prevents macOS APFS bypasses for `/ADMIN_CONFIG.JSON`, `/SERVER.PY`, `/.GIT/*`, `/.serena/*`, or `/README.md` (`404`). Path traversal fails `os.path.realpath` containment checks.
+- **Path containment:** Every file lookup resolves via `os.path.realpath` and rejects dotfiles/traversal outside allowed roots.
 
 ---
 
-## 13. Legacy Frontend & Hidden `/admin` Upload Studio
+## 13. Hidden `/admin` Upload Studio
 
-### 13.1 Active Hidden Admin Studio (`/admin`)
 Served **only** when visiting `/admin` or `/admin/`. Intentionally excluded from all public student UI links, navbars, footers, and search results.
-- **`admin.html`** (`196` lines, `9,441 B`): Login gate, tabbed studio (`Upload PDF`, `Manage Papers`, `Passcode`), drag-and-drop PDF dropzone, preview modal. Loads `styles.css` + `theme.js` + `admin.js`.
-- **`admin.js`** (`453` lines, `17,067 B`) key checkpoints:
-  - `51–79`: `escapeHtml`, `encodePath`, `formatBytes`, `semShort`, `showFeedback`
-  - `80–127`: `syncLockView`, `setTab`, `refreshSubjectSuggestions`, `populateBranches`
-  - `128–193`: `renderManageList`, `openPreview`, `closePreview`
-  - `194–235`: `setSelectedPdf`, `deletePaper` (`DELETE /api/admin/papers/<id>`)
-  - `236–424`: `bindEvents` (`POST /api/admin/login`, `POST /api/admin/upload`, `POST /api/admin/password`)
-  - `425–453`: `init` (`GET /data/papers.json`, `GET /api/admin/status`)
-- **Initial passcode:** Generated randomly on first run (printed once to server stdout) or provided via `YMCA_PYQ_ADMIN_KEY` / `python3 server.py --set-password "<new>"` (min `12` chars; change anytime in `/admin` Passcode tab).
-
-### 13.2 Legacy Vanilla Student Frontend (Retained Fallback)
-When `ui/dist/index.html` exists (current state), `server.py` serves the React SPA for `/` and `/about`. Legacy files remain at repo root (note `styles.css` and `theme.js` are still actively loaded by `admin.html`):
-- `index.html` (`148` lines, `7,613 B`)
-- `about.html` (`105` lines, `5,751 B`)
-- `app.js` (`1,870` lines, `69,952 B`)
-- `styles.css` (`2,804` lines, `64,872 B`) — **actively used by `/admin`**
-- `theme.js` (`220` lines, `8,644 B`) — **actively used by `/admin`**
+- **`admin.html`** (`200` lines, `9,736 B`): Login gate, tabbed studio (`Upload PDF`, `Manage Papers`, `Passcode`), drag-and-drop PDF dropzone, preview modal. Loads `styles.css` (`2,804` lines) + `theme.js` (`220` lines) + `admin.js` (`497` lines, `18,453 B`).
+- **Passcode:** Hashed in gitignored `admin_config.json` (`0600`). Override locally via `YMCA_PYQ_ADMIN_KEY` or `python3 server.py --set-password "<new>"` (min `12` chars; change anytime in `/admin` Passcode tab). Legacy vanilla student files (`index.html`, `about.html`, `app.js`) were deleted.
 
 ---
 
 ## 14. Archive Data Reference — `data/papers.json`
 
-- **Generated timestamp:** `2026-12-14T13:24:47.757043+00:00`
+- **Initial scrape timestamp:** `2026-12-14T13:24:47.757043+00:00` (updated locally on Dec 21 with `+50` unique Google Drive End-Sem PDFs and `19` duplicate PDFs deleted from disk)
 - **Top-level keys:** `['generatedAt', 'totalPapers', 'branches', 'papers']`
-- **Indexed papers:** **`1,586`** (`1,634,386,428` bytes = `1,558.67 MB`; top-level `totalPapers` field still reads `1,606`, see §1.3)
+- **Indexed papers:** **`1,636`** (`1,734,925,913` bytes = `1,654.55 MB`; `totalPapers === len(papers) ===` disk PDFs)
 - **Branches:** `14` archive buckets (`13` visible in UI + hidden `Common` pool)
-- **Unique subjects / canonical keys:** `216` / `216` (strictly 1-to-1)
-- **Tiers:** `core`: **`1,255`** (`79.1%`) · `elective`: **`331`** (`20.9%`)
+- **Unique subjects / canonical keys:** `221` / `217`
+- **Tiers:** `core`: **`1,297`** (`79.3%`) · `elective`: **`339`** (`20.7%`)
 
 ### 14.1 Per-Paper Record Schema (`papers[*]`, `15` keys)
 | Key | Type | Example / Values |
@@ -935,7 +835,7 @@ Papers kept intentionally in `Misc` after PDF audit (`18` Under-CBS/2010 papers 
 
 ---
 
-## 15. Scraper & Normalization Pipeline — `scrape_all.py` (`747` lines)
+## 15. Scraper & Normalization Pipeline — `scrape_all.py` (`749` lines)
 
 Source host: `https://dspace-jcboseust.refread.com` (mirrored once for offline independence).
 
@@ -985,7 +885,7 @@ Global skills live under `/Users/pushkarkataria07/.gemini/config/skills/` (`56` 
 | Anti-3-column dogma vs archive ergonomics | User / product need | Equal-width `3+2` dept grid, `3`-col folders / subjects / PDF tiles on desktop |
 | Heading weight | User override | Selectively bolded (`720` titles, `700` `Counter`, `650` card/section titles, `400–500` elsewhere) |
 | Light palette neutrality (`radix-slate` vs warm cream) | `accessible-color-system` + user feedback | Pure Neutral Zinc (`#ededef` / `#ffffff`, `C=0.0027`), zero cream, zero overcast blue fog |
-| Theme toggle implementation | `react-bits` live registry | Unmodified `SquishSwitch` (not hand-rolled button) |
+| Theme toggle implementation | Pure CSS 3D `FlipCard` | Converted from React Bits `FlipCard` to pure CSS to remove `motion` |
 
 ---
 
@@ -1073,7 +973,7 @@ Location: `/Users/pushkarkataria07/.gemini/antigravity/brain/e5a028e7-0e91-41bc-
 ### 18.3 Untested Manual QA Items
 Before any public release (if ever requested), manually verify:
 1. Real **200% browser page zoom** on Chrome, Safari, and Firefox (reflow + sticky navbar height).
-2. **Screen-reader traversal** (VoiceOver on macOS / iOS): `PillNav`, `SquishSwitch` aria-label toggle, `Folder` keyboard activation, PDF modal focus return, and `Counter` accessible text announcement.
+2. **Screen-reader traversal** (VoiceOver on macOS / iOS): `PillNav`, `FlipCard` aria-label toggle, `Folder` keyboard activation, PDF modal focus return, and `Counter` accessible text announcement.
 3. **Slow-3G network throttling**: First-load perception while `data/papers.json` + variable WOFF2 fonts stream in.
 
 ### 18.4 Quick Troubleshooting Table
