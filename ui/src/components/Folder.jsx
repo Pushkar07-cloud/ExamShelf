@@ -785,6 +785,7 @@ const Folder = ({
   speed = 1,
   frost = 0.25,
   closeOnOutsideClick = true,
+  decorative = false,
   theme = 'dark',
   className = '',
   style,
@@ -1844,18 +1845,19 @@ const Folder = ({
     >
       <div
         className="folder-stage"
-        role="button"
-        tabIndex={0}
-        aria-expanded={isOpen}
-        aria-label={label ? `${label} folder` : 'Folder'}
-        onClick={toggle}
-        onKeyDown={event => {
+        role={decorative ? undefined : 'button'}
+        tabIndex={decorative ? undefined : 0}
+        aria-hidden={decorative ? 'true' : undefined}
+        aria-expanded={decorative ? undefined : isOpen}
+        aria-label={decorative ? undefined : (label ? `${label} folder` : 'Folder')}
+        onClick={decorative ? undefined : toggle}
+        onKeyDown={decorative ? undefined : (event => {
           if (event.target !== event.currentTarget) return;
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             toggle();
           }
-        }}
+        })}
       >
         <span ref={groundRef} className="folder-layer folder-ground" aria-hidden="true" />
         {book && <span ref={castRef} className="folder-layer folder-cast" aria-hidden="true" />}
@@ -1875,7 +1877,7 @@ const Folder = ({
         </div>
 
         {entries.map((item, index) => {
-          const interactive = isOpen || outside.includes(index);
+          const interactive = !decorative && (isOpen || outside.includes(index));
           return (
             <div
               key={isValidElement(item) && item.key != null ? item.key : index}

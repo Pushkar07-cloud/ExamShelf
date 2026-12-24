@@ -1714,6 +1714,7 @@ export default function App() {
                     tilt={0}
                     bounce={0}
                     closeOnOutsideClick={false}
+                    decorative={true}
                     theme={theme}
                     onItemClick={openSem}
                   />
@@ -2447,6 +2448,7 @@ export default function App() {
             intro={false}
             lightMode={isLight}
             dpr={isCompact ? phoneBgDpr : bgDpr}
+            paused={Boolean(modalPaper)}
           />
         </div>
       ) : (

@@ -90,7 +90,7 @@ const SpotlightCard = ({
 
   useEffect(() => {
     wakeRef.current?.();
-  });
+  }, [color, softness, form, spotlightSize, intensity, borderGlow, proximity, smoothing, ambient, flare, grain, theme]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -204,7 +204,7 @@ const SpotlightCard = ({
     const onOut = event => {
       if (event.relatedTarget) return;
       pointer.active = false;
-      wake();
+      if (state.presence > 0 || state.pressed) wake();
     };
     const onDown = event => {
       pointer.x = event.clientX;
@@ -230,7 +230,7 @@ const SpotlightCard = ({
       wake();
     };
     const onScroll = () => {
-      if (pointer.active || state.presence > 0) wake();
+      if (state.presence > 0 || root.matches(':hover')) wake();
     };
 
     const observer = new IntersectionObserver(entries => {

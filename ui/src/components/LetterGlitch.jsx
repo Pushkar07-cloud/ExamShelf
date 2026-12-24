@@ -173,6 +173,7 @@ const LetterGlitch = ({
   lightMode = false,
   backgroundColor,
   dpr,
+  paused = false,
   className = '',
   style,
   ...rest
@@ -201,7 +202,8 @@ const LetterGlitch = ({
     centerFade: clamp(centerFade, 0, 1),
     intro,
     backgroundColor,
-    dpr
+    dpr,
+    paused
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -218,10 +220,13 @@ const LetterGlitch = ({
     });
     if (!container || !canvas || !gl) return undefined;
 
-    const program = link(gl);
-    if (!program) return undefined;
-    const u = program.uniforms;
-    const vao = gl.createVertexArray();
+    let program = null;
+    let u = null;
+    let vao = null;
+    let atlasTexture = null;
+    let stateTexture = null;
+    let maxSize = 2048;
+    let contextLost = false;
     const makeTexture = () => {
       const texture = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -231,9 +236,18 @@ const LetterGlitch = ({
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return texture;
     };
-    const atlasTexture = makeTexture();
-    const stateTexture = makeTexture();
-    const maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    const initGlResources = () => {
+      const nextProgram = link(gl);
+      if (!nextProgram) return false;
+      program = nextProgram;
+      u = nextProgram.uniforms;
+      vao = gl.createVertexArray();
+      atlasTexture = makeTexture();
+      stateTexture = makeTexture();
+      maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+      return true;
+    };
+    if (!initGlResources()) return undefined;
     const atlas = document.createElement('canvas');
     const atlasContext = atlas.getContext('2d');
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -734,11 +748,14 @@ const LetterGlitch = ({
 
     const frame = now => {
       raf = 0;
+      if (contextLost || !visible || document.hidden || settingsRef.current.paused || !program) {
+        last = 0;
+        return;
+      }
       if (resizePending) {
         resizePending = false;
         applyResize();
       }
-      if (!visible || document.hidden) return;
       const s = settingsRef.current;
       const dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
       last = now;
@@ -825,7 +842,9 @@ const LetterGlitch = ({
     };
 
     function wake() {
-      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      if (!raf && !contextLost && visible && !document.hidden && !settingsRef.current.paused) {
+        raf = requestAnimationFrame(frame);
+      }
     }
 
     let resizePending = false;
@@ -930,6 +949,28 @@ const LetterGlitch = ({
       wake();
     };
 
+    const onContextLost = event => {
+      event.preventDefault();
+      contextLost = true;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      last = 0;
+    };
+
+    const onContextRestored = () => {
+      if (!alive) return;
+      contextLost = false;
+      if (!initGlResources()) return;
+      typeKey = '';
+      paletteKey = '';
+      grid.cols = 0;
+      grid.rows = 0;
+      dirty = true;
+      resizePending = true;
+      last = 0;
+      wake();
+    };
+
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     const intersection = new IntersectionObserver(entries => {
@@ -951,6 +992,8 @@ const LetterGlitch = ({
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
     document.fonts?.addEventListener?.('loadingdone', onFonts);
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
     resize();
     wakeRef.current = wake;
 
@@ -971,10 +1014,14 @@ const LetterGlitch = ({
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
       document.fonts?.removeEventListener?.('loadingdone', onFonts);
-      gl.deleteTexture(atlasTexture);
-      gl.deleteTexture(stateTexture);
-      gl.deleteVertexArray(vao);
-      gl.deleteProgram(program.program);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
+      if (!contextLost && !gl.isContextLost()) {
+        if (atlasTexture) gl.deleteTexture(atlasTexture);
+        if (stateTexture) gl.deleteTexture(stateTexture);
+        if (vao) gl.deleteVertexArray(vao);
+        if (program) gl.deleteProgram(program.program);
+      }
       if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, []);
