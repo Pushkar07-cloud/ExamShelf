@@ -2456,7 +2456,7 @@ export default function App() {
       )}
 
       <div className="app-shell">
-        <header className="navbar">
+        <header className="navbar" inert={Boolean(modalPaper)}>
           <div className="container nav-inner">
             <button type="button" className="brand" onClick={goHome}>
               <span className="brand-seal">
@@ -2523,7 +2523,7 @@ export default function App() {
           <div ref={scrollProgressRef} className="scroll-progress" aria-hidden="true" />
         </header>
 
-        <main className={`container main-wrap${isHome ? ' is-home' : ''}`}>
+        <main className={`container main-wrap${isHome ? ' is-home' : ''}`} inert={Boolean(modalPaper)}>
           {reducedMotion || !hasNavigated ? (
             <div className={isWide ? 'wide-shell' : 'reading-shell'}>
               {pageHeaderNode}
@@ -2537,7 +2537,7 @@ export default function App() {
           )}
         </main>
 
-        <footer className="footer">
+        <footer className="footer" inert={Boolean(modalPaper)}>
           <div className="container">
             <div className="footer-grid">
               <div className="footer-brand">
@@ -2577,7 +2577,7 @@ export default function App() {
           </div>
         </footer>
 
-        <nav className="mobile-dock" aria-label="Mobile navigation">
+        <nav className="mobile-dock" aria-label="Mobile navigation" inert={Boolean(modalPaper)}>
           <button type="button" className="mobile-dock-btn" disabled={isHome && !searchOpen} onClick={goUpOneLevel}>
             <BackIcon /><span>Back</span>
           </button>
@@ -2598,9 +2598,10 @@ export default function App() {
             className="modal-backdrop"
             role="dialog"
             aria-modal="true"
+            aria-labelledby="modalPaperTitle"
             onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
           >
-            <div className="modal-dialog" aria-labelledby="modalPaperTitle">
+            <div className="modal-dialog">
                 <div className="modal-header">
                   <div>
                     <h2 id="modalPaperTitle">{modalPaper.subject}</h2>
@@ -2649,6 +2650,7 @@ export default function App() {
           className={`scroll-top-btn${showScrollTop ? ' is-visible' : ''}`}
           aria-label="Scroll back to top"
           tabIndex={showScrollTop ? 0 : -1}
+          inert={Boolean(modalPaper)}
           onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })}
         >
           <ArrowUpIcon />
