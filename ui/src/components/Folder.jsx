@@ -1740,7 +1740,7 @@ const Folder = ({
         return true;
       }
     };
-    wake();
+    frame(performance.now());
 
     return () => {
       cancelAnimationFrame(state.raf);

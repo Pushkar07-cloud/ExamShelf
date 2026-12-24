@@ -90,7 +90,7 @@ PATH="/usr/local/bin:$PATH" npm run dev
 | --- | --- | --- |
 | `http://127.0.0.1:8787/` | `ui/dist/index.html` | Primary Student Portal SPA (Home: 5 departments) |
 | `http://127.0.0.1:8787/dept/:deptId` | SPA History route | Branch list inside a department (`mechanical`, `computing`, `electronics`, `electrical`, `civil`) |
-| `http://127.0.0.1:8787/branch/:branchId` | SPA History route | Semester folder grid (`Folder` component, lazy-loaded) for a branch |
+| `http://127.0.0.1:8787/branch/:branchId` | SPA History route | Semester folder grid (`Folder` component, statically bundled for zero swap) for a branch |
 | `http://127.0.0.1:8787/branch/:branchId/sem/:s` | SPA History route | Unified Sem 1–2 list (own-branch first) or core/elective subject tiles (Sem 3–8) |
 | `http://127.0.0.1:8787/branch/:branchId/sem/:s/all` | SPA History route | All papers flat tile grid inside a semester |
 | `http://127.0.0.1:8787/branch/:branchId/sem/:s?subject=<name>` | SPA History route | Subject view (`?subject=` safely handles literal `/` such as `CAD / CAM`) |
@@ -100,22 +100,25 @@ PATH="/usr/local/bin:$PATH" npm run dev
 | `http://127.0.0.1:8787/data/papers.json` | `data/papers.json` | Master paper catalog (gzipped, `ETag`/`304`, `max-age=3600` on CF Pages) |
 | `http://127.0.0.1:8787/papers/...` | `papers/...` | Local PDFs with HTTP `Range` (`206 Partial Content`) support |
 | `http://127.0.0.1:8787/assets/jcbust-logo.webp` | `assets/jcbust-logo.webp` | Optimized `64×66` (`2.7 KB`) university crest (`png` fallback + favicon) |
+| `http://127.0.0.1:8787/manifest.webmanifest` | `ui/dist/manifest.webmanifest` | PWA web app manifest (`YMCA PYQ`, standalone icons, `no-cache`) |
+| `http://127.0.0.1:8787/sw.js` | `ui/dist/sw.js` | Service worker (`ymca-pyq-app-v2` + up to 25 offline PDFs in `ymca-pyq-pdfs-v1`, `no-cache`) |
 | `http://127.0.0.1:8787/api/health` | `server.py` JSON | Server health probe |
 | `http://127.0.0.1:8787/api/admin/status` | `server.py` JSON | Returns auth status + config state |
 | `http://127.0.0.1:8787/README.md` | Blocked (`404`) | Excluded from HTTP serving alongside `server.py`, `scrape_all.py`, `admin_config.json` |
 
-### 2.3 Latest Verified Production Build (`ui/dist/`, `vite v8.4.5`, `35` modules, `117ms`)
+### 2.3 Latest Verified Production Build (`ui/dist/`, `vite v8.4.5`, `35` modules, `105ms`)
 | File | Disk Size | Notes |
 | --- | ---: | --- |
-| `ui/dist/index.html` | `70.9 KB` (`14.16 kB` gz) | SPA shell with **inlined main CSS**, **inlined SHA-256 theme-init script**, `og:site_name="YMCA PYQ"`, `canonical`, and `Geist` + `Nugget` font preloads |
-| `ui/dist/_headers` | `537 B` | Cloudflare Pages cache + security headers (`immutable` `/rb-assets/*`, `30d` `/assets/*`, `no-cache` HTML) |
+| `ui/dist/index.html` | `88.9 KB` (`17.16 kB` gz) | SPA shell with **inlined CSS** (incl. `Folder` & `BorderGlow`), **inlined SHA-256 theme-init script**, PWA tags, `papers.json` preload, and `Geist` + `JetBrains Mono` + `Nugget` font preloads |
+| `ui/dist/_headers` | `677 B` | Cloudflare Pages cache + security headers (`immutable` `/rb-assets/*`, `30d` `/assets/*`, `no-cache` HTML/manifest/SW) |
+| `ui/dist/manifest.webmanifest` | `938 B` | PWA manifest (`any` + `maskable` `192`/`512` icons) |
+| `ui/dist/sw.js` | `3.2 KB` | App-shell precache + cache-first `/rb-assets/*` + network-first PDF offline cache (`MAX_CACHED_PDFS = 25`) |
 | `ui/dist/robots.txt` | `56 B` | Allows `/`, disallows `/api/` and `/admin` |
 | `ui/dist/assets/jcbust-logo.webp` | `2.7 KB` (`2,768 B`) | `64×66` alpha WebP served via `<picture>` (`-99.3%` vs original `390 KB` PNG) |
 | `ui/dist/assets/jcbust-logo.png` | `27.8 KB` | `124×128` PNG fallback + favicon |
-| `ui/dist/rb-assets/index-bsMqpIUZ.js` | `116.7 KB` (`37.18 kB` gz) | App bundle (no `gsap`, no `motion`) |
+| `ui/dist/assets/icon-{180,192,512}.png` | `29.9 / 29.9 / 134.9 KB` | White-medallion `#0c0e12` Apple touch & PWA app icons |
+| `ui/dist/rb-assets/index-BlYKibg0.js` | `170.8 KB` (`55.61 kB` gz) | App bundle incl. `Folder` & `BorderGlow` (zero skeleton swap, zero `gsap`/`motion`) |
 | `ui/dist/rb-assets/react-vendor-C3c38EsY.js` | `217.9 KB` (`67.88 kB` gz) | Split React `19.3.1` + ReactDOM |
-| `ui/dist/rb-assets/BorderGlow-Dzho16hA.js` + `.css` | `3.6 KB` + `5.8 KB` | Lazy chunk (`1.75 kB` + `1.23 kB` gz; desktop card glow) |
-| `ui/dist/rb-assets/Folder-Bo5rjluV.js` + `.css` | `37.4 KB` + `6.9 KB` | Lazy chunk (`14.48 kB` + `1.69 kB` gz; not loaded on `/`) |
 | `ui/dist/rb-assets/SpecularButton-Bywn9I0y.js` + `.css` | `9.1 KB` + `1.4 KB` | Lazy chunk (`3.94 kB` + `0.61 kB` gz; desktop modal only) |
 | `ui/dist/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2` | `29.4 KB` | Preloaded variable Geist `100–900` Latin |
 | `ui/dist/rb-assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2` | `16.5 KB` | Variable Geist `100–900` Latin-ext |
@@ -931,6 +934,8 @@ Global skills live under `/Users/pushkarkataria07/.gemini/config/skills/` (`56` 
 25. **Zero `gsap`/`motion` optimization, inlined CSS & redundant file cleanup (`b28e16e`):** Upgraded `vite` to `8.4.5`; uninstalled `gsap` and `motion` (pure CSS `TextType` blink/glide, CSS 3D `FlipCard` coin, CSS `@keyframes` route/modal transitions gated by `hasNavigated` so initial LCP paints immediately at `opacity: 1`); lazy-split `Folder`, `BorderGlow`, and `SpecularButton`; inlined main CSS (`inlineMainCss()`) and theme-init `<script>` (SHA-256 CSP hash in `server.py`); deleted legacy `index.html`, `about.html`, `app.js`, `theme-init.js`, and `19` duplicate PDFs (`1,636 === 1,636` exact parity); resized `jcbust-logo.webp` to `64×66` (`2.7 KB`). Build shrank `490 → 35` modules (`117ms`), initial JS halved (`213.8 → 106.8 kB` gz), and Lighthouse insights (`render-blocking`, `cache`, `image-delivery`, `unused-css`, `errors-in-console`) all hit **`score=1`** both locally and live.
 
 26. **Adaptive `Home` nav, Cloudflare Web Analytics & Project Report (`54b63ad`+):** Replaced `GridIcon` + `Depts` with line-art `HomeIcon` + **`Home`** on mobile phones (`≤ 640px` bottom dock) and **`Home`** on tablets (`≤ 1024px` top pill nav), while keeping **`Departments`** on laptops/desktops (`> 1024px`). Enabled cookieless **Cloudflare Web Analytics** on `ymca-pyq` (`site_tag: f3aa031f93e44c03ba7a34b0983f43a8`; live `LCP P50 = 516 ms`, `P75 = 518 ms`), removed duplicate Vercel integration and obsolete `pyqrai` Pages project (keeping `ymca-pyq` & `ymca-rai`), switched repo-local Git author to `Pushkar07-cloud`, and added the full report with Mermaid graphs and screenshots at [docs/PROJECT_REPORT.md](./docs/PROJECT_REPORT.md).
+
+27. **PWA offline support, Recently opened, End-Sem countdown & zero-flicker navigation:** Added `manifest.webmanifest`, `sw.js` (app-shell precache + cache-first `/rb-assets/*` + network-first cache for up to 25 recent PDFs, skipping `Range`/`/admin`/`/api/*`), `icon-180/192/512.png`, iOS meta tags, and `/about` **Add to home screen / Install app** row. Added Home **`Recently opened`** section (tracks `Preview`, outside `Download`, and modal `Open in tab`; deduplicates background full-PDF caching when already offline or cached) and static **`End-Sem countdown`** widget (`localStorage` + ISO date validation + `.ics` calendar export). Eliminated refresh/navigation flicker: statically imported `Folder` and `BorderGlow`, added `papers.json` preload + `BRANCH_META` exact frame-1 headers/breadcrumbs, added route-matched shimmer skeletons, switched `FitHeading` to `useLayoutEffect`, set `PillNav intro={false}`, preloaded `JetBrains Mono` with `font-display: block`, and removed `stage-enter`/`body-enter`/`cardIn` opacity wipes (`100/100/100/100/100` Mobile & Desktop Lighthouse).
 
 ---
 

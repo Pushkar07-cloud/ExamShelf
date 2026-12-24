@@ -1,14 +1,20 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import LetterGlitch from './components/LetterGlitch.jsx';
 import PillNav from './components/PillNav.jsx';
 import FlipCard from './components/FlipCard.jsx';
 import SpotlightCard from './components/SpotlightCard.jsx';
 import Counter from './components/Counter/Counter.jsx';
 import TextType from './components/TextType.jsx';
+import Folder from './components/Folder.jsx';
+import BorderGlow from './components/BorderGlow.jsx';
 
-const Folder = lazy(() => import('./components/Folder.jsx'));
-const BorderGlow = lazy(() => import('./components/BorderGlow.jsx'));
 const SpecularButton = lazy(() => import('./components/SpecularButton.jsx'));
+const initialPapersPromise = typeof window !== 'undefined'
+  ? fetch('/data/papers.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((json) => ({ ok: true, json }))
+      .catch(() => ({ ok: false, json: null }))
+  : null;
 
 const HERO_PHRASES = [
   'B.Tech Question Papers',
@@ -83,6 +89,24 @@ const DEPARTMENTS = [
   },
 ];
 
+// Lightweight branch metadata so refreshing /branch/* renders the exact title & breadcrumb on frame 1
+const BRANCH_META = {
+  Common: { id: 'Common', name: 'Common & Fresher Year', shortCode: 'Common' },
+  CSE: { id: 'CSE', name: 'Computer Science & Engg.', shortCode: 'CSE · DS · AIML' },
+  IT: { id: 'IT', name: 'Information Technology', shortCode: 'IT' },
+  RAI: { id: 'RAI', name: 'Robotics & Artificial Intelligence', shortCode: 'RAI' },
+  ECE: { id: 'ECE', name: 'Electronics & Communication', shortCode: 'ECE' },
+  ENC: { id: 'ENC', name: 'Electronics & Computer', shortCode: 'ENC' },
+  IoT: { id: 'IoT', name: 'Electronics Engineering (IoT)', shortCode: 'IoT' },
+  EIC: { id: 'EIC', name: 'Electronics & Instrumentation', shortCode: 'EIC' },
+  ELX: { id: 'ELX', name: 'Electronics Engineering', shortCode: 'ELX' },
+  EE: { id: 'EE', name: 'Electrical Engineering', shortCode: 'EE' },
+  ME: { id: 'ME', name: 'Mechanical Engineering', shortCode: 'ME' },
+  'ME-Hindi': { id: 'ME-Hindi', name: 'Mechanical Engg. (Hindi)', shortCode: 'ME Hindi' },
+  CVL: { id: 'CVL', name: 'Civil Engineering', shortCode: 'Civil' },
+  ENV: { id: 'ENV', name: 'Environmental Engineering', shortCode: 'ENV' },
+};
+
 const ArrowIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
@@ -125,6 +149,185 @@ const HomeIcon = () => (
     <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
   </svg>
 );
+
+const ClockIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />
+  </svg>
+);
+
+const CalendarIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" />
+  </svg>
+);
+
+function isValidIsoDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return false;
+  const d = new Date(`${s}T00:00:00`);
+  return !Number.isNaN(d.getTime());
+}
+
+function downloadExamIcs(label, dateStr) {
+  if (!isValidIsoDate(dateStr)) return;
+  const compact = dateStr.replace(/-/g, '');
+  const d = new Date(`${dateStr}T00:00:00`);
+  d.setDate(d.getDate() + 1);
+  const next = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const cleanLabel = String(label || 'End-Sem Exams').replace(/[\r\n,;\\]/g, ' ').trim();
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//YMCA PYQ//End-Sem Countdown//EN',
+    'BEGIN:VEVENT',
+    `UID:ymca-pyq-${compact}@ymca-pyq.pages.dev`,
+    `DTSTART;VALUE=DATE:${compact}`,
+    `DTEND;VALUE=DATE:${next}`,
+    `SUMMARY:${cleanLabel} (JCBOSEUST YMCA)`,
+    'DESCRIPTION:Countdown tracked in YMCA PYQ (https://ymca-pyq.pages.dev)',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${cleanLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'end-sem'}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function ExamCountdownWidget() {
+  const [saved, setSaved] = useState(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem('ymca-pyq-exam-date-v1') || 'null');
+      return raw && isValidIsoDate(raw.date) ? raw : null;
+    } catch { return null; }
+  });
+  const [editing, setEditing] = useState(false);
+  const [draftLabel, setDraftLabel] = useState('End-Sem Exams');
+  const [draftDate, setDraftDate] = useState('');
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!saved) return undefined;
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, [saved]);
+
+  const startEdit = () => {
+    setDraftLabel(saved?.label || 'End-Sem Exams');
+    setDraftDate(saved?.date || '');
+    setEditing(true);
+  };
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    if (!isValidIsoDate(draftDate)) return;
+    const next = { label: draftLabel.trim() || 'End-Sem Exams', date: draftDate };
+    setSaved(next);
+    try { localStorage.setItem('ymca-pyq-exam-date-v1', JSON.stringify(next)); } catch {}
+    setNow(Date.now());
+    setEditing(false);
+  };
+
+  const handleClear = () => {
+    setSaved(null);
+    setEditing(false);
+    try { localStorage.removeItem('ymca-pyq-exam-date-v1'); } catch {}
+  };
+
+  if (editing) {
+    return (
+      <form className="exam-widget is-editing" onSubmit={handleSave} aria-label="Set End-Sem exam date">
+        <div className="exam-widget-head">
+          <span className="exam-widget-icon"><ClockIcon /></span>
+          <strong>End-Sem countdown</strong>
+          <span className="exam-widget-note">Saved privately on this device</span>
+        </div>
+        <div className="exam-widget-form">
+          <input
+            type="text"
+            className="exam-input"
+            value={draftLabel}
+            onChange={(e) => setDraftLabel(e.target.value)}
+            placeholder="Exam label (e.g. Odd End-Sem)"
+            maxLength={40}
+            aria-label="Exam label"
+          />
+          <input
+            type="date"
+            className="exam-input"
+            value={draftDate}
+            onChange={(e) => setDraftDate(e.target.value)}
+            required
+            aria-label="Exam start date"
+          />
+          <div className="exam-widget-actions">
+            <button type="submit" className="exam-btn is-primary">Save</button>
+            <button type="button" className="exam-btn" onClick={() => setEditing(false)}>Cancel</button>
+            {saved ? <button type="button" className="exam-btn is-muted" onClick={handleClear}>Clear</button> : null}
+          </div>
+        </div>
+      </form>
+    );
+  }
+
+  if (!saved) {
+    return (
+      <section className="exam-widget is-empty" aria-label="End-Sem exam countdown">
+        <div className="exam-widget-main">
+          <span className="exam-widget-icon"><ClockIcon /></span>
+          <div className="exam-widget-copy">
+            <strong>End-Sem countdown</strong>
+            <span>Set your exam start date to track days left offline (no account needed).</span>
+          </div>
+        </div>
+        <button type="button" className="exam-btn is-primary" onClick={startEdit}>Set date</button>
+      </section>
+    );
+  }
+
+  const targetMs = new Date(`${saved.date}T09:00:00`).getTime();
+  const diffMs = targetMs - now;
+  const isToday = new Date(targetMs).toDateString() === new Date(now).toDateString();
+  const totalMins = Math.max(0, Math.floor(Math.abs(diffMs) / 60000));
+  const days = Math.floor(totalMins / (60 * 24));
+  const hours = Math.floor((totalMins % (60 * 24)) / 60);
+  const mins = totalMins % 60;
+  const fmtDate = new Date(`${saved.date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  return (
+    <section className="exam-widget" aria-label="End-Sem exam countdown">
+      <div className="exam-widget-main">
+        <span className="exam-widget-icon"><ClockIcon /></span>
+        <div className="exam-widget-copy">
+          <strong>{saved.label}</strong>
+          <span>
+            {isToday ? 'Starts today' : diffMs > 0 ? `Starts ${fmtDate}` : `Started ${days} day${days === 1 ? '' : 's'} ago · ${fmtDate}`}
+          </span>
+        </div>
+      </div>
+      {diffMs > 0 && !isToday ? (
+        <div className="exam-countdown" aria-live="polite">
+          <div><strong className="exam-num">{days}</strong><span>days</span></div>
+          <span className="exam-sep" aria-hidden="true">:</span>
+          <div><strong className="exam-num">{String(hours).padStart(2, '0')}</strong><span>hrs</span></div>
+          <span className="exam-sep" aria-hidden="true">:</span>
+          <div><strong className="exam-num">{String(mins).padStart(2, '0')}</strong><span>min</span></div>
+        </div>
+      ) : null}
+      <div className="exam-widget-actions">
+        <button type="button" className="exam-btn" onClick={() => downloadExamIcs(saved.label, saved.date)} title="Add to Apple / Google Calendar">
+          <CalendarIcon /><span>Calendar</span>
+        </button>
+        <button type="button" className="exam-btn" onClick={startEdit}>Edit</button>
+      </div>
+    </section>
+  );
+}
 
 const InfoIcon = () => (
   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -370,7 +573,7 @@ function triggerDownload(href, filename) {
 
 function FitHeading({ children, className, mode = 'page' }) {
   const ref = useRef(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
     const fit = () => {
@@ -494,6 +697,13 @@ export default function App() {
       return Array.isArray(saved) ? saved : [];
     } catch { return []; }
   });
+  const [recentIds, setRecentIds] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ymca-pyq-recent-v1') || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch { return []; }
+  });
+  const [cachedPdfPaths, setCachedPdfPaths] = useState(() => new Set());
   const [showSaved, setShowSaved] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const searchInputRef = useRef(null);
@@ -513,6 +723,11 @@ export default function App() {
   const accent = isLight ? '#0055a4' : '#6cb4fe';
   const spotColor = isLight ? 'rgba(0, 85, 164, 0.09)' : 'rgba(108, 180, 254, 0.20)';
 
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator?.standalone === true;
+  });
   const [isCompact, setIsCompact] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(max-width: 768px)').matches || window.matchMedia('(pointer: coarse)').matches;
@@ -554,6 +769,34 @@ export default function App() {
     return () => [mqSmall, mqTiny, mqTab, mqCoarse, mqFine, mqReduce].forEach((m) => m.removeEventListener && m.removeEventListener('change', sync));
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onPrompt = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      setIsInstalled(true);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = useCallback(async () => {
+    if (!installPrompt) return;
+    try {
+      await installPrompt.prompt();
+      const res = await installPrompt.userChoice;
+      if (res && res.outcome === 'accepted') setIsInstalled(true);
+    } catch {}
+    setInstallPrompt(null);
+  }, [installPrompt]);
+
   const useDesktopFx = finePointer && !isCompact && !reducedMotion;
   const useInteractiveBg = !reducedMotion;
 
@@ -565,21 +808,29 @@ export default function App() {
   }, [theme, isLight]);
 
   useEffect(() => {
-    fetch('/data/papers.json')
-      .then((r) => r.json())
-      .then((json) => {
-        const branches = json.branches || [];
-        const papers = json.papers || [];
-        setData({ branches, papers, loaded: true, error: null });
-        try {
-          const byDept = {};
-          const byBranch = {};
-          for (const p of papers) byBranch[p.branchId] = (byBranch[p.branchId] || 0) + 1;
-          for (const d of DEPARTMENTS) byDept[d.id] = d.ids.reduce((s, id) => s + (byBranch[id] || 0), 0);
-          localStorage.setItem('ymca-pyq-totals-v1', JSON.stringify({ total: papers.length, byDept }));
-        } catch {}
-      })
-      .catch(() => setData({ branches: [], papers: [], loaded: true, error: 'Could not load papers index' }));
+    let alive = true;
+    const req = initialPapersPromise || fetch('/data/papers.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((json) => ({ ok: true, json }))
+      .catch(() => ({ ok: false, json: null }));
+    req.then((res) => {
+      if (!alive) return;
+      if (!res.ok || !res.json) {
+        setData({ branches: [], papers: [], loaded: true, error: 'Could not load papers index' });
+        return;
+      }
+      const branches = res.json.branches || [];
+      const papers = res.json.papers || [];
+      setData({ branches, papers, loaded: true, error: null });
+      try {
+        const byDept = {};
+        const byBranch = {};
+        for (const p of papers) byBranch[p.branchId] = (byBranch[p.branchId] || 0) + 1;
+        for (const d of DEPARTMENTS) byDept[d.id] = d.ids.reduce((s, id) => s + (byBranch[id] || 0), 0);
+        localStorage.setItem('ymca-pyq-totals-v1', JSON.stringify({ total: papers.length, byDept }));
+      } catch {}
+    });
+    return () => { alive = false; };
   }, []);
 
   useEffect(() => {
@@ -598,14 +849,48 @@ export default function App() {
     try { localStorage.setItem('ymca-pyq-bookmarks-v1', JSON.stringify(bookmarks)); } catch {}
   }, [bookmarks]);
 
+  useEffect(() => {
+    try { localStorage.setItem('ymca-pyq-recent-v1', JSON.stringify(recentIds)); } catch {}
+  }, [recentIds]);
+
+  const syncCachedPdfs = useCallback(async () => {
+    if (typeof caches === 'undefined') return;
+    try {
+      const cache = await caches.open('ymca-pyq-pdfs-v1');
+      const keys = await cache.keys();
+      setCachedPdfPaths(new Set(keys.map((req) => new URL(req.url).pathname)));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    syncCachedPdfs();
+  }, [syncCachedPdfs]);
+
   const toggleBookmark = useCallback((paperId) => {
     setBookmarks((prev) => (prev.includes(paperId) ? prev.filter((id) => id !== paperId) : [paperId, ...prev]));
   }, []);
 
+  const recordRecent = useCallback((paper) => {
+    if (!paper) return;
+    if (paper.id) {
+      setRecentIds((prev) => [paper.id, ...prev.filter((id) => id !== paper.id)].slice(0, 12));
+    }
+    // Proactively cache the full PDF once (iframe viewers often issue Range requests that SW skips)
+    if (paper.path && 'serviceWorker' in navigator && navigator.onLine !== false) {
+      const encoded = encodePath(paper.path);
+      if (!cachedPdfPaths.has(encoded)) {
+        fetch(encoded)
+          .then((res) => { if (res && res.ok) syncCachedPdfs(); })
+          .catch(() => {});
+      }
+    }
+  }, [cachedPdfPaths, syncCachedPdfs]);
+
   const openModal = useCallback((paper) => {
     lastFocusRef.current = document.activeElement;
     setModalPaper(paper);
-  }, []);
+    recordRecent(paper);
+  }, [recordRecent]);
 
   const closeModal = useCallback(() => {
     setModalPaper(null);
@@ -881,7 +1166,8 @@ export default function App() {
   const isAbout = route.page === 'about';
   const activeDept = !isAbout && route.deptId ? getDept(route.deptId) : null;
   const activeBranch = !isAbout && route.branchId ? indexes.branchMap.get(route.branchId) : null;
-  const isHome = !isAbout && !activeDept && !activeBranch && !hasQuery;
+  const activeBranchMeta = !isAbout && route.branchId ? (activeBranch || BRANCH_META[route.branchId] || null) : null;
+  const isHome = !isAbout && !activeDept && !activeBranchMeta && !hasQuery;
   const isWide = hasQuery || Boolean(activeBranch && (route.subject || route.inOther || route.viewAll));
   const navActiveHref = isAbout ? '/about' : (hasQuery || searchOpen) ? '/search' : '/';
 
@@ -915,6 +1201,11 @@ export default function App() {
     if (!bookmarks.length || !data.loaded) return [];
     return bookmarks.map((id) => indexes.paperMap.get(id)).filter(Boolean);
   }, [bookmarks, data.loaded, indexes]);
+
+  const recentPapers = useMemo(() => {
+    if (!recentIds.length || !data.loaded) return [];
+    return recentIds.map((id) => indexes.paperMap.get(id)).filter(Boolean);
+  }, [recentIds, data.loaded, indexes]);
 
   const pillItems = useMemo(() => [
     { label: isTabletOrMobile ? 'Home' : 'Departments', href: '/' },
@@ -951,23 +1242,22 @@ export default function App() {
       return <div key={key} className="rb-glow-card-fallback">{children}</div>;
     }
     return (
-      <Suspense key={key} fallback={<div className="rb-glow-card-fallback">{children}</div>}>
-        <BorderGlow
-          className="rb-glow-card"
-          edgeSensitivity={54}
-          glowColor={isLight ? '209 100% 32%' : '210 99% 71%'}
-          backgroundColor={isLight ? '#ffffff' : '#14171f'}
-          borderRadius={16}
-          glowRadius={12}
-          glowIntensity={isLight ? 0.09 : 0.16}
-          coneSpread={16}
-          animated={false}
-          colors={isLight ? ['#0055a4', '#0b66c3', '#0055a4'] : ['#6cb4fe', '#478ff8', '#6cb4fe']}
-          fillOpacity={isLight ? 0.02 : 0.04}
-        >
-          {children}
-        </BorderGlow>
-      </Suspense>
+      <BorderGlow
+        key={key}
+        className="rb-glow-card"
+        edgeSensitivity={54}
+        glowColor={isLight ? '209 100% 32%' : '210 99% 71%'}
+        backgroundColor={isLight ? '#ffffff' : '#14171f'}
+        borderRadius={16}
+        glowRadius={12}
+        glowIntensity={isLight ? 0.09 : 0.16}
+        coneSpread={16}
+        animated={false}
+        colors={isLight ? ['#0055a4', '#0b66c3', '#0055a4'] : ['#6cb4fe', '#478ff8', '#6cb4fe']}
+        fillOpacity={isLight ? 0.02 : 0.04}
+      >
+        {children}
+      </BorderGlow>
     );
   };
 
@@ -1016,7 +1306,7 @@ export default function App() {
                 </div>
                 <div className="paper-actions">
                   <button className="btn-secondary" type="button" onClick={() => openModal(p)}>Preview</button>
-                  <a className={useDesktopFx ? 'btn-download-desktop' : 'btn-download-mobile'} href={href} download={p.filename}>Download</a>
+                  <a className={useDesktopFx ? 'btn-download-desktop' : 'btn-download-mobile'} href={href} download={p.filename} onClick={() => recordRecent(p)}>Download</a>
                 </div>
               </div>
             </div>,
@@ -1068,8 +1358,8 @@ export default function App() {
   let headerSub = 'Previous year papers across 5 departments';
   if (hasQuery) {
     headerTitle = 'Search Archive';
-    headerSub = activeBranch && !searchAllBranches
-      ? `Showing matches in ${activeBranch.name}`
+    headerSub = activeBranchMeta && !searchAllBranches
+      ? `Showing matches in ${activeBranchMeta.name}`
       : activeDept && !searchAllBranches
       ? `Showing matches in ${activeDept.title}`
       : 'Showing matches across all B.Tech departments';
@@ -1107,6 +1397,35 @@ export default function App() {
         ? `${semLabel(route.sem)} · ${cnt} branch paper${cnt === 1 ? '' : 's'}`
         : `${semLabel(route.sem)} · ${getOtherPapers(activeBranch.id, route.sem).length} shared first-year papers`;
     }
+  } else if (activeBranchMeta) {
+    const isFYRoute = route.sem === 1 || route.sem === 2;
+    if (route.sem === null) {
+      headerTitle = activeBranchMeta.name;
+      headerSub = null;
+    } else if (isFYRoute) {
+      if (route.subject) {
+        headerTitle = route.subject;
+        headerSub = `${activeBranchMeta.name} · ${semLabel(route.sem)} (all branches)`;
+      } else if (route.viewAll) {
+        headerTitle = `All ${semShort(route.sem)} Papers`;
+        headerSub = `${activeBranchMeta.name} · ${semLabel(route.sem)}`;
+      } else {
+        headerTitle = activeBranchMeta.name;
+        headerSub = `${semLabel(route.sem)} · all branches`;
+      }
+    } else if (route.subject) {
+      headerTitle = route.subject;
+      headerSub = route.inOther ? `Other branches · Same syllabus (${semLabel(route.sem)})` : `${activeBranchMeta.name} · ${semLabel(route.sem)}`;
+    } else if (route.inOther && !route.viewAll) {
+      headerTitle = 'Common & Other Branch Papers';
+      headerSub = `${activeBranchMeta.name} · ${semLabel(route.sem)}`;
+    } else if (route.viewAll) {
+      headerTitle = route.inOther ? `All Shared Papers · ${semShort(route.sem)}` : `All ${activeBranchMeta.id} Papers · ${semShort(route.sem)}`;
+      headerSub = `${activeBranchMeta.name} · ${semLabel(route.sem)}`;
+    } else {
+      headerTitle = activeBranchMeta.name;
+      headerSub = semLabel(route.sem);
+    }
   } else if (activeDept) {
     headerTitle = activeDept.title;
     headerSub = 'Choose a branch';
@@ -1140,6 +1459,23 @@ export default function App() {
               <strong>{renderFormattedNumber(data.papers.length || 1636)}</strong>
               <span>Hosted PDFs</span>
             </div>
+          </div>
+          <div className="about-install-row">
+            <div className="about-install-copy">
+              <strong>Add to home screen</strong>
+              <span>
+                {isInstalled
+                  ? 'Installed for quick full-screen access. Viewed PDFs stay cached offline.'
+                  : installPrompt
+                    ? 'Pin YMCA PYQ to your phone home screen for one-tap access and offline PDFs.'
+                    : 'iPhone: Share → Add to Home Screen · Android: ⋮ → Install app. Viewed PDFs stay cached offline.'}
+              </span>
+            </div>
+            {isInstalled ? (
+              <span className="about-installed-pill">Pinned</span>
+            ) : installPrompt ? (
+              <button type="button" className="about-install-btn" onClick={handleInstallApp}>Install app</button>
+            ) : null}
           </div>
           <div className="about-signoff">
             <div className="about-credit-group">
@@ -1244,30 +1580,28 @@ export default function App() {
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSem(); } }}
               >
                 <div className="sem-folder-wrap">
-                  <Suspense fallback={<div style={{ width: isTiny ? 56 : isCompact ? 68 : 94, height: isTiny ? 44 : isCompact ? 54 : 74 }} aria-hidden="true" />}>
-                    <Folder
-                      items={docItems}
-                      label={s > 0 ? `S${s}` : 'MISC'}
-                      mode="flap"
-                      variant="matte"
-                      speed={0.85}
-                      color={folderTint}
-                      paperColor={isLight ? '#ffffff' : '#f4f6fa'}
-                      tabPosition="left"
-                      size={isTiny ? 0.44 : isCompact ? 0.56 : 0.78}
-                      open={useDesktopFx && hoveredSem === s}
-                      openOn="click"
-                      draggable={false}
-                      zoomOnClick={false}
-                      peek={false}
-                      intro={false}
-                      tilt={0}
-                      bounce={0}
-                      closeOnOutsideClick={false}
-                      theme={theme}
-                      onItemClick={openSem}
-                    />
-                  </Suspense>
+                  <Folder
+                    items={docItems}
+                    label={s > 0 ? `S${s}` : 'MISC'}
+                    mode="flap"
+                    variant="matte"
+                    speed={0.85}
+                    color={folderTint}
+                    paperColor={isLight ? '#ffffff' : '#f4f6fa'}
+                    tabPosition="left"
+                    size={isTiny ? 0.44 : isCompact ? 0.56 : 0.78}
+                    open={useDesktopFx && hoveredSem === s}
+                    openOn="click"
+                    draggable={false}
+                    zoomOnClick={false}
+                    peek={false}
+                    intro={false}
+                    tilt={0}
+                    bounce={0}
+                    closeOnOutsideClick={false}
+                    theme={theme}
+                    onItemClick={openSem}
+                  />
                 </div>
                 <div className="sem-meta-block">
                   <div className="sem-title">{semLabel(s)}</div>
@@ -1533,12 +1867,79 @@ export default function App() {
         );
       }
     }
-  } else if (!data.loaded && (activeDept || activeBranch || hasQuery)) {
-    bodyContent = (
-      <div className="loading-grid" aria-busy="true" aria-label="Loading archive">
-        {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="loading-tile" />)}
+  } else if (!data.loaded && (activeDept || activeBranchMeta || hasQuery)) {
+    const renderPaperSkeletons = (count) => (
+      <div className="papers-grid" aria-busy="true" aria-label="Loading papers">
+        {Array.from({ length: count }).map((_, i) => (
+          <div key={i} className="sk-card sk-paper" aria-hidden="true">
+            <div className="sk-row">
+              <span className="sk-block sk-chip" />
+              <span className="sk-block sk-meta" />
+            </div>
+            <span className="sk-block sk-title" />
+            <span className="sk-block sk-sub" />
+            <div className="sk-spacer" />
+            <span className="sk-block sk-file" />
+            <div className="sk-actions">
+              <span className="sk-block sk-btn" />
+              <span className="sk-block sk-btn" />
+            </div>
+          </div>
+        ))}
       </div>
     );
+    if (hasQuery || (activeBranchMeta && (route.subject || route.viewAll))) {
+      bodyContent = renderPaperSkeletons(6);
+    } else if (activeBranchMeta && route.sem === null) {
+      bodyContent = (
+        <div className="sem-grid" aria-busy="true" aria-label="Loading semester folders">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="sem-item sk-sem" aria-hidden="true">
+              <div className="sem-folder-wrap">
+                <span className="sk-block sk-folder" />
+              </div>
+              <div className="sem-meta-block sk-sem-meta">
+                <span className="sk-block sk-sem-title" />
+                <span className="sk-block sk-sem-sub" />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    } else if (activeBranchMeta) {
+      bodyContent = (
+        <div className="subject-grid" aria-busy="true" aria-label="Loading subjects">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="sk-card sk-subject" aria-hidden="true">
+              <span className="sk-block sk-title" />
+              <span className="sk-block sk-sub" />
+              <div className="sk-spacer" />
+              <div className="sk-row">
+                <span className="sk-block sk-meta" />
+                <span className="sk-block sk-chip" />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    } else {
+      bodyContent = (
+        <div className="branches-grid" data-count={activeDept.ids.length} aria-busy="true" aria-label="Loading branches">
+          {activeDept.ids.map((id) => (
+            <div key={id} className="sk-card sk-branch" aria-hidden="true">
+              <div className="sk-row">
+                <span className="sk-block sk-chip" />
+                <span className="sk-block sk-meta" />
+              </div>
+              <span className="sk-block sk-title" />
+              <span className="sk-block sk-sub" />
+              <div className="sk-spacer" />
+              <span className="sk-block sk-meta" />
+            </div>
+          ))}
+        </div>
+      );
+    }
   } else if (activeDept) {
     const branches = activeDept.ids.map((id) => indexes.branchMap.get(id)).filter(Boolean);
     bodyContent = (
@@ -1599,7 +2000,9 @@ export default function App() {
                       <span className="bento-mono">
                         {branchIds.length} branch{branchIds.length === 1 ? '' : 'es'}
                         <span className="bento-dot" aria-hidden="true">·</span>
-                        {typeof liveTotal === 'number' ? `${liveTotal} ${liveTotal === 1 ? 'paper' : 'papers'}` : '—'}
+                        {typeof liveTotal === 'number'
+                          ? `${liveTotal} ${liveTotal === 1 ? 'paper' : 'papers'}`
+                          : <span className="sk-block sk-inline-num" aria-hidden="true" />}
                       </span>
                     </div>
                     <div className="bento-body">
@@ -1618,6 +2021,52 @@ export default function App() {
             );
           })}
         </div>
+        <ExamCountdownWidget />
+        {!data.loaded && recentIds.length > 0 ? (
+          <section className="recent-section" aria-label="Loading recently opened papers" aria-busy="true">
+            <div className="section-head">
+              <div className="section-heading">
+                <h2 className="section-title">Recently opened</h2>
+                <span className="sk-block sk-inline-num" aria-hidden="true" />
+              </div>
+            </div>
+            <div className="papers-grid">
+              {Array.from({ length: Math.min(recentIds.length, 6) }).map((_, i) => (
+                <div key={i} className="sk-card sk-paper" aria-hidden="true">
+                  <div className="sk-row">
+                    <span className="sk-block sk-chip" />
+                    <span className="sk-block sk-meta" />
+                  </div>
+                  <span className="sk-block sk-title" />
+                  <span className="sk-block sk-sub" />
+                  <div className="sk-spacer" />
+                  <span className="sk-block sk-file" />
+                  <div className="sk-actions">
+                    <span className="sk-block sk-btn" />
+                    <span className="sk-block sk-btn" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : recentPapers.length > 0 ? (
+          <section className="recent-section" aria-label="Recently opened papers">
+            <div className="section-head">
+              <div className="section-heading">
+                <h2 className="section-title">Recently opened</h2>
+                <span className="section-meta">
+                  {recentPapers.length} paper{recentPapers.length === 1 ? '' : 's'}
+                  {(() => {
+                    const offCount = recentPapers.filter((p) => cachedPdfPaths.has(encodePath(p.path))).length;
+                    return offCount > 0 ? ` · ${offCount} offline` : '';
+                  })()}
+                </span>
+              </div>
+              <button type="button" className="section-link" onClick={() => setRecentIds([])}>Clear</button>
+            </div>
+            {renderPaperCards(recentPapers.slice(0, 6))}
+          </section>
+        ) : null}
       </>
     );
   }
@@ -1630,17 +2079,17 @@ export default function App() {
       document.title = 'About — YMCA PYQ';
     } else if (hasQuery) {
       document.title = `Search "${query.trim()}" — YMCA PYQ`;
-    } else if (activeBranch && route.sem !== null) {
-      if (route.subject) document.title = `${route.subject} (${activeBranch.shortCode} ${semShort(route.sem)}) — YMCA PYQ`;
-      else document.title = `${activeBranch.name} (${semShort(route.sem)}) — YMCA PYQ`;
-    } else if (activeBranch) {
-      document.title = `${activeBranch.name} — YMCA PYQ`;
+    } else if (activeBranchMeta && route.sem !== null) {
+      if (route.subject) document.title = `${route.subject} (${activeBranchMeta.shortCode} ${semShort(route.sem)}) — YMCA PYQ`;
+      else document.title = `${activeBranchMeta.name} (${semShort(route.sem)}) — YMCA PYQ`;
+    } else if (activeBranchMeta) {
+      document.title = `${activeBranchMeta.name} — YMCA PYQ`;
     } else if (activeDept) {
       document.title = `${activeDept.title} — YMCA PYQ`;
     } else {
       document.title = 'YMCA PYQ — JCBOSEUST B.Tech Question Papers';
     }
-  }, [isAbout, hasQuery, query, activeBranch, activeDept, route.sem, route.subject]);
+  }, [isAbout, hasQuery, query, activeBranchMeta, activeDept, route.sem, route.subject]);
 
   useEffect(() => {
     if (!isAbout && pendingSearchFocusRef.current) {
@@ -1672,20 +2121,20 @@ export default function App() {
                         {activeDept ? (
                           <>
                             <span className="crumb-sep" aria-hidden="true">/</span>
-                            {activeBranch ? (
+                            {activeBranchMeta ? (
                               <button type="button" className="crumb-link" onClick={() => navigate({ page: 'home', deptId: activeDept.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>{activeDept.title}</button>
                             ) : <span className="crumb-current" aria-current="page">{activeDept.title}</span>}
                           </>
                         ) : null}
-                        {activeBranch ? (
+                        {activeBranchMeta ? (
                           <>
                             <span className="crumb-sep" aria-hidden="true">/</span>
                             {route.sem !== null ? (
-                              <button type="button" className="crumb-link" onClick={() => navigate({ ...route, sem: null, inOther: false, viewAll: false, subject: null })}>{activeBranch.shortCode}</button>
-                            ) : <span className="crumb-current" aria-current="page">{activeBranch.shortCode}</span>}
+                              <button type="button" className="crumb-link" onClick={() => navigate({ ...route, sem: null, inOther: false, viewAll: false, subject: null })}>{activeBranchMeta.shortCode}</button>
+                            ) : <span className="crumb-current" aria-current="page">{activeBranchMeta.shortCode}</span>}
                           </>
                         ) : null}
-                        {activeBranch && route.sem !== null ? (
+                        {activeBranchMeta && route.sem !== null ? (
                           <>
                             <span className="crumb-sep" aria-hidden="true">/</span>
                             {(route.subject || route.inOther || route.viewAll) ? (
@@ -1731,7 +2180,11 @@ export default function App() {
                     ) : (
                       <FitHeading className="masthead-title">{headerTitle}</FitHeading>
                     )}
-                    <p className="masthead-sub">{headerSub}</p>
+                    <p className="masthead-sub">
+                      {headerSub === null
+                        ? <span className="sk-block sk-header-sub" aria-label="Loading details" />
+                        : headerSub}
+                    </p>
                   </div>
                   {isHome ? (
                     (() => {
@@ -1915,6 +2368,7 @@ export default function App() {
                 indicator="pill"
                 bounce={0}
                 stretch={0}
+                intro={false}
                 highlightColor={isLight ? '#09090b' : '#eef0f5'}
                 highlightTextColor={isLight ? '#ffffff' : '#0c0e12'}
                 collapse="never"
@@ -2037,7 +2491,7 @@ export default function App() {
                     <div className="modal-sub">{modalPaper.branchId} · {semShort(modalPaper.semester)} · {modalPaper.year}</div>
                   </div>
                   <div className="modal-actions">
-                    <a className="btn-secondary" href={encodePath(modalPaper.path)} target="_blank" rel="noopener noreferrer">Open in tab</a>
+                    <a className="btn-secondary" href={encodePath(modalPaper.path)} target="_blank" rel="noopener noreferrer" onClick={() => recordRecent(modalPaper)}>Open in tab</a>
                     {useDesktopFx ? (
                       <Suspense fallback={<a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>}>
                         <SpecularButton

@@ -442,6 +442,18 @@ class PYQHandler(BaseHTTPRequestHandler):
             chosen = dist_robots if os.path.isfile(dist_robots) else pub_robots
             target = os.path.realpath(chosen)
             allowed_root = os.path.realpath(os.path.join(ROOT, "ui"))
+        elif req_lower == "/manifest.webmanifest":
+            dist_mf = os.path.join(ROOT, "ui", "dist", "manifest.webmanifest")
+            pub_mf = os.path.join(ROOT, "ui", "public", "manifest.webmanifest")
+            chosen = dist_mf if os.path.isfile(dist_mf) else pub_mf
+            target = os.path.realpath(chosen)
+            allowed_root = os.path.realpath(os.path.join(ROOT, "ui"))
+        elif req_lower == "/sw.js":
+            dist_sw = os.path.join(ROOT, "ui", "dist", "sw.js")
+            pub_sw = os.path.join(ROOT, "ui", "public", "sw.js")
+            chosen = dist_sw if os.path.isfile(dist_sw) else pub_sw
+            target = os.path.realpath(chosen)
+            allowed_root = os.path.realpath(os.path.join(ROOT, "ui"))
         elif req_lower.startswith("/rb-assets/"):
             allowed_root = os.path.realpath(os.path.join(ROOT, "ui", "dist", "rb-assets"))
             target = os.path.realpath(os.path.join(ROOT, "ui", "dist", req_path.lstrip("/")))
@@ -482,6 +494,8 @@ class PYQHandler(BaseHTTPRequestHandler):
         ctype, _ = mimetypes.guess_type(target)
         if target.endswith(".json"):
             ctype = "application/json; charset=utf-8"
+        elif target.endswith(".webmanifest"):
+            ctype = "application/manifest+json; charset=utf-8"
         elif target.endswith(".css"):
             ctype = "text/css; charset=utf-8"
         elif target.endswith(".js"):
@@ -509,6 +523,8 @@ class PYQHandler(BaseHTTPRequestHandler):
             cache_control = "no-store"
         elif is_static_img:
             cache_control = "public, max-age=2592000, stale-while-revalidate=86400"
+        elif req_lower in ("/manifest.webmanifest", "/sw.js"):
+            cache_control = "no-cache"
         elif req_lower == "/robots.txt":
             cache_control = "public, max-age=86400"
         elif target == INDEX_PATH or target.endswith(".html") or target.endswith(".js") or target.endswith(".css"):

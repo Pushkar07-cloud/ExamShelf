@@ -13,7 +13,7 @@ function preloadCriticalFonts() {
         for (const fileName of Object.keys(bundle)) {
           if (/^rb-assets\/nugget-almairatype-.*\.ttf$/.test(fileName)) {
             tags.push(`  <link rel="preload" href="/${fileName}" as="font" type="font/ttf" crossorigin />`);
-          } else if (/^rb-assets\/geist-latin-wght-normal-.*\.woff2$/.test(fileName)) {
+          } else if (/^rb-assets\/(geist|jetbrains-mono)-latin-wght-normal-.*\.woff2$/.test(fileName)) {
             tags.push(`  <link rel="preload" href="/${fileName}" as="font" type="font/woff2" crossorigin />`);
           }
         }
