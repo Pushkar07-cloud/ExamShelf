@@ -110,10 +110,12 @@ PATH="/usr/local/bin:$PATH" npm run dev
 | File | Disk Size | Notes |
 | --- | ---: | --- |
 | `ui/dist/index.html` | `89.2 KB` (`17.21 kB` gz) | SPA shell with **inlined CSS** (incl. `Folder` & `BorderGlow`), **inlined SHA-256 theme-init script**, PWA tags, `papers.json` preload, and `Geist` + `JetBrains Mono` + `Nugget` font preloads |
-| `ui/dist/_headers` | `1,056 B` | Cloudflare Pages cache + security + CSP headers (`immutable` `/rb-assets/*`, `30d` `/assets/*`, `no-cache` HTML/manifest/SW) |
+| `ui/dist/_headers` | `1,251 B` | Cloudflare Pages cache + security + CSP headers (`immutable` `/rb-assets/*`, `30d` `/assets/*`, `no-cache` HTML/manifest/SW, explicit types for `llms.txt` and `/.well-known/*`) |
 | `ui/dist/manifest.webmanifest` | `938 B` | PWA manifest (`any` + `maskable` `192`/`512` icons) |
 | `ui/dist/sw.js` | `3.9 KB` | Auto-versioned app-shell + JS/font precache (`ymca-pyq-app-578ead9b`) + HTML-only `/` caching + network-first PDF cache (`MAX_CACHED_PDFS = 25`) |
 | `ui/dist/robots.txt` | `56 B` | Allows `/`, disallows `/api/` and `/admin` |
+| `ui/dist/llms.txt` | `1.5 KB` | Markdown summary + department/index links for LLM/agent discovery |
+| `ui/dist/.well-known/{ard,ai-catalog}.json` | `45 B` each | Valid empty ARD v0.91 manifests (`specVersion: "0.91"`, `entries: []`) avoiding SPA HTML fallback |
 | `ui/dist/assets/jcbust-logo.webp` | `2.7 KB` (`2,768 B`) | `64×66` alpha WebP served via `<picture>` (`-99.3%` vs original `390 KB` PNG) |
 | `ui/dist/assets/jcbust-logo.png` | `27.8 KB` | `124×128` PNG fallback + favicon |
 | `ui/dist/assets/icon-{180,192,512}.png` | `29.9 / 29.9 / 134.9 KB` | White-medallion `#0c0e12` Apple touch & PWA app icons |
@@ -942,6 +944,8 @@ Global skills live under `/Users/pushkarkataria07/.gemini/config/skills/` (`56` 
 29. **Visual component, WebGL & accessibility polish:** Fixed `SpotlightCard.jsx` (`onScroll` wakes only lit/hovered cards, `onOut` wakes only active/pressed cards, and scoped `useEffect` wake deps so scrolling/modal updates no longer wake all 86 cards — `611 → 51` scroll rAFs). Added `webglcontextlost`/`webglcontextrestored` recovery + `paused` prop (paused automatically while the PDF modal is open — `602 → 2` rAFs) in `LetterGlitch.jsx`. Added `decorative` prop to `Folder.jsx` (used in `App.jsx`) so each semester folder is a single Tab stop with zero nested buttons.
 
 30. **PDF modal dialog accessibility:** Moved `aria-labelledby="modalPaperTitle"` onto the `role="dialog"` element (`aria-modal="true"`) so screen readers resolve the paper title as the dialog's accessible name, and applied `inert={Boolean(modalPaper)}` to `<header>`, `<main>`, `<footer>`, `<nav className="mobile-dock">`, and `.scroll-top-btn` while the modal is open (blocking keyboard focus and assistive-tech access behind the dialog while preserving clean focus restoration on close).
+
+31. **Agentic Browsing discovery files:** Added `ui/public/llms.txt` (H1 + summary + real department/index links) and identical empty ARD v0.91 manifests at `ui/public/.well-known/ard.json` and `ui/public/.well-known/ai-catalog.json` (`specVersion: "0.91"`, `entries: []`) with explicit `Content-Type` and `Cache-Control` rules in `ui/public/_headers` and `server.py`, eliminating SPA HTML fallbacks so Agentic Browsing passes `llms-txt` and `ard-schema` (`4/4` / `100`).
 
 ---
 

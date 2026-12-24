@@ -433,10 +433,11 @@ class PYQHandler(BaseHTTPRequestHandler):
             else:
                 self._send_error_safe(HTTPStatus.SERVICE_UNAVAILABLE, "UI build missing — run npm run build inside ui/")
                 return
-        elif req_lower == "/robots.txt":
-            dist_robots = os.path.join(ROOT, "ui", "dist", "robots.txt")
-            pub_robots = os.path.join(ROOT, "ui", "public", "robots.txt")
-            chosen = dist_robots if os.path.isfile(dist_robots) else pub_robots
+        elif req_lower in ("/robots.txt", "/llms.txt", "/.well-known/ard.json", "/.well-known/ai-catalog.json"):
+            rel_pub = req_lower.lstrip("/")
+            dist_pub = os.path.join(ROOT, "ui", "dist", rel_pub)
+            src_pub = os.path.join(ROOT, "ui", "public", rel_pub)
+            chosen = dist_pub if os.path.isfile(dist_pub) else src_pub
             target = os.path.realpath(chosen)
             allowed_root = os.path.realpath(os.path.join(ROOT, "ui"))
         elif req_lower == "/manifest.webmanifest":
@@ -522,7 +523,7 @@ class PYQHandler(BaseHTTPRequestHandler):
             cache_control = "public, max-age=2592000, stale-while-revalidate=86400"
         elif req_lower in ("/manifest.webmanifest", "/sw.js"):
             cache_control = "no-cache"
-        elif req_lower == "/robots.txt":
+        elif req_lower in ("/robots.txt", "/llms.txt", "/.well-known/ard.json", "/.well-known/ai-catalog.json"):
             cache_control = "public, max-age=86400"
         elif target == INDEX_PATH or target.endswith(".html") or target.endswith(".js") or target.endswith(".css"):
             cache_control = "no-cache"

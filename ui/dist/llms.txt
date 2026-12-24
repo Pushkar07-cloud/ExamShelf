@@ -1,0 +1,19 @@
+# YMCA PYQ
+
+> Static archive of B.Tech previous-year question papers for J.C. Bose University of Science and Technology, YMCA (Faridabad), organized by department, branch, semester, and subject with offline PWA caching.
+
+This site publishes 1,636 B.Tech question papers across 5 departments and 13 branches. All browsing, search, bookmarks, recently opened history, and the optional end-semester countdown run client-side without user accounts or server-side APIs.
+
+## Browse by Department
+
+- [All Departments](https://ymca-pyq.pages.dev/): Home page with search, recently opened papers, saved bookmarks, and department directory.
+- [Mechanical Engineering](https://ymca-pyq.pages.dev/dept/mechanical): ME, Robotics & AI (RAI), and Hindi Medium (ME-Hindi).
+- [Computer Engineering](https://ymca-pyq.pages.dev/dept/computing): CSE and Information Technology (IT).
+- [Electronics Engineering](https://ymca-pyq.pages.dev/dept/electronics): ECE, ENC, IoT, and Electronics (ELX).
+- [Electrical Engineering](https://ymca-pyq.pages.dev/dept/electrical): EE and Instrumentation Control (EIC).
+- [Civil & Environmental](https://ymca-pyq.pages.dev/dept/civil): Civil (CVL) and Environmental Engineering (ENV).
+
+## Data & Info
+
+- [Papers Index (JSON)](https://ymca-pyq.pages.dev/data/papers.json): Structured catalog of branches and question papers (titles, course codes, semesters, years, and PDF paths).
+- [About](https://ymca-pyq.pages.dev/about): Project overview, offline install instructions, and maintainer details.
