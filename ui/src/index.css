@@ -1226,6 +1226,16 @@ button, a {
   align-items: center;
 }
 
+.exam-widget-error {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: #f87171;
+}
+
+[data-theme="light"] .exam-widget-error {
+  color: #b91c1c;
+}
+
 .exam-input {
   flex: 1 1 180px;
   min-height: 38px;
@@ -2360,21 +2370,6 @@ mark.search-hl {
   color: var(--ink-2);
 }
 
-.loading-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.loading-tile {
-  min-height: 152px;
-  border-radius: 16px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  box-shadow: inset 0 1px 0 var(--top-sheen), var(--card-shadow);
-  opacity: 0.72;
-}
-
 /* Route-matched shimmer skeletons (prevent layout jump & blank flashes on refresh) */
 @keyframes skShimmer {
   0% { background-position: -200% 0; }
@@ -2960,8 +2955,7 @@ mark.search-hl {
     width: calc(50% - 9px);
     justify-self: center;
   }
-  .subject-grid,
-  .loading-grid {
+  .subject-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -3296,8 +3290,7 @@ mark.search-hl {
     padding: 20px 18px;
     border-radius: 16px;
   }
-  .subject-grid,
-  .loading-grid {
+  .subject-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }

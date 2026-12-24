@@ -168,13 +168,74 @@ function isValidIsoDate(s) {
   return !Number.isNaN(d.getTime());
 }
 
+function toIsoDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getExamDateBounds() {
+  const min = new Date();
+  min.setHours(0, 0, 0, 0);
+  const max = new Date(min);
+  max.setDate(max.getDate() + 365);
+  const savedMin = new Date(min);
+  savedMin.setDate(savedMin.getDate() - 30);
+  return { minStr: toIsoDate(min), maxStr: toIsoDate(max), savedMinStr: toIsoDate(savedMin) };
+}
+
+function isExamDateInRange(s, allowRecentPast = false) {
+  if (!isValidIsoDate(s)) return false;
+  const { minStr, maxStr, savedMinStr } = getExamDateBounds();
+  return s >= (allowRecentPast ? savedMinStr : minStr) && s <= maxStr;
+}
+
+const BAD_LABEL_TOKENS = new Set([
+  'bc', 'mc', 'mf', 'bkl', 'mkc', 'bkm', 'bkb', 'bsdk', 'bshdk', 'bsdi',
+  'fuck', 'fuk', 'fck', 'fucker', 'fucking', 'shit', 'shitty', 'bitch', 'btch',
+  'ass', 'asshole', 'bastard', 'dick', 'cock', 'cunt', 'pussy', 'porn', 'sex',
+  'sexy', 'boob', 'boobs', 'tits', 'slut', 'hoe', 'whore', 'cum', 'fag',
+  'nigga', 'nigger', 'retard', 'gand', 'gandu', 'lund', 'lauda', 'lawda', 'loda',
+  'laude', 'lawde', 'lode', 'chut', 'choot', 'chutia', 'chutiya', 'chutiye',
+  'chutya', 'randi', 'raand', 'rndi', 'harami', 'haramkhor', 'haramzada',
+  'haramzadi', 'kamina', 'kamine', 'kutta', 'kutte', 'kutti', 'suar', 'jhatu',
+  'tatte', 'muth', 'bhadwa', 'bhadwe', 'hijra', 'chakka', 'bakchod', 'bakchodi',
+  'madarchod', 'maderchod', 'mdrchod', 'bhenchod', 'behenchod', 'bhosda',
+  'bhosdi', 'bhosdike', 'gaand', 'gaandu',
+]);
+
+const BAD_LABEL_PARTS = [
+  'madarchod', 'maderchod', 'mdrchod', 'bhenchod', 'behenchod', 'bhosdike',
+  'bhosdi', 'bhosda', 'chutiya', 'chutiyapa', 'chutmar', 'motherfuck',
+  'asshole', 'bhadwa', 'bhadwe', 'haramzad', 'bakchod', 'fuck', 'randik',
+];
+
+function hasProfanity(text) {
+  const raw = String(text || '').toLowerCase()
+    .replace(/[@4]/g, 'a')
+    .replace(/3/g, 'e')
+    .replace(/[1!]/g, 'i')
+    .replace(/0/g, 'o')
+    .replace(/[$5]/g, 's')
+    .replace(/7/g, 't')
+    .replace(/8/g, 'b')
+    .replace(/\*/g, '');
+  if (!raw.trim()) return false;
+  const tokens = raw.split(/[^a-z0-9]+/).filter(Boolean);
+  for (const tok of tokens) {
+    const collapsed = tok.replace(/(.)\1+/g, '$1');
+    if (BAD_LABEL_TOKENS.has(tok) || BAD_LABEL_TOKENS.has(collapsed)) return true;
+  }
+  const compact = tokens.join('').replace(/(.)\1+/g, '$1');
+  return BAD_LABEL_PARTS.some((w) => compact.includes(w.replace(/(.)\1+/g, '$1')));
+}
+
 function downloadExamIcs(label, dateStr) {
-  if (!isValidIsoDate(dateStr)) return;
+  if (!isExamDateInRange(dateStr, true)) return;
   const compact = dateStr.replace(/-/g, '');
   const d = new Date(`${dateStr}T00:00:00`);
   d.setDate(d.getDate() + 1);
-  const next = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  const cleanLabel = String(label || 'End-Sem Exams').replace(/[\r\n,;\\]/g, ' ').trim();
+  const next = toIsoDate(d).replace(/-/g, '');
+  const safeRaw = hasProfanity(label) ? 'End-Sem Exams' : String(label || 'End-Sem Exams');
+  const cleanLabel = safeRaw.replace(/[\r\n,;\\]/g, ' ').trim();
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -203,12 +264,17 @@ function ExamCountdownWidget() {
   const [saved, setSaved] = useState(() => {
     try {
       const raw = JSON.parse(localStorage.getItem('ymca-pyq-exam-date-v1') || 'null');
-      return raw && isValidIsoDate(raw.date) ? raw : null;
+      if (!raw || !isExamDateInRange(raw.date, true)) return null;
+      return {
+        label: hasProfanity(raw.label) ? 'End-Sem Exams' : (String(raw.label || '').trim().slice(0, 40) || 'End-Sem Exams'),
+        date: raw.date,
+      };
     } catch { return null; }
   });
   const [editing, setEditing] = useState(false);
   const [draftLabel, setDraftLabel] = useState('End-Sem Exams');
   const [draftDate, setDraftDate] = useState('');
+  const [formError, setFormError] = useState('');
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -219,40 +285,52 @@ function ExamCountdownWidget() {
 
   const startEdit = () => {
     setDraftLabel(saved?.label || 'End-Sem Exams');
-    setDraftDate(saved?.date || '');
+    setDraftDate(saved?.date && isExamDateInRange(saved.date) ? saved.date : '');
+    setFormError('');
     setEditing(true);
   };
 
   const handleSave = (e) => {
     e.preventDefault();
-    if (!isValidIsoDate(draftDate)) return;
-    const next = { label: draftLabel.trim() || 'End-Sem Exams', date: draftDate };
+    const cleaned = draftLabel.trim().slice(0, 40) || 'End-Sem Exams';
+    if (hasProfanity(cleaned)) {
+      setFormError('Please use a clean, respectful exam name.');
+      return;
+    }
+    if (!isExamDateInRange(draftDate, false)) {
+      setFormError('Pick a date between today and 1 year from now.');
+      return;
+    }
+    const next = { label: cleaned, date: draftDate };
     setSaved(next);
     try { localStorage.setItem('ymca-pyq-exam-date-v1', JSON.stringify(next)); } catch {}
+    setFormError('');
     setNow(Date.now());
     setEditing(false);
   };
 
   const handleClear = () => {
     setSaved(null);
+    setFormError('');
     setEditing(false);
     try { localStorage.removeItem('ymca-pyq-exam-date-v1'); } catch {}
   };
 
   if (editing) {
+    const { minStr, maxStr } = getExamDateBounds();
     return (
-      <form className="exam-widget is-editing" onSubmit={handleSave} aria-label="Set End-Sem exam date">
+      <form className="exam-widget is-editing" onSubmit={handleSave} noValidate aria-label="Set End-Sem exam date">
         <div className="exam-widget-head">
           <span className="exam-widget-icon"><ClockIcon /></span>
           <strong>End-Sem countdown</strong>
-          <span className="exam-widget-note">Saved privately on this device</span>
+          <span className="exam-widget-note">Saved privately on this device · max 1 year ahead</span>
         </div>
         <div className="exam-widget-form">
           <input
             type="text"
             className="exam-input"
             value={draftLabel}
-            onChange={(e) => setDraftLabel(e.target.value)}
+            onChange={(e) => { setDraftLabel(e.target.value); if (formError) setFormError(''); }}
             placeholder="Exam label (e.g. Odd End-Sem)"
             maxLength={40}
             aria-label="Exam label"
@@ -261,16 +339,19 @@ function ExamCountdownWidget() {
             type="date"
             className="exam-input"
             value={draftDate}
-            onChange={(e) => setDraftDate(e.target.value)}
+            min={minStr}
+            max={maxStr}
+            onChange={(e) => { setDraftDate(e.target.value); if (formError) setFormError(''); }}
             required
             aria-label="Exam start date"
           />
           <div className="exam-widget-actions">
             <button type="submit" className="exam-btn is-primary">Save</button>
-            <button type="button" className="exam-btn" onClick={() => setEditing(false)}>Cancel</button>
+            <button type="button" className="exam-btn" onClick={() => { setFormError(''); setEditing(false); }}>Cancel</button>
             {saved ? <button type="button" className="exam-btn is-muted" onClick={handleClear}>Clear</button> : null}
           </div>
         </div>
+        {formError ? <p className="exam-widget-error" role="alert">{formError}</p> : null}
       </form>
     );
   }
