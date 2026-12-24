@@ -824,9 +824,14 @@ class PYQHandler(BaseHTTPRequestHandler):
                 removed = data.get("removed")
                 if not isinstance(removed, list):
                     removed = []
-                entry = {"dspaceUrl": target_rec["dspaceUrl"], "filename": target_rec["filename"]}
+                entry = {
+                    "branchId": target_rec.get("branchId"),
+                    "dspaceUrl": target_rec["dspaceUrl"],
+                    "filename": target_rec["filename"],
+                }
                 if not any(
                     isinstance(r, dict)
+                    and r.get("branchId") == entry["branchId"]
                     and r.get("dspaceUrl") == entry["dspaceUrl"]
                     and r.get("filename") == entry["filename"]
                     for r in removed

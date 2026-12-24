@@ -652,10 +652,34 @@ def _is_known_stale_classification(prev: dict, new_rec: dict) -> bool:
     return False
 
 
+def _lookup_prev(
+    branch_id: str,
+    dspace_url: str,
+    filename: str,
+    prev_by_branch_dspace: dict | None,
+    prev_unique_dspace: dict | None,
+) -> dict | None:
+    if prev_by_branch_dspace:
+        hit = prev_by_branch_dspace.get((branch_id, dspace_url, filename))
+        if hit is not None:
+            return hit
+    if prev_unique_dspace:
+        return prev_unique_dspace.get((dspace_url, filename))
+    return None
+
+
+def _is_removed(branch_id: str, dspace_url: str, filename: str, removed_keys: set | None) -> bool:
+    if not removed_keys:
+        return False
+    return (branch_id, dspace_url, filename) in removed_keys or (None, dspace_url, filename) in removed_keys
+
+
 def process_item(
     task: tuple[str, str, str],
     prev_by_dspace: dict | None = None,
+    prev_unique_dspace: dict | None = None,
     removed_keys: set | None = None,
+    multi_branch_handles: set | None = None,
 ) -> list[dict]:
     b_id, item_handle, fallback_title = task
     out = []
@@ -691,7 +715,7 @@ def process_item(
         for p_href in pdfs:
             raw_name = urllib.parse.unquote(p_href.split("/")[-1].split("?")[0])
             raw_name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", raw_name).strip() or f"paper_{hid}.pdf"
-            if removed_keys and (dspace_url, raw_name) in removed_keys:
+            if _is_removed(b_id, dspace_url, raw_name, removed_keys):
                 continue
             stem, ext = os.path.splitext(raw_name)
             fname = f"{year}_{stem}_{hid}{ext or '.pdf'}"
@@ -699,7 +723,8 @@ def process_item(
             rel_path = os.path.join("papers", b_id, sem_folder, slug_folder(subj), fname)
             out_path = os.path.join(ROOT, rel_path)
 
-            prev = prev_by_dspace.get((dspace_url, raw_name)) if prev_by_dspace else None
+            fallback_map = None if (multi_branch_handles and item_handle in multi_branch_handles) else prev_unique_dspace
+            prev = _lookup_prev(b_id, dspace_url, raw_name, prev_by_dspace, fallback_map)
             prev_rel = prev.get("path") if prev else None
             prev_abs = os.path.join(ROOT, prev_rel) if prev_rel else None
 
@@ -774,13 +799,19 @@ def main():
             print(f"[WARN] Could not read existing papers.json ({e}); aborting to avoid data loss.", flush=True)
             sys.exit(1)
 
-    removed_keys = {(r["dspaceUrl"], r["filename"]) for r in removed_list}
+    removed_keys = {(r.get("branchId") or None, r["dspaceUrl"], r["filename"]) for r in removed_list}
     prev_by_path = {p.get("path"): p for p in prev_papers if p.get("path")}
     prev_by_dspace = {
-        (p.get("dspaceUrl"), p.get("filename")): p
+        (p.get("branchId"), p.get("dspaceUrl"), p.get("filename")): p
         for p in prev_papers
-        if p.get("dspaceUrl") and p.get("filename")
+        if p.get("branchId") and p.get("dspaceUrl") and p.get("filename")
     }
+    pair_buckets: dict[tuple[str, str], list[dict]] = {}
+    for p in prev_papers:
+        if p.get("dspaceUrl") and p.get("filename"):
+            pair_buckets.setdefault((p["dspaceUrl"], p["filename"]), []).append(p)
+    # Fallback only for unambiguous single-record pairs (preserves manually re-branched papers)
+    prev_unique_dspace = {k: v[0] for k, v in pair_buckets.items() if len(v) == 1}
     preserved_manual = [
         p for p in prev_papers
         if p.get("uploadedByAdmin") or not p.get("dspaceUrl")
@@ -801,11 +832,21 @@ def main():
 
     # Deduplicate by (branchId, itemHandle)
     uniq_tasks = list(dict.fromkeys(all_tasks))
+    handle_branches: dict[str, set[str]] = {}
+    for b_id, item_h, _ in uniq_tasks:
+        handle_branches.setdefault(item_h, set()).add(b_id)
+    multi_branch_handles = {h for h, bs in handle_branches.items() if len(bs) > 1}
     print(f"\nTotal discovered items: {len(uniq_tasks)}. Downloading PDFs across 16 workers...", flush=True)
 
     records = []
     done = 0
-    worker = lambda t: process_item(t, prev_by_dspace=prev_by_dspace, removed_keys=removed_keys)
+    worker = lambda t: process_item(
+        t,
+        prev_by_dspace=prev_by_dspace,
+        prev_unique_dspace=prev_unique_dspace,
+        removed_keys=removed_keys,
+        multi_branch_handles=multi_branch_handles,
+    )
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
         for res in ex.map(worker, uniq_tasks, chunksize=4):
             done += 1
@@ -845,9 +886,17 @@ def main():
     seen_paths = set()
     reclassified_count = 0
     for r in records:
-        if (r.get("dspaceUrl"), r.get("filename")) in removed_keys:
+        if _is_removed(r.get("branchId", ""), r.get("dspaceUrl", ""), r.get("filename", ""), removed_keys):
             continue
-        prev = prev_by_path.get(r["path"]) or prev_by_dspace.get((r.get("dspaceUrl"), r.get("filename")))
+        r_handle = "/".join((r.get("dspaceUrl") or "").split("/")[-2:])
+        fallback_map = None if r_handle in multi_branch_handles else prev_unique_dspace
+        prev = prev_by_path.get(r["path"]) or _lookup_prev(
+            r.get("branchId", ""),
+            r.get("dspaceUrl", ""),
+            r.get("filename", ""),
+            prev_by_dspace,
+            fallback_map,
+        )
         if prev:
             fix_class = reclassify or _is_known_stale_classification(prev, r)
             if fix_class:
