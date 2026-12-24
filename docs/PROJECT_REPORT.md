@@ -7,9 +7,9 @@
 | **Author** | **Pushkar Kataria** — B.Tech Robotics & AI, 3rd Year (2028 Batch) |
 | **Institution** | J.C. Bose University of Science & Technology, YMCA, Faridabad |
 | **Live Production URL** | https://ymca-pyq.pages.dev |
-| **Source Repository** | https://github.com/Pushkar07-cloud/YMCA-PYQ (`main` at commit `54b63ad`) |
+| **Source Repository** | https://github.com/Pushkar07-cloud/YMCA-PYQ (`main` at commit `c75f80f`+) |
 | **Hosting & Analytics** | Cloudflare Pages (100% Static Edge) + Cookieless Cloudflare Web Analytics |
-| **Report Date** | December 21, 2026 |
+| **Report Date** | December 24, 2026 |
 
 ---
 
@@ -19,8 +19,8 @@
 
 Every architectural choice favors **student speed, clarity, and reliability**:
 - **Zero login, zero ads, zero paywalls, zero external CDN dependencies** — works 24/7 with unlimited bandwidth on Cloudflare Pages Free.
-- **Zero runtime animation libraries** — pure React 19 + Vite 8.4.5 + GPU-composited CSS (`35` modules built in `118 ms`, `106.8 kB` gzipped initial JS).
-- **100 / 100 / 100 / 100** local Lighthouse scores (Mobile & Desktop) and **`100` Desktop / `99` Mobile** live on `ymca-pyq.pages.dev`, with real-user median **LCP of `516 ms`**.
+- **Zero runtime animation libraries** — pure React 19 + Vite 8.4.5 + GPU-composited CSS (`35` modules built in `99 ms`, `124.8 kB` gzipped initial JS including statically bundled `Folder` & `BorderGlow` for zero-flicker loads).
+- **100 / 100 / 100 / 100 / 100** live Lighthouse scores (Mobile & Desktop: Performance, Accessibility, Best Practices, SEO, and Agentic Browsing), with real-user median **LCP of `516 ms`**.
 - **Strict security separation** — paper uploads and archive management live exclusively in a local-only Python admin studio (`127.0.0.1:8787/admin`) that is never deployed to the public internet.
 
 ### Headline Project Metrics
@@ -33,10 +33,10 @@ Every architectural choice favors **student speed, clarity, and reliability**:
 | **Normalized Subjects** | **221** | Mapped to 217 cross-branch `canonicalKey` buckets |
 | **Exam Years Covered** | **2017–2026** | + 31 undated archival papers (`Unknown`) |
 | **Core / Elective Split** | **1,297 / 339** | 79.3% Core · 20.7% Elective |
-| **Build Modules / Time** | **35 / 118 ms** | Down from 490 modules after removing `gsap` and `motion` |
-| **Initial JS (gzipped)** | **106.8 kB** | Reduced **`-50%`** from 213.8 kB |
+| **Build Modules / Time** | **35 / 99 ms** | Down from 490 modules after removing `gsap` and `motion` |
+| **Initial JS (gzipped)** | **124.8 kB** | Includes static `Folder` & `BorderGlow` (`56.92 kB` app + `67.88 kB` React 19) |
 | **Logo Image Footprint** | **2.7 KB WebP** | Reduced **`-99.3%`** from original 390 KB PNG |
-| **Unused JS Audit (LH)** | **29–33 KiB** | Reduced **`-90.5%`** from 348 KiB (React 19 runtime only) |
+| **Service Worker Precache** | **`ymca-pyq-app-578ead9b`** | App shell + JS/font precache + up to 25 offline PDFs (`ymca-pyq-pdfs-v1`) |
 | **Real-User LCP (P50 / P75)** | **516 / 518 ms** | Nearly **5× faster** than Google's 2,500 ms "Good" target |
 | **Monthly Hosting Cost** | **$0 (Free)** | Unlimited static bandwidth & requests on Cloudflare Pages |
 
@@ -73,8 +73,10 @@ Every architectural choice favors **student speed, clarity, and reliability**:
   - Chunked pagination (`90` results per step)
   - Keyboard shortcuts (`/` to focus search, `Esc` to close modal or clear search)
 - **Clean History API URLs (No `#/`):** Routes use clean paths (`/`, `/about`, `/dept/mechanical`, `/branch/ECE`, `/branch/RAI/sem/1/all`), auto-upgrade legacy `#/...` links via `history.replaceState`, and safely encode literal slashes (e.g., `?subject=CAD%20%2F%20CAM`).
-- **In-Browser PDF Preview & Download:** Embedded PDF modal with `Open in tab`, `Download PDF` (lazy-loaded `SpecularButton` on desktop, native link on mobile), keyboard `Escape` dismissal, and focus restoration.
-- **Local Bookmarks:** Students can save papers locally via `localStorage` (`ymca-pyq-bookmarks-v1`) with zero accounts required.
+- **In-Browser PDF Preview & Download:** Embedded PDF modal with `Open in tab`, `Download PDF` (lazy-loaded `SpecularButton` on desktop, native link on mobile, zero duplicate fetch on download), keyboard `Escape` + phone/browser `Back` dismissal, proper `role="dialog"` + `aria-labelledby="modalPaperTitle"`, background `inert` trapping (`<header>`, `<main>`, `<footer>`, `.mobile-dock`, `.scroll-top-btn`), and focus restoration.
+- **PWA & Offline Support:** Installable web app (`manifest.webmanifest`, `icon-{180,192,512}.png`, `/about` install prompt row) with build-time JS/font precaching (`sw.js`, HTML-only app-route `/` caching) and network-first caching for up to **25 recently opened PDFs**.
+- **Local Bookmarks, Recently Opened & Exam Countdown:** Client-side `localStorage` persistence with zero accounts — saved bookmarks (`ymca-pyq-bookmarks-v1`, deterministic filename-hash IDs for new entries), Home **`Recently opened`** history, and optional **`End-Sem countdown`** widget (`today` → `+365 days`, profanity filter incl. English/Hinglish terms, RFC 5545 `DTSTAMP` `.ics` calendar export).
+- **Zero-Flicker Navigation & Motion:** Statically bundled `Folder` & `BorderGlow`, `BRANCH_META` frame-1 headers, `papers.json` preload, route-matched shimmer skeletons, native mobile pull-to-refresh, soft non-zoom fade transitions (`nav-soft-fade`), single-Tab decorative `Folder` icons, paused `LetterGlitch` while the PDF modal is open, and WebGL context-loss recovery.
 - **Adaptive Device Navigation:**
   - **Mobile Phones (`≤ 640px`):** Floating 4-tab bottom dock — `Back` | **`Home`** (house icon) | `Search` | `About`.
   - **Tablets (`≤ 1024px`):** Centered top pill nav — **`Home`** | `Search` | `About`.
@@ -105,7 +107,7 @@ Every architectural choice favors **student speed, clarity, and reliability**:
 | :---: | :---: | :---: |
 | ![Tablet Dark Mode](./assets/report-tablet-dark.png) | ![Mobile Dark Mode](./assets/report-mobile-dark.png) | ![Mobile Light Mode](./assets/report-mobile-light.png) |
 
-*(Note: Desktop Light and Mobile Light captures show the UI immediately prior to the `Depts → Home` label swap; Desktop Dark, Tablet Dark, and Mobile Dark captures are from the exact live commit `54b63ad`.)*
+*(Note: Visual captures below were taken during the initial release milestone `54b63ad`; the UI layout and themes remain consistent with subsequent PWA, transition, accessibility, and Agentic Browsing updates.)*
 
 ---
 
@@ -119,10 +121,11 @@ flowchart TD
   Maintainer["Maintainer Laptop (127.0.0.1 only)"]
 
   subgraph CF["Cloudflare Pages Edge (Public, 24/7, Free)"]
-    HTML["index.html (71.1 KB w/ Inlined CSS & Beacon)"]
+    HTML["index.html (89.2 KB w/ Inlined CSS & Beacon)"]
     Assets["/rb-assets/* (Immutable JS, Lazy Chunks, Fonts)"]
     Catalog["/data/papers.json (1,636 Records)"]
     PDFStore["/papers/* (1,636 PDFs, 1.65 GB)"]
+    SW["sw.js + manifest.webmanifest + llms.txt + /.well-known/*"]
     Beacon["Cloudflare Web Analytics (Cookieless)"]
   end
 
@@ -256,7 +259,7 @@ xychart-beta
 ### 6.6 Data Curation & Quality Assurance Pipeline
 1. **Initial DSpace Mirror (`scrape_all.py`):** Crawled all 14 JCBOSEUST DSpace handles, normalized OCR confusables and course codes (`CODE_TO_CANONICAL` + `CANONICAL_RULES`), cross-checked official `jcboseust.ac.in` syllabi, and isolated 23 valid undated/CBS/M.Tech papers in `Misc`.
 2. **Google Drive End-Sem Audit (3 Public Folders):** Scanned **436 folders / 1,925 unique files** with 0 errors. Strictly kept **End-Sem PYQs only** (discarding sessionals, notes, labs, solved guides, and wrong-university files). SHA-256 deduplicated against the existing archive, visually inspected all **112 candidate PDFs** via contact sheets, dropped duplicate scans, rotated 2 sideways Biology PDFs (`+90°` CW), and added **`+50` unique End-Sem PDFs** (`1,586 → 1,636`).
-3. **File Hygiene & Parity:** Removed `19` unindexed byte-identical duplicate PDFs and canonicalized every single path to exact disk case (`0` mismatches; `1,636 === 1,636 === 1,636`).
+3. **File Hygiene & Parity:** Removed `19` unindexed byte-identical duplicate PDFs, canonicalized every single path to exact disk case (`0` mismatches; `1,636 === 1,636 === 1,636`), reclassified `3` legacy `Environmental Chemistry` records into `Environmental Chemistry & Climate` (`env-5443-1`, `env-3967-1`, `env-2609-1`), and extracted `12` previously blank course codes (`EC-402/404/502/601/602`, `EE-IOT-501/601/602/701`, `EE-IOT-EL-701`).
 
 ---
 
@@ -265,20 +268,20 @@ xychart-beta
 | Layer | Technology | Version / Size | Purpose |
 | --- | --- | --- | --- |
 | **UI Framework** | React + ReactDOM | `19.3.1` (`67.9 kB` gz) | Component SPA (only runtime dependency) |
-| **Bundler** | Vite + `@vitejs/plugin-react` | `8.4.5` / `6.3.1` | 118 ms builds, `inlineMainCss()`, `preloadCriticalFonts()` |
-| **Animations** | Pure GPU CSS | `0 B` extra JS | Replaced `gsap` & `motion` entirely (3D flip, blink, route/modal fades) |
+| **Bundler** | Vite + `@vitejs/plugin-react` | `8.4.5` / `6.3.1` | 99 ms builds, `inlineMainCss()`, `preloadCriticalFonts()`, `injectSwPrecache()` |
+| **Animations** | Pure GPU CSS | `0 B` extra JS | Replaced `gsap` & `motion` entirely (3D flip, blink, soft fade/modal transitions) |
 | **Routing** | Native History API | `0 B` extra JS | Clean URLs without `#/`, auto-upgrade legacy hashes |
-| **Local Backend** | Python 3 stdlib (`server.py`) | `859` lines | HTTP `Range` PDFs, `do_HEAD`, gzip/`ETag`, `/admin` API |
-| **Crawler** | Python 3 (`scrape_all.py`) | `749` lines | DSpace scraper & subject normalizer (TLS verified) |
+| **Local Backend** | Python 3 stdlib (`server.py`) | `894` lines | HTTP `Range` PDFs, `do_HEAD`, gzip/`ETag`, `/admin` API, explicit `.well-known` allowlist |
+| **Crawler** | Python 3 (`scrape_all.py`) | `954` lines | DSpace scraper, override/tombstone preservation, shrink guards, atomic `.tmp` writes |
 | **Fonts** | Geist, JetBrains Mono, Nugget | Self-hosted (`121.7 kB` total) | Zero Google Fonts CDN calls; preloaded critical fonts |
 | **Hosting** | Cloudflare Pages | Free Static Tier | Global edge CDN, unlimited bandwidth & static requests |
 | **Analytics** | Cloudflare Web Analytics | Free, Cookieless | Privacy-first visits, pages, referrers, Core Web Vitals |
 
 **Dependencies Eliminated:** `gsap`, `motion`, `react-router-dom`, `three`, legacy root vanilla files (`index.html`, `about.html`, `app.js`), `theme-init.js` (inlined with SHA-256 CSP), and 26 unused UI components (`npm audit`: **0 vulnerabilities**).
 
-### Active Component Inventory (9 Total — Lazy-Split Where Beneficial)
-- **Eager (Loaded on `/`):** `LetterGlitch`, `TextType` (CSS blink/glide), `FlipCard` (CSS 3D Moon/Sun coin), `PillNav`, `SpotlightCard`, `Counter`.
-- **Lazy-Split (`React.lazy`):** `BorderGlow` (`1.75 kB` gz), `Folder` (`14.48 kB` gz, branch views only), `SpecularButton` (`3.94 kB` gz, desktop PDF modal only).
+### Active Component Inventory (9 Total — Static Zero-Flicker Shell + Lazy Modal Button)
+- **Eager (Loaded for zero-flicker navigation):** `LetterGlitch` (WebGL context recovery + modal pause), `TextType`, `FlipCard`, `PillNav`, `SpotlightCard` (hover/lit scroll gating), `Counter`, `BorderGlow`, `Folder` (`decorative` single Tab stop).
+- **Lazy-Split (`React.lazy`):** `SpecularButton` (`3.94 kB` gz, desktop PDF modal only).
 
 ---
 
@@ -307,14 +310,12 @@ xychart-beta
 
 ### 8.2 Full Lighthouse Audit Matrix
 
-| Run | Perf | A11y | Best Pract. | SEO | FCP | LCP | TBT | CLS | Render-Block | Image | Unused CSS | Unused JS |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: | ---: |
-| **Baseline Mobile** | 100 | 100 | 100 | 100 | 1.2 s | 1.2 s | 0 ms | 0.006 | `0` | `0.5` | `0` | 348 KiB |
-| **Pre-Diet Release (Mob)** | 100 | 100 | 100 | 100 | 0.9 s | 0.9 s | 0 ms | 0 | `0` | `0.5` | `0.5` | 106 KiB |
-| **Final Local Mobile** | **100** | **100** | **100** | **100** | **0.8 s** | **0.8 s** | **20 ms** | **0** | **`1`** | **`1`** | **`1`** | **33 KiB** |
-| **Final Local Desktop** | **100** | **100** | **100** | **100** | **0.4 s** | **0.4 s** | **0 ms** | **0** | **`1`** | **`1`** | **`1`** | **29 KiB** |
-| **Live Mobile** | **99** | **100** | **100** | **100** | **1.0 s** | **1.0 s** | **110 ms** | **0** | **`1`** | **`1`** | **`1`** | **33 KiB** |
-| **Live Desktop** | **100** | **100** | **100** | **100** | **0.5 s** | **0.5 s** | **0 ms** | **0** | **`1`** | **`1`** | **`1`** | **29 KiB** |
+| Run | Perf | A11y | Best Pract. | SEO | Agentic | FCP | LCP | TBT | CLS | SI |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Baseline Mobile** | 100 | 100 | 100 | 100 | — | 1.2 s | 1.2 s | 0 ms | 0.006 | 2.4 s |
+| **Final Local Mobile (`4881493`)** | **100** | **100** | **100** | **100** | **100** | **0.8 s** | **0.8 s** | **0 ms** | **0** | **1.3 s** |
+| **Live Mobile (`c2ff1ee`)** | **100** | **100** | **100** | **100** | **100** | **1.0 s** | **1.0 s** | **70 ms** | **0** | **2.2 s** |
+| **Live Desktop (`c2ff1ee`)** | **100** | **100** | **100** | **100** | **100** | **0.6 s** | **0.6 s** | **0 ms** | **0** | **0.6 s** |
 
 ### 8.3 Key Engineering Wins
 1. **Eliminated `gsap` & `motion`:** Rewrote `TextType`, `FlipCard`, route transitions, and modal transitions in pure CSS — shrank build from `490 → 35` modules and halved initial gzipped JS (`213.8 kB → 106.8 kB`).
@@ -348,14 +349,14 @@ Both color themes were mathematically verified with `colorjs.io` (OKLCH + WCAG 2
 
 ## 10. Security, Privacy & Reliability
 
-- **Zero Public Backend Exposure:** Cloudflare Pages hosts only static read-only files (`_headers`, `assets/`, `data/`, `index.html`, `papers/`, `rb-assets/`, `robots.txt`). `server.py`, `admin.html`, `admin.js`, and `admin_config.json` are never uploaded.
+- **Zero Public Backend Exposure:** Cloudflare Pages hosts only static read-only files (`_headers`, `assets/`, `data/`, `index.html`, `llms.txt`, `manifest.webmanifest`, `papers/`, `rb-assets/`, `robots.txt`, `sw.js`, `.well-known/{ard,ai-catalog}.json`). `server.py`, `admin.html`, `admin.js`, and `admin_config.json` are never uploaded.
 - **Hardened Local Admin (`server.py`):**
-  - Binds strictly to `127.0.0.1`.
-  - Salted **PBKDF2-SHA256 (`600,000` iterations)** passcode hash in gitignored `admin_config.json` (`chmod 0600`).
-  - **HMAC-SHA256** expiring bearer tokens (`24h` TTL) with `tokenVersion` revocation on logout and passcode rotation.
-  - Login rate limiting (`10` failures / `60s`), `%PDF` magic-byte upload validation, `25 MB` cap, case-insensitive static allowlist against APFS bypass, and `os.path.realpath` traversal containment.
-- **Security Headers (`_headers` + `server.py`):** `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and strict local CSP with SHA-256 hash for inline theme initialization.
-- **Zero Secret Leaks / Zero Public Admin Mentions:** Verified `0` plaintext passcode occurrences and `0` matches for `admin` in `ui/src/`.
+  - Binds strictly to `127.0.0.1`; works cleanly on fresh installs (`read_index_safe()`).
+  - Salted **PBKDF2-SHA256 (`600,000` iterations)** passcode hash in gitignored `admin_config.json` (`chmod 0600`), exact whitespace handling on save/login/`--set-password`, HTTP `409` on change while `YMCA_PYQ_ADMIN_KEY` is set, and `isDefaultPassword: True` for generated defaults.
+  - **HMAC-SHA256** expiring bearer tokens (`24h` TTL) with UTF-8 `compare_digest` and `tokenVersion` revocation on logout and passcode rotation.
+  - Atomic login rate limiting (`10` failures / `60s`), `%PDF` magic-byte upload validation, `25 MB` cap, branch-scoped `removed` tombstones on delete, case-insensitive static allowlist against APFS bypass, explicit `.well-known` allowlist (blocking other hidden files), and `os.path.realpath` traversal containment.
+- **Security Headers (`_headers` + `server.py`):** Production & local `Content-Security-Policy` (allowing `'self'`, SHA-256 inline theme-init script, `'unsafe-inline'` styles, and Cloudflare Web Analytics origins in production), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+- **Repository Privacy:** `.wrangler/` is gitignored and removed from HEAD (`9c406c0`; older pre-`9c406c0` commits remain in history if public, containing no tokens/passcodes). Zero plaintext passcode occurrences and zero `admin` matches in `ui/src/`.
 - **Student Privacy:** Cookieless Cloudflare Web Analytics — zero cookies, zero fingerprinting, zero login, zero personal data collected.
 
 ---
@@ -366,11 +367,11 @@ Both color themes were mathematically verified with `colorjs.io` (OKLCH + WCAG 2
 | --- | --- | --- | --- |
 | **Bandwidth & PDF Downloads** | **Unlimited** | All `1,636` PDFs | Unlimited |
 | **Static Visitor Requests** | **Unlimited** | Pure static SPA | Unlimited |
-| **Files per Deployment** | `20,000` files | `1,654` files | **~18,346 files** |
+| **Files per Deployment** | `20,000` files | `1,658` files | **~18,342 files** |
 | **Max Single File Size** | `25 MiB` | `7.05 MB` largest PDF | **~18 MB margin** |
 | **Account Projects** | `100` projects | `2` (`ymca-pyq`, `ymca-rai`) | `98` projects |
 
-- **Production Link:** https://ymca-pyq.pages.dev *(permanent, points automatically to latest deployment `ff77a654` from commit `54b63ad`)*.
+- **Production Link:** https://ymca-pyq.pages.dev *(permanent, points automatically to latest deployment from `c75f80f` with patched `papers.json` synced)*.
 - **Cloudflare Web Analytics:** Enabled on `ymca-pyq` (`site_tag: f3aa031f93e44c03ba7a34b0983f43a8`) — persists automatically across every future deployment.
 - **Repository Hygiene:** Duplicate Vercel project disconnected/deleted; obsolete `pyqrai` Cloudflare project removed (only `ymca-pyq` and `ymca-rai` remain); repo-local Git author set to `Pushkar07-cloud`.
 - **Availability:** 24/7 global edge serving with zero sleep mode, zero cold starts, and zero reliance on the maintainer's laptop being online.
@@ -391,7 +392,13 @@ Both color themes were mathematically verified with `colorjs.io` (OKLCH + WCAG 2
 | `51c8841` | Clean History API URLs (no `#/`), `CAD / CAM` route fix, reduced-motion comma, titles |
 | `b28e16e` | Removed `gsap`/`motion`, inlined CSS & theme-init, pruned 19 duplicate PDFs & unused files |
 | `9606490` / `7783730` | Complete `README.md` sync with `1,636`-paper archive, pure CSS stack, and live metrics |
-| **`54b63ad`** *(Live)* | Mobile/tablet **`Home`** icon & label (keeping **`Departments`** on desktop), Web Analytics live |
+| `54b63ad` | Mobile/tablet **`Home`** icon & label (keeping **`Departments`** on desktop), Web Analytics live |
+| `173e6ba` | PWA offline support, `Recently opened`, `End-Sem countdown`, zero-flicker refresh & nav |
+| `5827e47` | Exam countdown date bounds, English/Hinglish profanity filter, pruned dead CSS |
+| `bd1eff6` / `30c75c7` | Native mobile pull-to-refresh, soft non-zoom fade transitions, tighter Home top spacing |
+| `9c406c0` / `12994b6` / `dfb3655` | Multi-round audit hardening across `scrape_all.py`, `server.py`, `sw.js`, CSP, `.wrangler` untracking, branch-scoped tombstones |
+| `4881493` / `e281ea2` | `SpotlightCard` scroll/effect rAF fix, `LetterGlitch` WebGL recovery & modal pause, single-Tab `Folder`, `inert` PDF dialog |
+| `c2ff1ee` / `36d4bf5` / **`c75f80f`** *(Live)* | `llms.txt` (count-free) + ARD v0.91 manifests (`100` Agentic Browsing), explicit local `.well-known` allowlist |
 
 ---
 
@@ -401,14 +408,13 @@ Both color themes were mathematically verified with `colorjs.io` (OKLCH + WCAG 2
 - **`Nugget` display font license:** Personal-use license (`20.2 KB` `.ttf`); swap for an SIL OFL / licensed condensed font if ever commercialized.
 - **Historical Drive PDF quirks:** Two 2022 Biology scans (`002302`, `003505`) print "Total Pages: 3" but contain 2 pages in source Drive; one 2019 PPS paper (`300112`) is formatted as a complete 2-up booklet spread (`[P4|P1]`, `[P3|P2]`).
 - **Ad-blocker undercounting:** Client-side Web Analytics beacons may be skipped by aggressive ad-blockers (raw edge request counts remain visible under Cloudflare Pages **Metrics**).
-- **Live `agentic-browsing` audit (`50`):** Cloudflare Pages' SPA fallback returns `200` HTML for `/llms.txt` and `/.well-known/ai-catalog.json` instead of `404`.
+- **Separate PDF/data backups:** `.gitignore` excludes `papers/` (`1.6G`) and `data/` (`948K`); maintain an off-device backup separately from GitHub.
+- **Exam countdown short-token filter:** Short Hinglish tokens (`mc`/`bc`, etc.) remain blocked by design to prevent profanity in exam labels.
 
 ### Recommended Future Enhancements
 1. **Expand End-Sem Coverage:** Continue adding newly released 2026+ End-Sem papers (especially `ELX` and Semester 8) via the local `/admin` studio.
-2. **Offline PWA Support:** Add a service worker + web app manifest for installable home-screen access and offline caching of viewed PDFs.
-3. **Optional `llms.txt` / Static 404 Rules:** Add a real concise `llms.txt` to bring live `agentic-browsing` back to `100`.
-4. **Custom Domain (Optional):** Attach a custom `.in` / `.com` domain to Cloudflare Pages if desired (free SSL + unlimited bandwidth included).
-5. **Accessibility Check:** Run real-device VoiceOver/TalkBack and 200% zoom regression checks on each major UI revision.
+2. **Custom Domain (Optional):** Attach a custom `.in` / `.com` domain to Cloudflare Pages if desired (free SSL + unlimited bandwidth included).
+3. **Accessibility Check:** Run real-device VoiceOver/TalkBack and 200% zoom regression checks on each major UI revision.
 
 ---
 
