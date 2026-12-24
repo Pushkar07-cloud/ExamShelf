@@ -74,8 +74,8 @@ def _get_gzip_bytes(path: str, mtime_ns: int, fsize: int) -> bytes:
 CSP_HEADER = (
     "default-src 'self'; "
     "script-src 'self' 'sha256-vqOD6lwyqPfttcTfy6R1ZoqKcKAynkb3cRw5Cs4X8vA='; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-    "font-src 'self' https://fonts.gstatic.com; "
+    "style-src 'self' 'unsafe-inline'; "
+    "font-src 'self'; "
     "img-src 'self' data:; "
     "connect-src 'self'; "
     "frame-src 'self'; "
@@ -107,25 +107,18 @@ def _prune_login_failures_locked(now: float) -> None:
             LOGIN_FAILURES.pop(k, None)
 
 
-def _check_login_rate_limit(ip: str) -> bool:
+def _reserve_login_attempt(ip: str) -> bool:
+    """Atomically check and reserve a login attempt slot so parallel guesses cannot bypass the limit."""
     now = time.monotonic()
     with LOGIN_LOCK:
         _prune_login_failures_locked(now)
         hits = [t for t in LOGIN_FAILURES.get(ip, []) if now - t < LOGIN_WINDOW_SECONDS]
-        if hits:
+        if len(hits) >= LOGIN_MAX_FAILURES:
             LOGIN_FAILURES[ip] = hits
-        else:
-            LOGIN_FAILURES.pop(ip, None)
-        return len(hits) < LOGIN_MAX_FAILURES
-
-
-def _record_login_failure(ip: str) -> None:
-    now = time.monotonic()
-    with LOGIN_LOCK:
-        _prune_login_failures_locked(now)
-        hits = [t for t in LOGIN_FAILURES.get(ip, []) if now - t < LOGIN_WINDOW_SECONDS]
+            return False
         hits.append(now)
         LOGIN_FAILURES[ip] = hits
+        return True
 
 
 def _clear_login_failures(ip: str) -> None:
@@ -221,7 +214,7 @@ def ensure_admin_config(override_password: str | None = None, bump_token_version
             "passHash": _pbkdf2_hash(initial_pass, salt, PBKDF2_ITERATIONS),
             "signingSecret": secrets.token_hex(32),
             "tokenVersion": next_version,
-            "isDefaultPassword": False,
+            "isDefaultPassword": generated_pass is not None,
             "updatedAt": datetime.now(timezone.utc).isoformat(),
         }
         _write_admin_config_atomic(cfg)
@@ -232,7 +225,7 @@ def verify_password(password: str) -> bool:
     cfg, _ = ensure_admin_config()
     iters = int(cfg.get("iterations", LEGACY_PBKDF2_ITERATIONS))
     cand = _pbkdf2_hash(password, cfg["salt"], iters)
-    return hmac.compare_digest(cand, cfg["passHash"])
+    return hmac.compare_digest(cand.encode("utf-8"), str(cfg["passHash"]).encode("utf-8"))
 
 
 def issue_token() -> tuple[str, int]:
@@ -266,7 +259,7 @@ def verify_token(token: str | None) -> bool:
         return False
     payload = f"{role}:{ver_str}:{exp_str}:{nonce}"
     expected = hmac.new(cfg["signingSecret"].encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(sig, expected)
+    return hmac.compare_digest(sig.encode("utf-8"), expected.encode("utf-8"))
 
 
 def read_index_safe() -> dict:
@@ -422,6 +415,10 @@ class PYQHandler(BaseHTTPRequestHandler):
 
         if req_path == "/api/health":
             self._send_json(HTTPStatus.OK, {"ok": True})
+            return
+
+        if req_path.lower() == "/data/papers.json" and not os.path.isfile(INDEX_PATH):
+            self._send_json(HTTPStatus.OK, read_index_safe())
             return
 
         # Strict allowlist routing (eliminates case-insensitive APFS denylist bypass)
@@ -618,7 +615,7 @@ class PYQHandler(BaseHTTPRequestHandler):
 
         if req_path == "/api/admin/login":
             client_ip = self.client_address[0] if self.client_address else "local"
-            if not _check_login_rate_limit(client_ip):
+            if not _reserve_login_attempt(client_ip):
                 self._send_json(HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": "Too many failed attempts. Wait 60 seconds and try again."})
                 return
             try:
@@ -630,7 +627,6 @@ class PYQHandler(BaseHTTPRequestHandler):
                 return
             password = str(body.get("password", ""))
             if not verify_password(password):
-                _record_login_failure(client_ip)
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Incorrect admin passcode"})
                 return
             _clear_login_failures(client_ip)
@@ -648,6 +644,9 @@ class PYQHandler(BaseHTTPRequestHandler):
         if req_path == "/api/admin/password":
             if not self._require_admin():
                 return
+            if os.environ.get("YMCA_PYQ_ADMIN_KEY"):
+                self._send_json(HTTPStatus.CONFLICT, {"ok": False, "error": "Passcode is locked by YMCA_PYQ_ADMIN_KEY environment variable. Unset it to change the passcode here."})
+                return
             try:
                 body = json.loads(self._read_body(16 * 1024).decode("utf-8"))
                 if not isinstance(body, dict):
@@ -659,9 +658,9 @@ class PYQHandler(BaseHTTPRequestHandler):
             if not verify_password(current_pw):
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Current passcode is incorrect"})
                 return
-            new_pw = str(body.get("newPassword", "")).strip()
-            if len(new_pw) < MIN_PASSCODE_LENGTH:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Passcode must be at least {MIN_PASSCODE_LENGTH} characters"})
+            new_pw = str(body.get("newPassword", ""))
+            if len(new_pw.strip()) < MIN_PASSCODE_LENGTH:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Passcode must be at least {MIN_PASSCODE_LENGTH} non-space characters"})
                 return
             ensure_admin_config(override_password=new_pw)
             token, exp = issue_token()

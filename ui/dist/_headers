@@ -3,6 +3,7 @@
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-vqOD6lwyqPfttcTfy6R1ZoqKcKAynkb3cRw5Cs4X8vA=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-src 'self'; object-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'self'
 
 /rb-assets/*
   Cache-Control: public, max-age=31536000, immutable

@@ -193,7 +193,6 @@ TYPO_FIXES = {
     "statstical": "statistical",
     "scince": "science",
     "engineeing": "engineering",
-    "mechanism": "mechanics",
     "msme": "mems",
     "reappear": "",
     "re-appear": "",
@@ -273,11 +272,11 @@ CANONICAL_RULES = [
     ("Mathematics for Data Science", "math-data-science", ["mathematics for data science"]),
     ("Statistics-I", "statistics-1", [r"\bstatistics[-\s]*(?:i|1)\b"]),
     ("Statistics-II", "statistics-2", [r"\bstatistics[-\s]*(?:ii|2)\b"]),
-    ("Environmental Chemistry & Climate", "environmental-chemistry", ["environmental soil chemistry", "atmospheric chemistry"]),
+    ("Environmental Chemistry & Climate", "environmental-chemistry", ["environmental soil chemistry", "atmospheric chemistry", "environmental chemistry"]),
     ("Chemistry", "chemistry", ["chemistry"]),
     ("Physics (Waves, Optics & Electromagnetism)", "physics-waves-em", ["waves and optics", "wave and optics", "electromagnetism", "electromagnetic theory"]),
     ("Physics (Mechanics)", "physics-mechanics", ["physics (mechanics)", "mechanics & optics", "bsc101b", "phu-145"]),
-    ("Physics (Semiconductor & Optics)", "physics-semi", ["semiconductor physics", "optoelectronics", "laser"]),
+    ("Physics (Semiconductor & Optics)", "physics-semi", ["semiconductor physics", "optoelectronics", "laser physics", "lasers and optics", "optics and laser", "laser and optics", "fiber optics and laser"]),
     ("Programming for Problem Solving", "pps", ["programming for problem solving", "problem solving", r"\bc programming\b"]),
     ("Programming in Python", "python-programming", ["programming in python"]),
     ("Data Analysis Using Python", "data-analysis-python", ["data analysis using python"]),
@@ -562,7 +561,7 @@ def clean_subject_and_key(raw_title: str) -> tuple[str, str]:
 
 def extract_code(title: str) -> str:
     codes = re.findall(
-        r"\b(?:PCC|PEC|BSC|BSCH|OEC|ESC|MC|VAC|AEC|HSMC|RAU|MTU|MEU|PHU|CHU|ELU|EEU|ECU|CEU|CDU|CSU|IOU|CVU|ENU|ECC|ECP|ECPEL|ELPC|ELPE|ELOE|OEL|EIEL|EEN|ECEL|CED|EED)[A-Z0-9/-]*\b",
+        r"\b(?:(?:EE-IOT|ELBS|EC|IT)-[A-Z0-9/-]*\d[A-Z0-9/-]*|(?:PCC|PEC|BSC|BSCH|OEC|ESC|MC|VAC|AEC|HSMC|RAU|MTU|MEU|PHU|CHU|ELU|EEU|ECU|CEU|CDU|CSU|IOU|CVU|ENU|ECC|ECP|ECPEL|ELPC|ELPE|ELOE|OEL|EIEL|EEN|ECEL|CED|EED)[A-Z0-9/-]*)\b",
         title,
         re.I,
     )
@@ -621,6 +620,22 @@ def discover_branch_handles(branch: dict) -> list[tuple[str, str, str]]:
     return items
 
 
+def _is_valid_pdf_file(path: str) -> bool:
+    try:
+        if not os.path.exists(path) or os.path.getsize(path) <= 1000:
+            return False
+        with open(path, "rb") as f:
+            return f.read(5) == b"%PDF-"
+    except OSError:
+        return False
+
+
+def _deterministic_paper_id(branch_id: str, hid: str, raw_name: str) -> str:
+    import hashlib
+    digest = hashlib.sha1(f"{branch_id}:{hid}:{raw_name}".encode("utf-8")).hexdigest()[:8]
+    return f"{branch_id.lower()}-{hid}-{digest}"
+
+
 def process_item(task: tuple[str, str, str]) -> list[dict]:
     b_id, item_handle, fallback_title = task
     out = []
@@ -661,20 +676,29 @@ def process_item(task: tuple[str, str, str]) -> list[dict]:
             rel_path = os.path.join("papers", b_id, sem_folder, slug_folder(subj), fname)
             out_path = os.path.join(ROOT, rel_path)
 
-            if os.path.exists(out_path) and os.path.getsize(out_path) > 1000:
+            if _is_valid_pdf_file(out_path):
                 sz = os.path.getsize(out_path)
             else:
                 os.makedirs(os.path.dirname(out_path), exist_ok=True)
                 data = fetch(BASE + p_href, binary=True)
                 if data[:5] != b"%PDF-":
                     continue
-                with open(out_path, "wb") as f:
-                    f.write(data)
+                tmp_file = out_path + ".tmp"
+                try:
+                    with open(tmp_file, "wb") as f:
+                        f.write(data)
+                    os.replace(tmp_file, out_path)
+                except Exception:
+                    try:
+                        os.remove(tmp_file)
+                    except OSError:
+                        pass
+                    raise
                 sz = len(data)
 
             out.append(
                 {
-                    "id": f"{b_id.lower()}-{hid}-{len(out)+1}",
+                    "id": _deterministic_paper_id(b_id, hid, raw_name),
                     "branchId": b_id,
                     "semester": sem,
                     "subject": subj,
@@ -697,9 +721,34 @@ def process_item(task: tuple[str, str, str]) -> list[dict]:
 
 
 def main():
+    import sys
+    allow_shrink = "--allow-shrink" in sys.argv[1:]
     t0 = time.time()
     os.makedirs(DATA_DIR, exist_ok=True)
     os.makedirs(PAPERS_DIR, exist_ok=True)
+    out_path = os.path.join(DATA_DIR, "papers.json")
+
+    prev_papers: list[dict] = []
+    if os.path.exists(out_path):
+        try:
+            with open(out_path, "r", encoding="utf-8") as f:
+                prev_json = json.load(f)
+            prev_papers = prev_json.get("papers", []) if isinstance(prev_json, dict) else []
+        except Exception as e:
+            print(f"[WARN] Could not read existing papers.json ({e}); aborting to avoid data loss.", flush=True)
+            sys.exit(1)
+
+    prev_by_path = {p.get("path"): p for p in prev_papers if p.get("path")}
+    prev_by_dspace = {
+        (p.get("dspaceUrl"), p.get("filename")): p
+        for p in prev_papers
+        if p.get("dspaceUrl") and p.get("filename")
+    }
+    preserved_manual = [
+        p for p in prev_papers
+        if p.get("uploadedByAdmin") or not p.get("dspaceUrl")
+    ]
+    prev_dspace_count = sum(1 for p in prev_papers if not p.get("uploadedByAdmin") and p.get("dspaceUrl"))
 
     print("=== Step 1: Discovering all B.Tech items across 14 communities ===", flush=True)
     all_tasks = []
@@ -720,29 +769,58 @@ def main():
             if done % 100 == 0 or done == len(uniq_tasks):
                 print(f"  Progress: {done}/{len(uniq_tasks)} items processed ({len(records)} PDFs ready) [{time.time()-t0:.1f}s]", flush=True)
 
-    records.sort(
+    if prev_dspace_count > 0 and len(records) < int(prev_dspace_count * 0.9) and not allow_shrink:
+        print(
+            f"[ABORT] Scraped DSpace count ({len(records)}) is below 90% of existing ({prev_dspace_count}). "
+            f"Keeping existing papers.json untouched (pass --allow-shrink to override).",
+            flush=True,
+        )
+        sys.exit(1)
+
+    # Preserve existing manual overrides (id, branchId, semester, subject, canonicalKey, title, courseCode, year, tier)
+    merged = []
+    seen_paths = set()
+    for r in records:
+        prev = prev_by_path.get(r["path"]) or prev_by_dspace.get((r.get("dspaceUrl"), r.get("filename")))
+        if prev:
+            for field in ("id", "branchId", "semester", "subject", "canonicalKey", "title", "courseCode", "year", "tier", "path"):
+                if prev.get(field) not in (None, ""):
+                    r[field] = prev[field]
+        if r["path"] not in seen_paths:
+            seen_paths.add(r["path"])
+            merged.append(r)
+
+    for p in preserved_manual:
+        if p.get("path") not in seen_paths:
+            seen_paths.add(p.get("path"))
+            merged.append(p)
+
+    merged.sort(
         key=lambda r: (
             r["branchId"],
             r["semester"] if r["semester"] > 0 else 99,
             r["subject"],
-            -int(r["year"]) if r["year"].isdigit() else 0,
+            -int(r["year"]) if str(r.get("year", "")).isdigit() else 0,
             r["id"],
         )
     )
 
     out_json = {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
-        "totalPapers": len(records),
+        "totalPapers": len(merged),
         "branches": BRANCHES,
-        "papers": records,
+        "papers": merged,
     }
-    out_path = os.path.join(DATA_DIR, "papers.json")
     tmp_path = out_path + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(out_json, f, indent=2, ensure_ascii=False)
     os.replace(tmp_path, out_path)
 
-    print(f"\nCOMPLETE in {time.time()-t0:.1f}s: {len(records)} PDFs indexed across {len(BRANCHES)} branches.", flush=True)
+    print(
+        f"\nCOMPLETE in {time.time()-t0:.1f}s: {len(merged)} PDFs indexed "
+        f"({len(preserved_manual)} admin/non-DSpace preserved) across {len(BRANCHES)} branches.",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

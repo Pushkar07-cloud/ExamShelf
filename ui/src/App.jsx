@@ -236,12 +236,14 @@ function downloadExamIcs(label, dateStr) {
   const next = toIsoDate(d).replace(/-/g, '');
   const safeRaw = hasProfanity(label) ? 'End-Sem Exams' : String(label || 'End-Sem Exams');
   const cleanLabel = safeRaw.replace(/[\r\n,;\\]/g, ' ').trim();
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//YMCA PYQ//End-Sem Countdown//EN',
     'BEGIN:VEVENT',
     `UID:ymca-pyq-${compact}@ymca-pyq.pages.dev`,
+    `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${compact}`,
     `DTEND;VALUE=DATE:${next}`,
     `SUMMARY:${cleanLabel} (JCBOSEUST YMCA)`,
@@ -790,6 +792,8 @@ export default function App() {
   const searchInputRef = useRef(null);
   const modalCloseRef = useRef(null);
   const lastFocusRef = useRef(null);
+  const modalHistoryRef = useRef(false);
+  const ignoreModalPopRef = useRef(false);
   const focusTimerRef = useRef(null);
   const scrollProgressRef = useRef(null);
   const folderHoverTimerRef = useRef(null);
@@ -951,13 +955,14 @@ export default function App() {
     setBookmarks((prev) => (prev.includes(paperId) ? prev.filter((id) => id !== paperId) : [paperId, ...prev]));
   }, []);
 
-  const recordRecent = useCallback((paper) => {
+  const recordRecent = useCallback((paper, opts = {}) => {
     if (!paper) return;
     if (paper.id) {
       setRecentIds((prev) => [paper.id, ...prev.filter((id) => id !== paper.id)].slice(0, 12));
     }
-    // Proactively cache the full PDF once (iframe viewers often issue Range requests that SW skips)
-    if (paper.path && 'serviceWorker' in navigator && navigator.onLine !== false) {
+    // Proactively cache full PDF only on Preview (iframe viewers send Range requests that SW skips;
+    // native Download already fetches the full file once without wasting mobile data)
+    if (opts.cachePdf && paper.path && 'serviceWorker' in navigator && navigator.onLine !== false) {
       const encoded = encodePath(paper.path);
       if (!cachedPdfPaths.has(encoded)) {
         fetch(encoded)
@@ -969,12 +974,17 @@ export default function App() {
 
   const openModal = useCallback((paper) => {
     lastFocusRef.current = document.activeElement;
+    if (!modalHistoryRef.current) {
+      try {
+        window.history.pushState({ ...(window.history.state || {}), ymcaModal: true }, '', window.location.href);
+        modalHistoryRef.current = true;
+      } catch {}
+    }
     setModalPaper(paper);
-    recordRecent(paper);
+    recordRecent(paper, { cachePdf: true });
   }, [recordRecent]);
 
-  const closeModal = useCallback(() => {
-    setModalPaper(null);
+  const restoreModalFocus = useCallback(() => {
     const prev = lastFocusRef.current;
     lastFocusRef.current = null;
     if (prev && typeof prev.focus === 'function') {
@@ -983,6 +993,20 @@ export default function App() {
       });
     }
   }, []);
+
+  const closeModal = useCallback(() => {
+    setModalPaper(null);
+    if (modalHistoryRef.current) {
+      modalHistoryRef.current = false;
+      ignoreModalPopRef.current = true;
+      try {
+        window.history.back();
+      } catch {
+        ignoreModalPopRef.current = false;
+      }
+    }
+    restoreModalFocus();
+  }, [restoreModalFocus]);
 
   useEffect(() => {
     let ticking = false;
@@ -1033,6 +1057,16 @@ export default function App() {
       window.history.replaceState(null, '', upgraded);
     }
     const onPop = () => {
+      if (ignoreModalPopRef.current) {
+        ignoreModalPopRef.current = false;
+        return;
+      }
+      if (modalHistoryRef.current) {
+        modalHistoryRef.current = false;
+        setModalPaper(null);
+        restoreModalFocus();
+        return;
+      }
       setHasNavigated(true);
       setRoute(parseRoute(window.location.pathname, window.location.hash, window.location.search));
       setBranchFilters([]);
@@ -1046,7 +1080,7 @@ export default function App() {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [restoreModalFocus]);
 
   useEffect(() => {
     clearTimeout(folderHoverTimerRef.current);

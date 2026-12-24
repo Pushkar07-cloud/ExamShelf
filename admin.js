@@ -373,12 +373,18 @@
         els.dropzoneMeta.textContent = "PDF up to 25 MB";
         els.uploadTitle.value = "";
         refreshSubjectSuggestions();
-        const portalUrl = `/#/branch/${encodeURIComponent(p.branchId)}/sem/${p.semester}/${encodeURIComponent(p.subject)}`;
+        let portalLink = null;
+        if (p.branchId && p.branchId !== "Common") {
+          const portalUrl = p.subject && p.subject.includes("/")
+            ? `/branch/${encodeURIComponent(p.branchId)}/sem/${p.semester}?subject=${encodeURIComponent(p.subject)}`
+            : `/branch/${encodeURIComponent(p.branchId)}/sem/${p.semester}/${encodeURIComponent(p.subject)}`;
+          portalLink = { href: portalUrl, label: "View on portal" };
+        }
         showFeedback(
           els.uploadFeedback,
           `Uploaded to ${p.branchId} · ${semShort(p.semester)} · ${p.subject}`,
           false,
-          { href: portalUrl, label: "View on portal" }
+          portalLink
         );
       } catch {
         showFeedback(els.uploadFeedback, "Upload request failed.", true);

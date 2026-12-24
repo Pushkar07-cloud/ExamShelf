@@ -1,5 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
 
 function preloadCriticalFonts() {
   return {
@@ -46,8 +49,41 @@ function inlineMainCss() {
   };
 }
 
+function injectSwPrecache() {
+  let outDir = 'dist';
+  let bundleAssets = [];
+  return {
+    name: 'inject-sw-precache',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    generateBundle(_opts, bundle) {
+      bundleAssets = Object.keys(bundle)
+        .filter((f) =>
+          /^rb-assets\/.*\.(?:js|css)$/.test(f) ||
+          /^rb-assets\/(nugget-almairatype|geist-latin-wght-normal|jetbrains-mono-latin-wght-normal)-.*\.(?:ttf|woff2)$/.test(f)
+        )
+        .sort()
+        .map((f) => `/${f}`);
+    },
+    closeBundle() {
+      const swPath = path.join(outDir, 'sw.js');
+      if (!fs.existsSync(swPath) || !bundleAssets.length) return;
+      const base = ['/', '/manifest.webmanifest', '/data/papers.json', '/assets/jcbust-logo.webp', '/assets/icon-192.png'];
+      const existingAssets = bundleAssets.filter((u) => fs.existsSync(path.join(outDir, u.slice(1))));
+      const merged = [...new Set([...base, ...existingAssets])];
+      const hash = crypto.createHash('sha256').update(existingAssets.join('|')).digest('hex').slice(0, 8);
+      const listCode = `const PRECACHE_URLS = [\n${merged.map((u) => `  '${u}',`).join('\n')}\n];`;
+      let src = fs.readFileSync(swPath, 'utf8');
+      src = src.replace(/const APP_CACHE = '[^']+';/, `const APP_CACHE = 'ymca-pyq-app-${hash}';`);
+      src = src.replace(/const PRECACHE_URLS = \[[\s\S]*?\];/, listCode);
+      fs.writeFileSync(swPath, src, 'utf8');
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), inlineMainCss(), preloadCriticalFonts()],
+  plugins: [react(), inlineMainCss(), preloadCriticalFonts(), injectSwPrecache()],
   base: '/',
   build: {
     outDir: 'dist',

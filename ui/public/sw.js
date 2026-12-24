@@ -1,4 +1,4 @@
-const APP_CACHE = 'ymca-pyq-app-v2';
+const APP_CACHE = 'ymca-pyq-app-v3';
 const PDF_CACHE = 'ymca-pyq-pdfs-v1';
 const MAX_CACHED_PDFS = 25;
 
@@ -9,6 +9,18 @@ const PRECACHE_URLS = [
   '/assets/jcbust-logo.webp',
   '/assets/icon-192.png',
 ];
+
+function isAppRoutePath(p) {
+  return (
+    p === '/' ||
+    p === '/about' ||
+    p === '/about/' ||
+    p === '/dept' ||
+    p.startsWith('/dept/') ||
+    p === '/branch' ||
+    p.startsWith('/branch/')
+  );
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -84,20 +96,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell navigations & papers.json catalog: network-first with offline cache fallback
-  if (req.mode === 'navigate' || path === '/data/papers.json' || path === '/manifest.webmanifest') {
+  // App shell HTML navigations & papers.json catalog: network-first with offline cache fallback
+  const isAppNav = req.mode === 'navigate' && isAppRoutePath(path);
+  if (isAppNav || path === '/data/papers.json' || path === '/manifest.webmanifest') {
     event.respondWith(
       fetch(req)
         .then((res) => {
           if (res.status === 200) {
-            const copy = res.clone();
-            const cacheKey = req.mode === 'navigate' ? '/' : req;
-            caches.open(APP_CACHE).then((cache) => cache.put(cacheKey, copy)).catch(() => {});
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (!isAppNav || ct.includes('text/html')) {
+              const copy = res.clone();
+              const cacheKey = isAppNav ? '/' : req;
+              caches.open(APP_CACHE).then((cache) => cache.put(cacheKey, copy)).catch(() => {});
+            }
           }
           return res;
         })
         .catch(async () => {
-          const hit = await caches.match(req.mode === 'navigate' ? '/' : req);
+          const hit = await caches.match(isAppNav ? '/' : req);
           return hit || Response.error();
         })
     );
