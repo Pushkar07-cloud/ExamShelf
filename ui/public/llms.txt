@@ -2,7 +2,7 @@
 
 > Static archive of B.Tech previous-year question papers for J.C. Bose University of Science and Technology, YMCA (Faridabad), organized by department, branch, semester, and subject with offline PWA caching.
 
-This site publishes 1,636 B.Tech question papers across 5 departments and 13 branches. All browsing, search, bookmarks, recently opened history, and the optional end-semester countdown run client-side without user accounts or server-side APIs.
+This site publishes B.Tech question papers across 5 departments and 13 branches. All browsing, search, bookmarks, recently opened history, and the optional end-semester countdown run client-side without user accounts or server-side APIs.
 
 ## Browse by Department
 
