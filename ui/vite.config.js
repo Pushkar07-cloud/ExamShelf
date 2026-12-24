@@ -72,7 +72,12 @@ function injectSwPrecache() {
       const base = ['/', '/manifest.webmanifest', '/data/papers.json', '/assets/jcbust-logo.webp', '/assets/icon-192.png'];
       const existingAssets = bundleAssets.filter((u) => fs.existsSync(path.join(outDir, u.slice(1))));
       const merged = [...new Set([...base, ...existingAssets])];
-      const hash = crypto.createHash('sha256').update(existingAssets.join('|')).digest('hex').slice(0, 8);
+      const hashInput = crypto.createHash('sha256').update(existingAssets.join('|'));
+      for (const staticUrl of ['/manifest.webmanifest', '/assets/jcbust-logo.webp', '/assets/icon-192.png']) {
+        const fp = path.join(outDir, staticUrl.slice(1));
+        if (fs.existsSync(fp)) hashInput.update(fs.readFileSync(fp));
+      }
+      const hash = hashInput.digest('hex').slice(0, 8);
       const listCode = `const PRECACHE_URLS = [\n${merged.map((u) => `  '${u}',`).join('\n')}\n];`;
       let src = fs.readFileSync(swPath, 'utf8');
       src = src.replace(/const APP_CACHE = '[^']+';/, `const APP_CACHE = 'ymca-pyq-app-${hash}';`);

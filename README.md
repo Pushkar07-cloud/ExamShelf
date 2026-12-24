@@ -112,13 +112,13 @@ PATH="/usr/local/bin:$PATH" npm run dev
 | `ui/dist/index.html` | `89.2 KB` (`17.21 kB` gz) | SPA shell with **inlined CSS** (incl. `Folder` & `BorderGlow`), **inlined SHA-256 theme-init script**, PWA tags, `papers.json` preload, and `Geist` + `JetBrains Mono` + `Nugget` font preloads |
 | `ui/dist/_headers` | `1,251 B` | Cloudflare Pages cache + security + CSP headers (`immutable` `/rb-assets/*`, `30d` `/assets/*`, `no-cache` HTML/manifest/SW, explicit types for `llms.txt` and `/.well-known/*`) |
 | `ui/dist/manifest.webmanifest` | `938 B` | PWA manifest (`any` + `maskable` `192`/`512` icons) |
-| `ui/dist/sw.js` | `3.9 KB` | Auto-versioned app-shell + JS/font precache (`ymca-pyq-app-578ead9b`) + HTML-only `/` caching + network-first PDF cache (`MAX_CACHED_PDFS = 25`) |
+| `ui/dist/sw.js` | `3.9 KB` | Auto-versioned app-shell + JS/font precache (`ymca-pyq-app-179e5ab5`, hashes icon/manifest bytes) + HTML-only `/` caching + network-first PDF cache (`MAX_CACHED_PDFS = 25`) |
 | `ui/dist/robots.txt` | `56 B` | Allows `/`, disallows `/api/` and `/admin` |
 | `ui/dist/llms.txt` | `1.5 KB` | Markdown summary + department/index links for LLM/agent discovery |
 | `ui/dist/.well-known/{ard,ai-catalog}.json` | `45 B` each | Valid empty ARD v0.91 manifests (`specVersion: "0.91"`, `entries: []`) avoiding SPA HTML fallback |
-| `ui/dist/assets/jcbust-logo.webp` | `2.7 KB` (`2,768 B`) | `64×66` alpha WebP served via `<picture>` (`-99.3%` vs original `390 KB` PNG) |
-| `ui/dist/assets/jcbust-logo.png` | `27.8 KB` | `124×128` PNG fallback + favicon |
-| `ui/dist/assets/icon-{180,192,512}.png` | `29.9 / 29.9 / 134.9 KB` | White-medallion `#0c0e12` Apple touch & PWA app icons |
+| `ui/dist/assets/jcbust-logo.webp` | `5.5 KB` (`5,486 B`) | `94×96` alpha WebP from original `1700×1745` crest (crisp at `3×` DPR) |
+| `ui/dist/assets/jcbust-logo.png` | `24.4 KB` | `125×128` PNG fallback + favicon from original `1700×1745` crest |
+| `ui/dist/assets/icon-{180,192,512}.png` | `31.2 / 33.9 / 128.2 KB` | Supersampled `#0c0e12` white-medallion Apple touch & PWA `any` icons from `1700×1745` original (+ `icon-{192,512}-maskable.png`: `29.4 / 113.6 KB`) |
 | `ui/dist/rb-assets/index-DxUYUd7e.js` | `174.1 KB` (`56.92 kB` gz) | App bundle incl. `Folder` & `BorderGlow` (zero skeleton swap, zero `gsap`/`motion`) |
 | `ui/dist/rb-assets/react-vendor-C3c38EsY.js` | `217.9 KB` (`67.88 kB` gz) | Split React `19.3.1` + ReactDOM |
 | `ui/dist/rb-assets/SpecularButton-Bywn9I0y.js` + `.css` | `9.1 KB` + `1.4 KB` | Lazy chunk (`3.94 kB` + `0.61 kB` gz; desktop modal only) |
