@@ -479,9 +479,10 @@ class PYQHandler(BaseHTTPRequestHandler):
             self._send_error_safe(HTTPStatus.FORBIDDEN, "Access denied")
             return
 
-        # Reject dotfiles/hidden segments inside allowed prefixes
+        # Reject dotfiles/hidden segments inside allowed prefixes (except explicit .well-known ARD manifests)
         rel_parts = os.path.relpath(target, allowed_root).split(os.sep)
-        if any(part.startswith(".") for part in rel_parts):
+        allow_well_known = req_lower in ("/.well-known/ard.json", "/.well-known/ai-catalog.json")
+        if not allow_well_known and any(part.startswith(".") for part in rel_parts):
             self._send_error_safe(HTTPStatus.NOT_FOUND, "Not found")
             return
 
