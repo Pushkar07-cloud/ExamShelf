@@ -185,6 +185,42 @@ button, a {
   }
 }
 
+/* React Bits-style circular View Transition theme reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+html.theme-vt-active *,
+html.theme-vt-active *::before,
+html.theme-vt-active *::after {
+  transition: none !important;
+}
+
+html.theme-fading,
+html.theme-fading body,
+html.theme-fading .navbar,
+html.theme-fading .footer,
+html.theme-fading .mobile-dock,
+html.theme-fading .rb-spot-card,
+html.theme-fading .rb-glow-card,
+html.theme-fading .sem-item,
+html.theme-fading .paper-card {
+  transition:
+    background-color 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 460ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

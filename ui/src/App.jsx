@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import LetterGlitch from './components/LetterGlitch.jsx';
 import PillNav from './components/PillNav.jsx';
 import FlipCard from './components/FlipCard.jsx';
@@ -799,6 +800,9 @@ export default function App() {
   const folderHoverTimerRef = useRef(null);
   const folderAnchorRef = useRef({ x: 0, y: 0, sem: null });
   const pendingSearchFocusRef = useRef(false);
+  const themeBtnWrapRef = useRef(null);
+  const themeVtRef = useRef(null);
+  const themeFadeTimerRef = useRef(null);
   const [hasNavigated, setHasNavigated] = useState(false);
   const bgLayerRef = useRef(null);
   const bgDpr = useMemo(() => (typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.25) : 1), []);
@@ -1088,7 +1092,84 @@ export default function App() {
     setHoveredSem(null);
   }, [route.page, route.deptId, route.branchId, route.sem]);
 
-  useEffect(() => () => clearTimeout(focusTimerRef.current), []);
+  useEffect(() => () => {
+    clearTimeout(focusTimerRef.current);
+    clearTimeout(themeFadeTimerRef.current);
+  }, []);
+
+  const handleThemeToggle = useCallback((nextLight) => {
+    const nextTheme = nextLight ? 'light' : 'dark';
+    if (nextTheme === theme) return;
+
+    const root = document.documentElement;
+    const applyThemeNow = () => {
+      root.setAttribute('data-theme', nextTheme);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', nextLight ? '#ededef' : '#0c0e12');
+      try { localStorage.setItem('ymca-pyq-theme', nextTheme); } catch {}
+      setTheme(nextTheme);
+    };
+
+    if (reducedMotion) {
+      applyThemeNow();
+      return;
+    }
+
+    // Fallback smooth cross-fade for browsers without the View Transitions API
+    if (typeof document.startViewTransition !== 'function') {
+      clearTimeout(themeFadeTimerRef.current);
+      root.classList.add('theme-fading');
+      applyThemeNow();
+      themeFadeTimerRef.current = setTimeout(() => {
+        root.classList.remove('theme-fading');
+      }, 500);
+      return;
+    }
+
+    // React Bits-style circular clip-path reveal radiating from the theme coin
+    try { themeVtRef.current?.skipTransition?.(); } catch {}
+    const rect = themeBtnWrapRef.current?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 36;
+    const y = rect ? rect.top + rect.height / 2 : 36;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    root.classList.add('theme-vt-active');
+    let vt;
+    try {
+      vt = document.startViewTransition(() => {
+        flushSync(applyThemeNow);
+      });
+    } catch {
+      root.classList.remove('theme-vt-active');
+      applyThemeNow();
+      return;
+    }
+    themeVtRef.current = vt;
+
+    vt.ready.then(() => {
+      root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 540,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        }
+      );
+    }).catch(() => {});
+
+    vt.finished.finally(() => {
+      if (themeVtRef.current === vt) themeVtRef.current = null;
+      root.classList.remove('theme-vt-active');
+    });
+  }, [theme, reducedMotion]);
 
   useEffect(() => {
     document.body.classList.toggle('modal-open', Boolean(modalPaper));
@@ -2493,13 +2574,13 @@ export default function App() {
               />
             </div>
 
-            <div className="nav-right">
+            <div className="nav-right" ref={themeBtnWrapRef}>
               <FlipCard
                 width={44}
                 height={44}
                 radius={22}
                 flipped={isLight}
-                onFlipChange={(next) => setTheme(next ? 'light' : 'dark')}
+                onFlipChange={handleThemeToggle}
                 axis="y"
                 flipOnClick={true}
                 draggable={false}

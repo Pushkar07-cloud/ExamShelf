@@ -1,4 +1,4 @@
-const APP_CACHE = 'ymca-pyq-app-179e5ab5';
+const APP_CACHE = 'ymca-pyq-app-119b7e2f';
 const PDF_CACHE = 'ymca-pyq-pdfs-v1';
 const MAX_CACHED_PDFS = 25;
 
@@ -8,13 +8,13 @@ const PRECACHE_URLS = [
   '/data/papers.json',
   '/assets/jcbust-logo.webp',
   '/assets/icon-192.png',
-  '/rb-assets/SpecularButton-Bywn9I0y.js',
+  '/rb-assets/SpecularButton-C7KRKwUF.js',
   '/rb-assets/SpecularButton-CQYUZBaD.css',
   '/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2',
-  '/rb-assets/index-DxUYUd7e.js',
+  '/rb-assets/index-CzdCnM45.js',
   '/rb-assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2',
   '/rb-assets/nugget-almairatype-GXQpihc2.ttf',
-  '/rb-assets/react-vendor-C3c38EsY.js',
+  '/rb-assets/react-vendor-DOy1PWUh.js',
 ];
 
 function isAppRoutePath(p) {
