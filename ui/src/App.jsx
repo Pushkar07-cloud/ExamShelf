@@ -2453,7 +2453,6 @@ export default function App() {
                 highlightColor={isLight ? '#09090b' : '#eef0f5'}
                 highlightTextColor={isLight ? '#ffffff' : '#0c0e12'}
                 collapse="never"
-                intro={false}
                 ariaLabel="Primary navigation"
               />
             </div>

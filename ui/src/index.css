@@ -479,9 +479,36 @@ button, a {
   position: relative;
 }
 
-.motion-stage.is-animated,
+/* Soft fade transition gated behind hasNavigated (never blank-flash on refresh or drop to opacity: 0) */
+@keyframes nav-soft-fade {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+
+@keyframes nav-soft-body {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+.motion-stage.is-animated {
+  animation: nav-soft-fade 400ms cubic-bezier(0.25, 0.8, 0.25, 1) backwards;
+}
+
 .body-stage.is-animated {
-  animation: none;
+  animation: nav-soft-body 360ms cubic-bezier(0.25, 0.8, 0.25, 1) backwards;
+}
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .motion-stage.is-animated {
+    animation: nav-soft-fade 500ms cubic-bezier(0.25, 0.8, 0.25, 1) backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-stage.is-animated,
+  .body-stage.is-animated {
+    animation: none;
+  }
 }
 
 .modal-backdrop {
@@ -541,8 +568,8 @@ button, a {
 }
 
 .main-wrap.is-home {
-  padding-top: clamp(32px, 4.6vh, 52px);
-  padding-bottom: clamp(40px, 5vh, 56px);
+  padding-top: clamp(20px, 2.6vh, 28px);
+  padding-bottom: clamp(32px, 4vh, 48px);
 }
 
 .reading-shell {
@@ -3264,8 +3291,9 @@ mark.search-hl {
   .nav-center {
     display: none;
   }
-  .main-wrap {
-    padding-top: 20px;
+  .main-wrap,
+  .main-wrap.is-home {
+    padding-top: 14px;
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
   .footer {
@@ -3446,7 +3474,7 @@ mark.search-hl {
 @media (max-height: 820px) and (min-width: 961px) {
   .main-wrap,
   .main-wrap.is-home {
-    padding-top: 24px;
+    padding-top: 20px;
     padding-bottom: 28px;
   }
   .page-header,
