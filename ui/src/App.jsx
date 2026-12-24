@@ -19,8 +19,24 @@ const initialPapersPromise = typeof window !== 'undefined'
 
 const HERO_PHRASES = [
   'B.Tech Question Papers',
-  'YMCA Exam Archive',
+  'ExamShelf · YMCA PYQs',
 ];
+
+function ExamShelfMark({ size = 28 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">
+      <rect width="100" height="100" rx="22" fill="#0F172A" />
+      <g transform="translate(50 50) scale(1.08) translate(-50 -51.3)">
+        <path d="M47.6 46.5C47.6 38.2 38.2 32.0 19.5 31.0C17.6 30.9 16.0 32.4 16.0 34.3V57.5C16.0 59.3 17.4 60.8 19.2 61.0C33.4 62.6 42.6 66.8 46.2 72.6C46.9 73.7 47.6 73.2 47.6 72.0V46.5Z" fill="#F8F6F0" />
+        <path d="M52.4 46.5C52.4 38.2 61.8 32.0 80.5 31.0C82.4 30.9 84.0 32.4 84.0 34.3V57.5C84.0 59.3 82.6 60.8 80.8 61.0C66.6 62.6 57.4 66.8 53.8 72.6C53.1 73.7 52.4 73.2 52.4 72.0V46.5Z" fill="#D4C9A8" />
+        <path d="M18.5 67.2C31.8 68.2 41.8 71.8 48.0 77.6" stroke="#F8F6F0" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M81.5 67.2C68.2 68.2 58.2 71.8 52.0 77.6" stroke="#D4C9A8" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M26.5 25.0C36.0 26.2 43.2 29.8 48.0 35.6" stroke="#F8F6F0" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M73.5 25.0C64.0 26.2 56.8 29.8 52.0 35.6" stroke="#D4C9A8" strokeWidth="3.2" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
 
 const GLITCH_COLORS_DARK = ['#3b4454', '#5692d1', '#73a3d8'];
 const GLITCH_COLORS_LIGHT = ['#71717a', '#0055a4', '#3b82f6'];
@@ -241,14 +257,14 @@ function downloadExamIcs(label, dateStr) {
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//YMCA PYQ//End-Sem Countdown//EN',
+    'PRODID:-//ExamShelf//End-Sem Countdown//EN',
     'BEGIN:VEVENT',
     `UID:ymca-pyq-${compact}@ymca-pyq.pages.dev`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${compact}`,
     `DTEND;VALUE=DATE:${next}`,
-    `SUMMARY:${cleanLabel} (JCBOSEUST YMCA)`,
-    'DESCRIPTION:Countdown tracked in YMCA PYQ (https://ymca-pyq.pages.dev)',
+    `SUMMARY:${cleanLabel} (ExamShelf)`,
+    'DESCRIPTION:Countdown tracked in ExamShelf (https://ymca-pyq.pages.dev)',
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');
@@ -1637,16 +1653,13 @@ export default function App() {
         <article className="about-shell">
           <div className="about-eyebrow">
             <span className="brand-seal is-sm">
-              <picture>
-                <source srcSet="/assets/jcbust-logo.webp" type="image/webp" />
-                <img src="/assets/jcbust-logo.png" alt="J.C. Bose University of Science and Technology, YMCA logo" width="18" height="18" loading="lazy" decoding="async" />
-              </picture>
+              <ExamShelfMark size={28} />
             </span>
-            <span>J.C. Bose University of Science &amp; Technology, YMCA</span>
+            <span>Unofficial Student Archive</span>
           </div>
-          <FitHeading className="about-title" mode="about">Independent archive for YMCA B.Tech papers</FitHeading>
+          <FitHeading className="about-title" mode="about">Past papers. Brighter prep.</FitHeading>
           <p className="about-para">
-            Previous year B.Tech question papers for J.C. Bose University of Science &amp; Technology, YMCA, hosted separately so they stay available when the college repository goes down. Browse by department, branch, semester folder, and subject, or pull matching papers from other branches under the same syllabus. Every PDF previews and downloads directly with no sign-in.
+            ExamShelf is an independent, student-built archive of previous year B.Tech question papers for students of J.C. Bose University, Faridabad — fast, organized, and free of logins or ads. Browse by department, branch, semester folder, and subject, with direct browser preview and downloads.
           </p>
           <div className="about-facts">
             <div><strong>13</strong><span>B.Tech branches</span></div>
@@ -1663,7 +1676,7 @@ export default function App() {
                 {isInstalled
                   ? 'Installed for quick full-screen access. Viewed PDFs stay cached offline.'
                   : installPrompt
-                    ? 'Pin YMCA PYQ to your phone home screen for one-tap access and offline PDFs.'
+                    ? 'Pin ExamShelf to your phone home screen for one-tap access and offline PDFs.'
                     : 'iPhone: Share → Add to Home Screen · Android: ⋮ → Install app. Viewed PDFs stay cached offline.'}
               </span>
             </div>
@@ -1673,12 +1686,18 @@ export default function App() {
               <button type="button" className="about-install-btn" onClick={handleInstallApp}>Install app</button>
             ) : null}
           </div>
+          <div className="about-disclaimer" role="note">
+            <strong>Disclaimer</strong>
+            <p>
+              Unofficial student-run archive — not affiliated with J.C. Bose University, YMCA. Papers are shared for study and removed promptly on request.
+            </p>
+          </div>
           <div className="about-signoff">
             <div className="about-credit-group">
               <span className="about-credit">Made by <strong>Pushkar Kataria</strong></span>
               <span className="about-role">Robotics &amp; AI · 3rd Year (2028 Batch)</span>
             </div>
-            <span className="crumb-mono" translate="no">JCBOSEUST · Faridabad</span>
+            <span className="crumb-mono" translate="no">Faridabad</span>
           </div>
         </article>
       </div>
@@ -2273,18 +2292,18 @@ export default function App() {
 
   useEffect(() => {
     if (isAbout) {
-      document.title = 'About — YMCA PYQ';
+      document.title = 'About — ExamShelf';
     } else if (hasQuery) {
-      document.title = `Search "${query.trim()}" — YMCA PYQ`;
+      document.title = `Search "${query.trim()}" — ExamShelf`;
     } else if (activeBranchMeta && route.sem !== null) {
-      if (route.subject) document.title = `${route.subject} (${activeBranchMeta.shortCode} ${semShort(route.sem)}) — YMCA PYQ`;
-      else document.title = `${activeBranchMeta.name} (${semShort(route.sem)}) — YMCA PYQ`;
+      if (route.subject) document.title = `${route.subject} (${activeBranchMeta.shortCode} ${semShort(route.sem)}) — ExamShelf`;
+      else document.title = `${activeBranchMeta.name} (${semShort(route.sem)}) — ExamShelf`;
     } else if (activeBranchMeta) {
-      document.title = `${activeBranchMeta.name} — YMCA PYQ`;
+      document.title = `${activeBranchMeta.name} — ExamShelf`;
     } else if (activeDept) {
-      document.title = `${activeDept.title} — YMCA PYQ`;
+      document.title = `${activeDept.title} — ExamShelf`;
     } else {
-      document.title = 'YMCA PYQ — JCBOSEUST B.Tech Question Papers';
+      document.title = 'ExamShelf — B.Tech Previous Year Question Papers';
     }
   }, [isAbout, hasQuery, query, activeBranchMeta, activeDept, route.sem, route.subject]);
 
@@ -2350,7 +2369,7 @@ export default function App() {
 
                 <div className="masthead-row">
                   <div>
-                    {isHome ? <div className="masthead-eyebrow">J.C. Bose University of Science &amp; Technology, YMCA</div> : null}
+                    {isHome ? <div className="masthead-eyebrow">Unofficial · Student-built for J.C. Bose University</div> : null}
                     {isHome ? (
                       <h1 className="masthead-title is-home is-font-nugget">
                         {reducedMotion ? (
@@ -2541,14 +2560,11 @@ export default function App() {
           <div className="container nav-inner">
             <button type="button" className="brand" onClick={goHome}>
               <span className="brand-seal">
-                <picture>
-                  <source srcSet="/assets/jcbust-logo.webp" type="image/webp" />
-                  <img src="/assets/jcbust-logo.png" alt="J.C. Bose University of Science and Technology, YMCA logo" width="28" height="28" decoding="async" fetchPriority="high" />
-                </picture>
+                <ExamShelfMark size={38} />
               </span>
               <span className="brand-text" translate="no">
-                <span className="brand-name">YMCA <span className="brand-name-muted">PYQ</span></span>
-                <span className="brand-tag">JCBOSEUST</span>
+                <span className="brand-name">Exam<span className="brand-name-muted">Shelf</span></span>
+                <span className="brand-tag">for YMCA PYQs</span>
               </span>
             </button>
 
@@ -2624,15 +2640,12 @@ export default function App() {
               <div className="footer-brand">
                 <button type="button" className="brand footer-brand-btn" onClick={goHome}>
                   <span className="brand-seal is-sm">
-                    <picture>
-                      <source srcSet="/assets/jcbust-logo.webp" type="image/webp" />
-                      <img src="/assets/jcbust-logo.png" alt="" width="20" height="20" loading="lazy" decoding="async" />
-                    </picture>
+                    <ExamShelfMark size={28} />
                   </span>
-                  <span className="brand-name" translate="no">YMCA <span className="brand-name-muted">PYQ</span></span>
+                  <span className="brand-name" translate="no">Exam<span className="brand-name-muted">Shelf</span></span>
                 </button>
                 <p className="footer-desc">
-                  B.Tech question papers for J.C. Bose University, YMCA
+                  Past papers. Brighter prep. Unofficial student-built archive for J.C. Bose University B.Tech students.
                 </p>
               </div>
               <div className="footer-col">
@@ -2652,7 +2665,7 @@ export default function App() {
               </div>
             </div>
             <div className="footer-bottom">
-              <span className="footer-meta">JCBOSEUST · Faridabad</span>
+              <span className="footer-meta">Unofficial · Not affiliated with JCBOSEUST, YMCA</span>
               <span className="footer-credit">Made by Pushkar Kataria</span>
             </div>
           </div>

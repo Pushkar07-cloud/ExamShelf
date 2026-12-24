@@ -69,11 +69,11 @@ function injectSwPrecache() {
     closeBundle() {
       const swPath = path.join(outDir, 'sw.js');
       if (!fs.existsSync(swPath) || !bundleAssets.length) return;
-      const base = ['/', '/manifest.webmanifest', '/data/papers.json', '/assets/jcbust-logo.webp', '/assets/icon-192.png'];
+      const base = ['/', '/manifest.webmanifest', '/data/papers.json', '/assets/examshelf-favicon.svg', '/assets/icon-192.png'];
       const existingAssets = bundleAssets.filter((u) => fs.existsSync(path.join(outDir, u.slice(1))));
       const merged = [...new Set([...base, ...existingAssets])];
       const hashInput = crypto.createHash('sha256').update(existingAssets.join('|'));
-      for (const staticUrl of ['/manifest.webmanifest', '/assets/jcbust-logo.webp', '/assets/icon-192.png']) {
+      for (const staticUrl of ['/manifest.webmanifest', '/assets/examshelf-favicon.svg', '/assets/icon-192.png']) {
         const fp = path.join(outDir, staticUrl.slice(1));
         if (fs.existsSync(fp)) hashInput.update(fs.readFileSync(fp));
       }
