@@ -1,4 +1,4 @@
-const APP_CACHE = 'ymca-pyq-app-119b7e2f';
+const APP_CACHE = 'ymca-pyq-app-4e208de4';
 const PDF_CACHE = 'ymca-pyq-pdfs-v1';
 const MAX_CACHED_PDFS = 25;
 
