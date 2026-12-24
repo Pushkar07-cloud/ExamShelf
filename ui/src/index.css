@@ -141,7 +141,6 @@ html {
   scrollbar-gutter: stable;
   scroll-padding-top: 80px;
   background: var(--bg);
-  overscroll-behavior-y: none;
 }
 
 body {

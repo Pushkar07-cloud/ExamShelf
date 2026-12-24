@@ -109,7 +109,7 @@ PATH="/usr/local/bin:$PATH" npm run dev
 ### 2.3 Latest Verified Production Build (`ui/dist/`, `vite v8.4.5`, `35` modules, `105ms`)
 | File | Disk Size | Notes |
 | --- | ---: | --- |
-| `ui/dist/index.html` | `88.7 KB` (`17.15 kB` gz) | SPA shell with **inlined CSS** (incl. `Folder` & `BorderGlow`), **inlined SHA-256 theme-init script**, PWA tags, `papers.json` preload, and `Geist` + `JetBrains Mono` + `Nugget` font preloads |
+| `ui/dist/index.html` | `88.7 KB` (`17.14 kB` gz) | SPA shell with **inlined CSS** (incl. `Folder` & `BorderGlow`), **inlined SHA-256 theme-init script**, PWA tags, `papers.json` preload, and `Geist` + `JetBrains Mono` + `Nugget` font preloads |
 | `ui/dist/_headers` | `677 B` | Cloudflare Pages cache + security headers (`immutable` `/rb-assets/*`, `30d` `/assets/*`, `no-cache` HTML/manifest/SW) |
 | `ui/dist/manifest.webmanifest` | `938 B` | PWA manifest (`any` + `maskable` `192`/`512` icons) |
 | `ui/dist/sw.js` | `3.2 KB` | App-shell precache + cache-first `/rb-assets/*` + network-first PDF offline cache (`MAX_CACHED_PDFS = 25`) |
@@ -117,7 +117,7 @@ PATH="/usr/local/bin:$PATH" npm run dev
 | `ui/dist/assets/jcbust-logo.webp` | `2.7 KB` (`2,768 B`) | `64×66` alpha WebP served via `<picture>` (`-99.3%` vs original `390 KB` PNG) |
 | `ui/dist/assets/jcbust-logo.png` | `27.8 KB` | `124×128` PNG fallback + favicon |
 | `ui/dist/assets/icon-{180,192,512}.png` | `29.9 / 29.9 / 134.9 KB` | White-medallion `#0c0e12` Apple touch & PWA app icons |
-| `ui/dist/rb-assets/index-S52bTUaj.js` | `172.9 KB` (`56.49 kB` gz) | App bundle incl. `Folder` & `BorderGlow` (zero skeleton swap, zero `gsap`/`motion`) |
+| `ui/dist/rb-assets/index-BnIR2TWM.js` | `172.9 KB` (`56.49 kB` gz) | App bundle incl. `Folder` & `BorderGlow` (zero skeleton swap, zero `gsap`/`motion`) |
 | `ui/dist/rb-assets/react-vendor-C3c38EsY.js` | `217.9 KB` (`67.88 kB` gz) | Split React `19.3.1` + ReactDOM |
 | `ui/dist/rb-assets/SpecularButton-Bywn9I0y.js` + `.css` | `9.1 KB` + `1.4 KB` | Lazy chunk (`3.94 kB` + `0.61 kB` gz; desktop modal only) |
 | `ui/dist/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2` | `29.4 KB` | Preloaded variable Geist `100–900` Latin |
