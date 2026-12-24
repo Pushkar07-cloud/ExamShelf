@@ -6,6 +6,8 @@ downloads every verified PDF into papers/<branchId>/Sem_<sem>/<subject>/,
 and generates data/papers.json with normalized subject & canonical equivalence keys.
 """
 
+from __future__ import annotations
+
 import concurrent.futures
 import html as html_lib
 import json
@@ -427,7 +429,7 @@ CANONICAL_RULES = [
     ("Disaster Preparedness & Management", "disaster-management", ["disaster preparedness", "disaster management"]),
     ("Surveying & Geomatics", "surveying", ["surveying", "geomatics", "geomatic engineering"]),
     ("GIS & Remote Sensing", "gis-remote-sensing", ["remote sensing", r"\bgis\b"]),
-    ("Soil Mechanics", "soil-mechanics", ["soil mechanics"]),
+    ("Soil Mechanics", "soil-mechanics", ["soil mechanics", "soil mechanism"]),
     ("Foundation Engineering", "foundation-engineering", ["foundation engineering"]),
     ("Geotechnical Engineering", "geotechnical-engineering", ["geotechnical engineering"]),
     ("Hydrology & Water Resources Engineering", "hydrology-water-resources", ["hydrology"]),
@@ -561,7 +563,7 @@ def clean_subject_and_key(raw_title: str) -> tuple[str, str]:
 
 def extract_code(title: str) -> str:
     codes = re.findall(
-        r"\b(?:(?:EE-IOT|ELBS|EC|IT)-[A-Z0-9/-]*\d[A-Z0-9/-]*|(?:PCC|PEC|BSC|BSCH|OEC|ESC|MC|VAC|AEC|HSMC|RAU|MTU|MEU|PHU|CHU|ELU|EEU|ECU|CEU|CDU|CSU|IOU|CVU|ENU|ECC|ECP|ECPEL|ELPC|ELPE|ELOE|OEL|EIEL|EEN|ECEL|CED|EED)[A-Z0-9/-]*)\b",
+        r"\b(?:EE-IOT-[A-Z0-9/-]*\d[A-Z0-9/-]*|(?:IT|EC|ELBS)-\d{3}(?:-[A-Z0-9]+)?(?!\d)|(?:PCC|PEC|BSC|BSCH|OEC|ESC|MC|VAC|AEC|HSMC|RAU|MTU|MEU|PHU|CHU|ELU|EEU|ECU|CEU|CDU|CSU|IOU|CVU|ENU|ECC|ECP|ECPEL|ELPC|ELPE|ELOE|OEL|EIEL|EEN|ECEL|CED|EED)[A-Z0-9/-]*)\b",
         title,
         re.I,
     )
@@ -636,7 +638,25 @@ def _deterministic_paper_id(branch_id: str, hid: str, raw_name: str) -> str:
     return f"{branch_id.lower()}-{hid}-{digest}"
 
 
-def process_item(task: tuple[str, str, str]) -> list[dict]:
+def _is_known_stale_classification(prev: dict, new_rec: dict) -> bool:
+    """Detect records whose saved classification matches a known previous classifier bug."""
+    low = (new_rec.get("title") or "").lower()
+    old_subj = prev.get("subject") or ""
+    old_key = prev.get("canonicalKey") or ""
+    if "environmental chemistry" in low and old_subj == "Chemistry":
+        return True
+    if "mechanism" in low and "mechanics" in old_subj.lower() and "soil" not in low:
+        return True
+    if "laser" in low and old_key == "physics-semi" and new_rec.get("canonicalKey") != "physics-semi":
+        return True
+    return False
+
+
+def process_item(
+    task: tuple[str, str, str],
+    prev_by_dspace: dict | None = None,
+    removed_keys: set | None = None,
+) -> list[dict]:
     b_id, item_handle, fallback_title = task
     out = []
     try:
@@ -667,16 +687,27 @@ def process_item(task: tuple[str, str, str]) -> list[dict]:
             )
         )
         hid = item_handle.split("/")[-1]
+        dspace_url = f"{BASE}/xmlui/handle/{item_handle}"
         for p_href in pdfs:
             raw_name = urllib.parse.unquote(p_href.split("/")[-1].split("?")[0])
             raw_name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", raw_name).strip() or f"paper_{hid}.pdf"
+            if removed_keys and (dspace_url, raw_name) in removed_keys:
+                continue
             stem, ext = os.path.splitext(raw_name)
             fname = f"{year}_{stem}_{hid}{ext or '.pdf'}"
             sem_folder = f"Sem_{sem}" if sem > 0 else "Misc"
             rel_path = os.path.join("papers", b_id, sem_folder, slug_folder(subj), fname)
             out_path = os.path.join(ROOT, rel_path)
 
-            if _is_valid_pdf_file(out_path):
+            prev = prev_by_dspace.get((dspace_url, raw_name)) if prev_by_dspace else None
+            prev_rel = prev.get("path") if prev else None
+            prev_abs = os.path.join(ROOT, prev_rel) if prev_rel else None
+
+            if prev_abs and _is_valid_pdf_file(prev_abs):
+                # Reuse existing local PDF (prevents downloading a duplicate copy when subject folder changes)
+                rel_path = prev_rel
+                sz = os.path.getsize(prev_abs)
+            elif _is_valid_pdf_file(out_path):
                 sz = os.path.getsize(out_path)
             else:
                 os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -710,7 +741,7 @@ def process_item(task: tuple[str, str, str]) -> list[dict]:
                     "filename": raw_name,
                     "path": rel_path.replace(os.sep, "/"),
                     "sizeBytes": sz,
-                    "dspaceUrl": f"{BASE}/xmlui/handle/{item_handle}",
+                    "dspaceUrl": dspace_url,
                     "uploadedByAdmin": False,
                     "tier": "core",
                 }
@@ -723,21 +754,27 @@ def process_item(task: tuple[str, str, str]) -> list[dict]:
 def main():
     import sys
     allow_shrink = "--allow-shrink" in sys.argv[1:]
+    reclassify = "--reclassify" in sys.argv[1:]
     t0 = time.time()
     os.makedirs(DATA_DIR, exist_ok=True)
     os.makedirs(PAPERS_DIR, exist_ok=True)
     out_path = os.path.join(DATA_DIR, "papers.json")
 
     prev_papers: list[dict] = []
+    removed_list: list[dict] = []
     if os.path.exists(out_path):
         try:
             with open(out_path, "r", encoding="utf-8") as f:
                 prev_json = json.load(f)
-            prev_papers = prev_json.get("papers", []) if isinstance(prev_json, dict) else []
+            if isinstance(prev_json, dict):
+                prev_papers = prev_json.get("papers", [])
+                if isinstance(prev_json.get("removed"), list):
+                    removed_list = [r for r in prev_json["removed"] if isinstance(r, dict) and r.get("dspaceUrl") and r.get("filename")]
         except Exception as e:
             print(f"[WARN] Could not read existing papers.json ({e}); aborting to avoid data loss.", flush=True)
             sys.exit(1)
 
+    removed_keys = {(r["dspaceUrl"], r["filename"]) for r in removed_list}
     prev_by_path = {p.get("path"): p for p in prev_papers if p.get("path")}
     prev_by_dspace = {
         (p.get("dspaceUrl"), p.get("filename")): p
@@ -748,7 +785,13 @@ def main():
         p for p in prev_papers
         if p.get("uploadedByAdmin") or not p.get("dspaceUrl")
     ]
-    prev_dspace_count = sum(1 for p in prev_papers if not p.get("uploadedByAdmin") and p.get("dspaceUrl"))
+    prev_dspace_papers = [p for p in prev_papers if not p.get("uploadedByAdmin") and p.get("dspaceUrl")]
+    prev_dspace_count = len(prev_dspace_papers)
+    prev_branch_counts: dict[str, int] = {}
+    for p in prev_dspace_papers:
+        bid = p.get("branchId")
+        if bid:
+            prev_branch_counts[bid] = prev_branch_counts.get(bid, 0) + 1
 
     print("=== Step 1: Discovering all B.Tech items across 14 communities ===", flush=True)
     all_tasks = []
@@ -762,30 +805,62 @@ def main():
 
     records = []
     done = 0
+    worker = lambda t: process_item(t, prev_by_dspace=prev_by_dspace, removed_keys=removed_keys)
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
-        for res in ex.map(process_item, uniq_tasks, chunksize=4):
+        for res in ex.map(worker, uniq_tasks, chunksize=4):
             done += 1
             records.extend(res)
             if done % 100 == 0 or done == len(uniq_tasks):
                 print(f"  Progress: {done}/{len(uniq_tasks)} items processed ({len(records)} PDFs ready) [{time.time()-t0:.1f}s]", flush=True)
 
-    if prev_dspace_count > 0 and len(records) < int(prev_dspace_count * 0.9) and not allow_shrink:
-        print(
-            f"[ABORT] Scraped DSpace count ({len(records)}) is below 90% of existing ({prev_dspace_count}). "
-            f"Keeping existing papers.json untouched (pass --allow-shrink to override).",
-            flush=True,
-        )
-        sys.exit(1)
+    # Shrink guards: abort if total OR any branch with >= 5 papers drops below 90%
+    if not allow_shrink:
+        if prev_dspace_count > 0 and len(records) < int(prev_dspace_count * 0.9):
+            print(
+                f"[ABORT] Scraped DSpace count ({len(records)}) is below 90% of existing ({prev_dspace_count}). "
+                f"Keeping existing papers.json untouched (pass --allow-shrink to override).",
+                flush=True,
+            )
+            sys.exit(1)
+        new_branch_counts: dict[str, int] = {}
+        for r in records:
+            bid = r.get("branchId")
+            if bid:
+                new_branch_counts[bid] = new_branch_counts.get(bid, 0) + 1
+        shrunk_branches = [
+            f"{bid}: {new_branch_counts.get(bid, 0)}/{cnt}"
+            for bid, cnt in sorted(prev_branch_counts.items())
+            if cnt >= 5 and new_branch_counts.get(bid, 0) < int(cnt * 0.9)
+        ]
+        if shrunk_branches:
+            print(
+                f"[ABORT] Branch count dropped below 90%: {', '.join(shrunk_branches)}. "
+                f"Keeping existing papers.json untouched (pass --allow-shrink to override).",
+                flush=True,
+            )
+            sys.exit(1)
 
-    # Preserve existing manual overrides (id, branchId, semester, subject, canonicalKey, title, courseCode, year, tier)
+    # Preserve existing manual overrides while allowing targeted classifier fixes (or full --reclassify)
     merged = []
     seen_paths = set()
+    reclassified_count = 0
     for r in records:
+        if (r.get("dspaceUrl"), r.get("filename")) in removed_keys:
+            continue
         prev = prev_by_path.get(r["path"]) or prev_by_dspace.get((r.get("dspaceUrl"), r.get("filename")))
         if prev:
-            for field in ("id", "branchId", "semester", "subject", "canonicalKey", "title", "courseCode", "year", "tier", "path"):
+            fix_class = reclassify or _is_known_stale_classification(prev, r)
+            if fix_class:
+                reclassified_count += 1
+            keep_fields = ("id", "branchId", "semester", "title", "year", "tier", "path") if fix_class else (
+                "id", "branchId", "semester", "subject", "canonicalKey", "title", "courseCode", "year", "tier", "path"
+            )
+            for field in keep_fields:
                 if prev.get(field) not in (None, ""):
                     r[field] = prev[field]
+            # Fill missing courseCode when newly extracted by improved regex
+            if not r.get("courseCode"):
+                r["courseCode"] = extract_code(r.get("title", ""))
         if r["path"] not in seen_paths:
             seen_paths.add(r["path"])
             merged.append(r)
@@ -811,6 +886,8 @@ def main():
         "branches": BRANCHES,
         "papers": merged,
     }
+    if removed_list:
+        out_json["removed"] = removed_list
     tmp_path = out_path + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(out_json, f, indent=2, ensure_ascii=False)
@@ -818,7 +895,8 @@ def main():
 
     print(
         f"\nCOMPLETE in {time.time()-t0:.1f}s: {len(merged)} PDFs indexed "
-        f"({len(preserved_manual)} admin/non-DSpace preserved) across {len(BRANCHES)} branches.",
+        f"({len(preserved_manual)} admin/non-DSpace preserved, {reclassified_count} reclassified, "
+        f"{len(removed_list)} removed tombstones kept) across {len(BRANCHES)} branches.",
         flush=True,
     )
 

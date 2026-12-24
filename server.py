@@ -820,6 +820,19 @@ class PYQHandler(BaseHTTPRequestHandler):
 
             data["papers"] = kept
             data["totalPapers"] = len(kept)
+            if target_rec.get("dspaceUrl") and target_rec.get("filename"):
+                removed = data.get("removed")
+                if not isinstance(removed, list):
+                    removed = []
+                entry = {"dspaceUrl": target_rec["dspaceUrl"], "filename": target_rec["filename"]}
+                if not any(
+                    isinstance(r, dict)
+                    and r.get("dspaceUrl") == entry["dspaceUrl"]
+                    and r.get("filename") == entry["filename"]
+                    for r in removed
+                ):
+                    removed.append(entry)
+                data["removed"] = removed
             data["generatedAt"] = datetime.now(timezone.utc).isoformat()
             write_index_atomic(data)
 
@@ -847,9 +860,9 @@ def main() -> None:
 
     if args.set_password:
         if len(args.set_password.strip()) < MIN_PASSCODE_LENGTH:
-            print(f"Passcode must be at least {MIN_PASSCODE_LENGTH} characters.")
+            print(f"Passcode must be at least {MIN_PASSCODE_LENGTH} non-space characters.")
             sys.exit(1)
-        ensure_admin_config(override_password=args.set_password.strip())
+        ensure_admin_config(override_password=args.set_password)
         print("Updated admin passcode.")
         return
 

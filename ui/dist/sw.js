@@ -34,7 +34,6 @@ self.addEventListener('install', (event) => {
     caches.open(APP_CACHE)
       .then((cache) => cache.addAll(PRECACHE_URLS))
       .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
   );
 });
 
