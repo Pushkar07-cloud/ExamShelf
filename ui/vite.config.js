@@ -60,8 +60,11 @@ function injectSwPrecache() {
     generateBundle(_opts, bundle) {
       bundleAssets = Object.keys(bundle)
         .filter((f) =>
-          /^rb-assets\/.*\.(?:js|css)$/.test(f) ||
-          /^rb-assets\/(nugget-almairatype|geist-latin-wght-normal|jetbrains-mono-latin-wght-normal)-.*\.(?:ttf|woff2)$/.test(f)
+          !/(PdfPreview|pdf\.worker|\/pdf-)/.test(f) &&
+          (
+            /^rb-assets\/.*\.(?:js|css)$/.test(f) ||
+            /^rb-assets\/(nugget-almairatype|geist-latin-wght-normal|jetbrains-mono-latin-wght-normal)-.*\.(?:ttf|woff2)$/.test(f)
+          )
         )
         .sort()
         .map((f) => `/${f}`);

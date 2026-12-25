@@ -10,6 +10,7 @@ import Folder from './components/Folder.jsx';
 import BorderGlow from './components/BorderGlow.jsx';
 
 const SpecularButton = lazy(() => import('./components/SpecularButton.jsx'));
+const PdfPreview = lazy(() => import('./components/PdfPreview.jsx'));
 const initialPapersPromise = typeof window !== 'undefined'
   ? fetch('/data/papers.json')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
@@ -961,7 +962,7 @@ export default function App() {
   const syncCachedPdfs = useCallback(async () => {
     if (typeof caches === 'undefined') return;
     try {
-      const cache = await caches.open('ymca-pyq-pdfs-v1');
+      const cache = await caches.open('ymca-pyq-pdfs-v2');
       const keys = await cache.keys();
       setCachedPdfPaths(new Set(keys.map((req) => new URL(req.url).pathname)));
     } catch {}
@@ -975,22 +976,12 @@ export default function App() {
     setBookmarks((prev) => (prev.includes(paperId) ? prev.filter((id) => id !== paperId) : [paperId, ...prev]));
   }, []);
 
-  const recordRecent = useCallback((paper, opts = {}) => {
+  const recordRecent = useCallback((paper) => {
     if (!paper) return;
     if (paper.id) {
       setRecentIds((prev) => [paper.id, ...prev.filter((id) => id !== paper.id)].slice(0, 12));
     }
-    // Proactively cache full PDF only on Preview (iframe viewers send Range requests that SW skips;
-    // native Download already fetches the full file once without wasting mobile data)
-    if (opts.cachePdf && paper.path && 'serviceWorker' in navigator && navigator.onLine !== false) {
-      const encoded = encodePath(paper.path);
-      if (!cachedPdfPaths.has(encoded)) {
-        fetch(encoded)
-          .then((res) => { if (res && res.ok) syncCachedPdfs(); })
-          .catch(() => {});
-      }
-    }
-  }, [cachedPdfPaths, syncCachedPdfs]);
+  }, []);
 
   const openModal = useCallback((paper) => {
     lastFocusRef.current = document.activeElement;
@@ -1001,7 +992,7 @@ export default function App() {
       } catch {}
     }
     setModalPaper(paper);
-    recordRecent(paper, { cachePdf: true });
+    recordRecent(paper);
   }, [recordRecent]);
 
   const restoreModalFocus = useCallback(() => {
@@ -2733,7 +2724,9 @@ export default function App() {
                   </div>
                 </div>
                 <div className="modal-body">
-                  <iframe src={encodePath(modalPaper.path)} title="PDF Preview" />
+                  <Suspense fallback={<div className="pdf-preview-status" role="status"><span className="pdf-spinner" aria-hidden="true" /><span>Loading PDF viewer…</span></div>}>
+                    <PdfPreview src={encodePath(modalPaper.path)} filename={modalPaper.filename} onLoaded={syncCachedPdfs} />
+                  </Suspense>
                 </div>
             </div>
           </div>

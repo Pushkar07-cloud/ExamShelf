@@ -1,5 +1,5 @@
 const APP_CACHE = 'ymca-pyq-app-v3';
-const PDF_CACHE = 'ymca-pyq-pdfs-v1';
+const PDF_CACHE = 'ymca-pyq-pdfs-v2';
 const MAX_CACHED_PDFS = 25;
 
 const PRECACHE_URLS = [

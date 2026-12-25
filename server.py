@@ -78,8 +78,9 @@ CSP_HEADER = (
     "font-src 'self'; "
     "img-src 'self' data:; "
     "connect-src 'self'; "
-    "frame-src 'self'; "
-    "object-src 'self'; "
+    "worker-src 'self'; "
+    "frame-src 'self' blob: data:; "
+    "object-src 'self' blob: data:; "
     "form-action 'self'; "
     "base-uri 'self'; "
     "frame-ancestors 'self'"
@@ -341,12 +342,14 @@ class PYQHandler(BaseHTTPRequestHandler):
         if str(args[0]).startswith(("POST ", "DELETE ", "PUT ")) or (len(args) >= 2 and str(args[1]).startswith(("4", "5"))):
             sys.stderr.write(f"[http] {msg}\n")
 
-    def _send_security_headers(self) -> None:
+    def _send_security_headers(self, *, is_pdf: bool = False) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        if not is_pdf:
+            self.send_header("X-Frame-Options", "SAMEORIGIN")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-        self.send_header("Content-Security-Policy", CSP_HEADER)
+        if not is_pdf:
+            self.send_header("Content-Security-Policy", CSP_HEADER)
 
     def _send_error_safe(self, status: int, message: str) -> None:
         self._send_json(status, {"ok": False, "error": message})
@@ -497,7 +500,7 @@ class PYQHandler(BaseHTTPRequestHandler):
             ctype = "application/manifest+json; charset=utf-8"
         elif target.endswith(".css"):
             ctype = "text/css; charset=utf-8"
-        elif target.endswith(".js"):
+        elif target.endswith((".js", ".mjs")):
             ctype = "text/javascript; charset=utf-8"
         elif target.endswith(".webp"):
             ctype = "image/webp"
@@ -535,7 +538,7 @@ class PYQHandler(BaseHTTPRequestHandler):
             self.send_response(HTTPStatus.NOT_MODIFIED)
             self.send_header("ETag", etag)
             self.send_header("Cache-Control", cache_control)
-            self._send_security_headers()
+            self._send_security_headers(is_pdf=req_lower.startswith("/papers/"))
             self.end_headers()
             return
 
@@ -597,7 +600,7 @@ class PYQHandler(BaseHTTPRequestHandler):
         if status == HTTPStatus.PARTIAL_CONTENT:
             self.send_header("Content-Range", f"bytes {start}-{end}/{fsize}")
         self.send_header("Cache-Control", cache_control)
-        self._send_security_headers()
+        self._send_security_headers(is_pdf=req_lower.startswith("/papers/"))
         self.end_headers()
 
         if self.command != "HEAD" and length > 0:
