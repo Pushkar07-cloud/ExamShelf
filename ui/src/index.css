@@ -2794,11 +2794,11 @@ mark.search-hl {
   letter-spacing: 0.012em;
 }
 
-/* Compact architectural 3-column Footer */
+/* Clean two-row architectural Footer */
 .footer {
   border-top: 1px solid var(--border);
   background: var(--footer-bg);
-  padding: 20px 0 max(16px, env(safe-area-inset-bottom));
+  padding: 24px 0 max(20px, env(safe-area-inset-bottom));
   font-size: var(--text-sm);
   color: var(--ink-3);
 }
@@ -2807,20 +2807,21 @@ mark.search-hl {
   background: var(--footer-bg);
 }
 
-.footer-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1.2fr);
-  gap: 20px 48px;
-  align-items: start;
+.footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 32px;
   padding-bottom: 18px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
 }
 
 .footer-brand {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
 }
 
 .footer-brand-btn {
@@ -2829,43 +2830,49 @@ mark.search-hl {
 }
 
 .footer-desc {
-  font-size: var(--text-sm);
-  line-height: 1.5;
+  font-size: var(--text-xs);
+  line-height: 1.4;
   color: var(--ink-3);
-  max-width: 38ch;
-  text-wrap: pretty;
+  letter-spacing: 0.01em;
 }
 
-.footer-col {
+.footer-links-wrap {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  align-items: flex-end;
+  gap: 8px;
 }
 
-.footer-col-title {
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--ink-2);
-  margin-bottom: 2px;
+.footer-primary-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
 }
 
 .footer-dept-links {
   display: flex;
-  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 18px;
+  justify-content: flex-end;
+  gap: 6px 16px;
 }
 
 .footer-link {
   border: 0;
   background: transparent;
   color: var(--ink-3);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   cursor: pointer;
-  padding: 0;
+  padding: 2px 0;
+  line-height: 1.4;
   transition: color 140ms var(--ease);
+}
+
+.footer-link.is-strong {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .footer-link:hover {
@@ -2877,13 +2884,13 @@ mark.search-hl {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 6px 16px;
   padding-top: 14px;
   font-size: var(--text-xs);
 }
 
-@media (max-width: 1360px) {
-  .footer-bottom {
+@media (min-width: 641px) and (max-width: 1360px) {
+  body:has(.scroll-top-btn.is-visible) .footer-bottom {
     padding-right: 60px;
   }
 }
@@ -2892,21 +2899,29 @@ mark.search-hl {
   .footer-bottom {
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: 6px;
     padding-right: 56px;
+  }
+  .footer-meta-dot {
+    display: none;
+  }
+  .footer-meta-seg {
+    display: block;
   }
 }
 
 .footer-meta {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
   color: var(--ink-3);
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .footer-credit {
   color: var(--ink-2);
   font-weight: 500;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 /* Modal */
@@ -3255,8 +3270,8 @@ mark.search-hl {
     border-radius: 8px;
   }
   .footer-link {
-    min-height: 28px;
-    padding: 3px 0;
+    min-height: 24px;
+    padding: 2px 0;
   }
   .icon-btn {
     min-width: 44px;
@@ -3408,14 +3423,22 @@ mark.search-hl {
     display: flex;
     justify-content: space-between;
   }
-  .footer-grid {
-    grid-template-columns: 1fr;
-    gap: 18px;
+  .footer-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 14px;
+  }
+  .footer-links-wrap {
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .footer-primary-links {
+    gap: 4px 18px;
   }
   .footer-dept-links {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 6px 16px;
+    justify-content: flex-start;
+    gap: 2px 14px;
   }
   .bento-grid .bento-btn,
   .bento-btn {
@@ -3547,7 +3570,7 @@ mark.search-hl {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
   .footer {
-    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+    padding: 20px 0 calc(96px + env(safe-area-inset-bottom));
   }
   /* Crisp 2-column compact folder grid on phones */
   .sem-grid {

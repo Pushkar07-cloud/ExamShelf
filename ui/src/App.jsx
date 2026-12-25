@@ -2580,27 +2580,22 @@ export default function App() {
 
         <footer className="footer" inert={Boolean(modalPaper)}>
           <div className="container">
-            <div className="footer-grid">
+            <div className="footer-top">
               <div className="footer-brand">
                 <button type="button" className="brand footer-brand-btn" onClick={goHome}>
                   <span className="brand-seal is-sm">
-                    <ExamShelfMark size={28} />
+                    <ExamShelfMark size={26} />
                   </span>
                   <span className="brand-name" translate="no">Exam<span className="brand-name-muted">Shelf</span></span>
                 </button>
-                <p className="footer-desc">
-                  Past papers. Brighter prep. Unofficial student-built archive for J.C. Bose University B.Tech students.
-                </p>
+                <span className="footer-desc">Past papers. Brighter prep.</span>
               </div>
-              <div className="footer-col">
-                <div className="footer-col-title">Explore</div>
-                <div className="footer-dept-links">
-                  <button type="button" className="footer-link" onClick={goHome}>Departments</button>
-                  <button type="button" className="footer-link" onClick={openAbout}>About</button>
+              <nav className="footer-links-wrap" aria-label="Footer navigation">
+                <div className="footer-primary-links">
+                  <button type="button" className="footer-link is-strong" onClick={goHome}>Departments</button>
+                  <button type="button" className="footer-link is-strong" onClick={openSearch}>Search</button>
+                  <button type="button" className="footer-link is-strong" onClick={openAbout}>About</button>
                 </div>
-              </div>
-              <div className="footer-col">
-                <div className="footer-col-title">Departments</div>
                 <div className="footer-dept-links">
                   {DEPARTMENTS.map((d) => (
                     <button key={d.id} type="button" className="footer-link" onClick={() => navigate({ page: 'home', deptId: d.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>
@@ -2608,10 +2603,14 @@ export default function App() {
                     </button>
                   ))}
                 </div>
-              </div>
+              </nav>
             </div>
             <div className="footer-bottom">
-              <span className="footer-meta">Unofficial · Not affiliated with JCBOSEUST,&nbsp;YMCA</span>
+              <span className="footer-meta">
+                <span className="footer-meta-seg">Unofficial student archive</span>
+                <span className="footer-meta-dot" aria-hidden="true"> · </span>
+                <span className="footer-meta-seg">Not affiliated with J.C.&nbsp;Bose University,&nbsp;YMCA</span>
+              </span>
               <span className="footer-credit">Made by Pushkar Kataria</span>
             </div>
           </div>
