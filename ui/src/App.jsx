@@ -1367,10 +1367,10 @@ export default function App() {
   }, [recentIds, data.loaded, indexes]);
 
   const pillItems = useMemo(() => [
-    { label: isTabletOrMobile ? 'Home' : 'Departments', href: '/' },
+    { label: 'Home', href: '/' },
     { label: 'Search', href: '/search' },
     { label: 'About', href: '/about' },
-  ], [isTabletOrMobile]);
+  ], []);
 
   const handleNavClick = useCallback((item, _idx, e) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -1605,7 +1605,7 @@ export default function App() {
             <div><strong>13</strong><span>B.Tech branches</span></div>
             <div><strong>Sem 1-8</strong><span>Folder layout</span></div>
             <div>
-              <strong>{renderFormattedNumber(data.papers.length || 1636)}</strong>
+              <strong>{renderFormattedNumber(data.papers.length || cachedTotals?.total || 1740)}</strong>
               <span>Hosted PDFs</span>
             </div>
           </div>
@@ -2270,7 +2270,7 @@ export default function App() {
                     <div className="crumb-left">
                       <button type="button" className="back-btn" onClick={goUpOneLevel}><BackIcon /><span>Back</span></button>
                       <nav className="crumb-trail" aria-label="Breadcrumb">
-                        <button type="button" className="crumb-link" onClick={goHome}>Departments</button>
+                        <button type="button" className="crumb-link" onClick={goHome}>Home</button>
                         {activeDept ? (
                           <span className="crumb-item">
                             <span className="crumb-sep" aria-hidden="true">/</span>
@@ -2584,26 +2584,21 @@ export default function App() {
               <div className="footer-brand">
                 <button type="button" className="brand footer-brand-btn" onClick={goHome}>
                   <span className="brand-seal is-sm">
-                    <ExamShelfMark size={26} />
+                    <ExamShelfMark size={24} />
                   </span>
                   <span className="brand-name" translate="no">Exam<span className="brand-name-muted">Shelf</span></span>
                 </button>
+                <span className="footer-brand-sep" aria-hidden="true" />
                 <span className="footer-desc">Past papers. Brighter prep.</span>
               </div>
-              <nav className="footer-links-wrap" aria-label="Footer navigation">
-                <div className="footer-primary-links">
-                  <button type="button" className="footer-link is-strong" onClick={goHome}>Departments</button>
-                  <button type="button" className="footer-link is-strong" onClick={openSearch}>Search</button>
-                  <button type="button" className="footer-link is-strong" onClick={openAbout}>About</button>
-                </div>
-                <div className="footer-dept-links">
-                  {DEPARTMENTS.map((d) => (
-                    <button key={d.id} type="button" className="footer-link" onClick={() => navigate({ page: 'home', deptId: d.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>
-                      {d.title.replace(' Engineering', '')}
-                    </button>
-                  ))}
-                </div>
-              </nav>
+              {(() => {
+                const paperTotal = data.loaded ? data.papers.length : (cachedTotals?.total || 0);
+                return paperTotal > 0 ? (
+                  <span className="footer-count" aria-label={`${paperTotal} papers across 13 branches`}>
+                    {paperTotal.toLocaleString()} papers · 13 branches
+                  </span>
+                ) : null;
+              })()}
             </div>
             <div className="footer-bottom">
               <span className="footer-meta">
