@@ -827,8 +827,8 @@ html.theme-fading .paper-card {
   margin-top: 0;
   margin-bottom: -0.1em;
   padding-top: 2px;
-  letter-spacing: 0.048em;
-  word-spacing: 0.22em;
+  letter-spacing: 0.028em;
+  word-spacing: 0.08em;
   transform: none;
   font-synthesis: none;
 }
@@ -860,7 +860,7 @@ html.theme-fading .paper-card {
 }
 
 .masthead-title.is-home .text-type__cursor--bar .text-type__shape {
-  margin-left: 0.08em;
+  margin-left: 0;
   height: 0.69em;
   vertical-align: 0.01em;
   border-radius: 2px;
@@ -3258,8 +3258,8 @@ mark.search-hl {
   .masthead-title.is-home.is-font-nugget {
     font-size: clamp(3.4rem, 11.4vw, 6.2rem);
     line-height: 1.05;
-    letter-spacing: 0.044em;
-    word-spacing: 0.2em;
+    letter-spacing: 0.026em;
+    word-spacing: 0.08em;
     min-height: 1.5em;
     margin-top: 0;
     margin-bottom: 0.06em;
@@ -3275,7 +3275,7 @@ mark.search-hl {
   .masthead-title.is-home .text-type__cursor--bar .text-type__shape {
     height: 0.72em;
     vertical-align: -0.01em;
-    margin-left: 0.06em;
+    margin-left: 0;
   }
   .masthead-sub,
   .page-header.is-home .masthead-sub {
@@ -3332,8 +3332,8 @@ mark.search-hl {
   .masthead-title.is-home,
   .masthead-title.is-home.is-font-nugget {
     font-size: clamp(3.5rem, 6.7vw, 4.55rem);
-    letter-spacing: 0.046em;
-    word-spacing: 0.2em;
+    letter-spacing: 0.026em;
+    word-spacing: 0.08em;
     min-height: 1.48em;
     margin-bottom: -0.02em;
   }
@@ -3418,8 +3418,8 @@ mark.search-hl {
   .masthead-title.is-home,
   .masthead-title.is-home.is-font-nugget {
     font-size: clamp(2.35rem, 12.2vw, 5.2rem);
-    letter-spacing: 0.04em;
-    word-spacing: 0.18em;
+    letter-spacing: 0.024em;
+    word-spacing: 0.07em;
     line-height: 1.04;
     min-height: 1.54em;
     margin-top: 0;

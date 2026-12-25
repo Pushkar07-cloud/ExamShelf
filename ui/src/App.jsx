@@ -20,7 +20,7 @@ const initialPapersPromise = typeof window !== 'undefined'
 
 const HERO_PHRASES = [
   'B.Tech Question Papers',
-  'ExamShelf · YMCA PYQs',
+  'ExamShelf - YMCA PYQs',
 ];
 
 function ExamShelfMark({ size = 28 }) {
