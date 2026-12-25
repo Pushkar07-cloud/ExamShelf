@@ -2156,19 +2156,6 @@ mark.search-hl {
   max-width: 100%;
 }
 
-.toolbar-search {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-}
-
-.toolbar-search-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .branch-pills, .subject-pills {
   display: flex;
   flex-wrap: wrap;

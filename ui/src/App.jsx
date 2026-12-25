@@ -1647,12 +1647,9 @@ export default function App() {
     const visible = items.slice(0, searchLimit);
     bodyContent = (
       <>
-        <div className="toolbar toolbar-search">
-          <div className="toolbar-search-top">
-            <button type="button" className="back-btn" onClick={() => { setQuery(''); setSearchOpen(false); setBranchFilters([]); }}><BackIcon /><span>Back</span></button>
-            <span className="crumb-mono" aria-live="polite">{items.length} match{items.length === 1 ? '' : 'es'}</span>
-          </div>
-          {node}
+        <div className="toolbar">
+          {node ? <div className="toolbar-left">{node}</div> : null}
+          <span className="crumb-mono" aria-live="polite">{items.length} match{items.length === 1 ? '' : 'es'}</span>
         </div>
         {items.length === 0 ? (
           <div className="empty-box">No papers matched &ldquo;{query.trim()}&rdquo;</div>
