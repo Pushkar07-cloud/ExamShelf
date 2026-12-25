@@ -2591,14 +2591,7 @@ export default function App() {
                 <span className="footer-brand-sep" aria-hidden="true" />
                 <span className="footer-desc">Past papers. Brighter prep.</span>
               </div>
-              {(() => {
-                const paperTotal = data.loaded ? data.papers.length : (cachedTotals?.total || 0);
-                return paperTotal > 0 ? (
-                  <span className="footer-count" aria-label={`${paperTotal} papers across 13 branches`}>
-                    {paperTotal.toLocaleString()} papers · 13 branches
-                  </span>
-                ) : null;
-              })()}
+              <span className="footer-note">Free · No ads · Offline ready</span>
             </div>
             <div className="footer-bottom">
               <span className="footer-meta">
