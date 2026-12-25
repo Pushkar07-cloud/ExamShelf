@@ -700,18 +700,32 @@ html.theme-fading .paper-card {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 2px 3px;
+}
+
+.crumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
 }
 
 .crumb-link {
   border: 0;
   background: transparent;
-  padding: 4px 8px;
+  padding: 3px 4px;
+  min-height: 24px;
   border-radius: 6px;
   color: var(--ink-3);
   font-size: var(--text-sm);
-  line-height: 1.25;
+  line-height: 1.3;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.crumb-trail > .crumb-link:first-child {
+  padding-left: 0;
 }
 
 .crumb-link:hover {
@@ -722,13 +736,15 @@ html.theme-fading .paper-card {
 .crumb-sep {
   color: var(--border-strong);
   font-size: var(--text-xs);
+  line-height: 1;
 }
 
 .crumb-current {
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--ink-2);
-  padding: 3px 6px;
+  padding: 3px 4px;
+  line-height: 1.3;
 }
 
 .crumb-mono {
@@ -3207,8 +3223,8 @@ mark.search-hl {
 
 @media (max-width: 768px), (pointer: coarse) {
   .crumb-link {
-    min-height: 38px;
-    padding: 6px 8px;
+    min-height: 24px;
+    padding: 3px 4px;
     display: inline-flex;
     align-items: center;
   }
@@ -3761,12 +3777,18 @@ mark.search-hl {
     padding-right: 14px;
   }
   .crumb-trail {
-    gap: 2px;
+    gap: 2px 3px;
+  }
+  .crumb-item {
+    gap: 3px;
   }
   .crumb-link,
   .crumb-current {
     font-size: var(--text-xs);
-    padding: 6px 5px;
+    padding: 2px 3px;
+  }
+  .crumb-trail > .crumb-link:first-child {
+    padding-left: 0;
   }
   .sem-grid {
     gap: 10px;

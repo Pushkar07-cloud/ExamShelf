@@ -2282,32 +2282,39 @@ export default function App() {
                       <nav className="crumb-trail" aria-label="Breadcrumb">
                         <button type="button" className="crumb-link" onClick={goHome}>Departments</button>
                         {activeDept ? (
-                          <>
+                          <span className="crumb-item">
                             <span className="crumb-sep" aria-hidden="true">/</span>
                             {activeBranchMeta ? (
                               <button type="button" className="crumb-link" onClick={() => navigate({ page: 'home', deptId: activeDept.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>{activeDept.title}</button>
                             ) : <span className="crumb-current" aria-current="page">{activeDept.title}</span>}
-                          </>
+                          </span>
                         ) : null}
                         {activeBranchMeta ? (
-                          <>
+                          <span className="crumb-item">
                             <span className="crumb-sep" aria-hidden="true">/</span>
                             {route.sem !== null ? (
                               <button type="button" className="crumb-link" onClick={() => navigate({ ...route, sem: null, inOther: false, viewAll: false, subject: null })}>{activeBranchMeta.shortCode}</button>
                             ) : <span className="crumb-current" aria-current="page">{activeBranchMeta.shortCode}</span>}
-                          </>
+                          </span>
                         ) : null}
                         {activeBranchMeta && route.sem !== null ? (
-                          <>
-                            <span className="crumb-sep" aria-hidden="true">/</span>
-                            {(route.subject || route.inOther || route.viewAll) ? (
-                              <>
+                          (route.subject || route.inOther || route.viewAll) ? (
+                            <>
+                              <span className="crumb-item">
+                                <span className="crumb-sep" aria-hidden="true">/</span>
                                 <button type="button" className="crumb-link" onClick={() => navigate({ ...route, inOther: false, viewAll: false, subject: null })}>{semShort(route.sem)}</button>
+                              </span>
+                              <span className="crumb-item">
                                 <span className="crumb-sep" aria-hidden="true">/</span>
                                 <span className="crumb-current" aria-current="page">{route.subject || (route.viewAll ? 'All papers' : 'Shared papers')}</span>
-                              </>
-                            ) : <span className="crumb-current" aria-current="page">{semShort(route.sem)}</span>}
-                          </>
+                              </span>
+                            </>
+                          ) : (
+                            <span className="crumb-item">
+                              <span className="crumb-sep" aria-hidden="true">/</span>
+                              <span className="crumb-current" aria-current="page">{semShort(route.sem)}</span>
+                            </span>
+                          )
                         ) : null}
                       </nav>
                     </div>
