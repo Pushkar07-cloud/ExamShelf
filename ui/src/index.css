@@ -801,18 +801,17 @@ html.theme-fading .paper-card {
 
 .masthead-title {
   font-family: "Nugget", "Nugget Fallback", "Arial Narrow", sans-serif;
-  font-size: clamp(2.85rem, 2.0rem + 2.6vw, 4.4rem);
+  font-size: clamp(3.6rem, 2.5rem + 2.8vw, 5.2rem);
   font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: 0.046em;
-  word-spacing: 0.2em;
+  line-height: 1.04;
+  letter-spacing: 0.036em;
+  word-spacing: 0.08em;
   color: var(--ink);
-  max-width: calc(100% / 1.16);
+  max-width: 100%;
   margin-top: 0;
-  margin-bottom: 0.24em;
+  margin-bottom: 6px;
   padding-top: 2px;
-  transform-origin: left top;
-  transform: scale(1.16, 1.32);
+  transform: none;
   font-synthesis: none;
   text-wrap: balance;
 }
@@ -3244,15 +3243,14 @@ mark.search-hl {
     text-wrap: balance;
   }
   .masthead-title:not(.is-home) {
-    font-size: clamp(2.55rem, 5.2vw, 3.8rem);
-    line-height: 1.14;
-    letter-spacing: 0.048em;
-    word-spacing: 0.19em;
-    margin-bottom: 0.28em;
+    font-size: clamp(3.2rem, 6.2vw, 4.4rem);
+    line-height: 1.06;
+    letter-spacing: 0.034em;
+    word-spacing: 0.08em;
+    margin-bottom: 6px;
     padding-top: 2px;
-    max-width: calc(100% / var(--h-sx, 1.18));
-    transform-origin: left top;
-    transform: scale(var(--h-sx, 1.18), var(--h-sy, 1.3));
+    max-width: 100%;
+    transform: none;
   }
   .masthead-title.is-home,
   .masthead-title.is-home.is-font-nugget {
@@ -3406,14 +3404,14 @@ mark.search-hl {
     gap: 8px;
   }
   .masthead-title:not(.is-home) {
-    font-size: clamp(2.25rem, 9.6vw, 3.3rem);
-    line-height: 1.18;
-    letter-spacing: 0.044em;
-    word-spacing: 0.18em;
-    margin-bottom: 0.38em;
+    font-size: clamp(2.8rem, 11.4vw, 3.6rem);
+    line-height: 1.06;
+    letter-spacing: 0.032em;
+    word-spacing: 0.075em;
+    margin-bottom: 6px;
     padding-top: 2px;
-    max-width: calc(100% / var(--h-sx, 1.24));
-    transform: scale(var(--h-sx, 1.24), var(--h-sy, 1.38));
+    max-width: 100%;
+    transform: none;
   }
   .masthead-title.is-home,
   .masthead-title.is-home.is-font-nugget {

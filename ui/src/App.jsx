@@ -685,43 +685,13 @@ function FitHeading({ children, className, mode = 'page' }) {
       el.style.removeProperty('transform');
       el.style.removeProperty('--h-sx');
       el.style.removeProperty('--h-sy');
+      if (mode !== 'about') return;
       const vw = window.innerWidth;
-      if (mode === 'about') {
-        if (vw <= 720) return;
-        const parentW = el.parentElement ? el.parentElement.getBoundingClientRect().width : vw - 64;
-        const cs = el.parentElement ? getComputedStyle(el.parentElement) : null;
-        const innerW = parentW - (cs ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) : 0);
-        const targetW = Math.max(260, innerW * 0.97);
-        const prevDisplay = el.style.display;
-        const prevWidth = el.style.width;
-        const prevMax = el.style.maxWidth;
-        const prevTransform = el.style.transform;
-        el.style.display = 'inline-block';
-        el.style.width = 'auto';
-        el.style.maxWidth = 'none';
-        el.style.whiteSpace = 'nowrap';
-        el.style.transform = 'none';
-        el.style.fontSize = '40px';
-        const natW = el.getBoundingClientRect().width || 1;
-        el.style.display = prevDisplay;
-        el.style.width = prevWidth;
-        el.style.maxWidth = prevMax;
-        el.style.transform = prevTransform;
-
-        const sx = 1.18;
-        const sy = 1.3;
-        const fs = Math.min(72, Math.max(28, (targetW / (natW * sx)) * 40));
-        el.style.fontSize = `${fs.toFixed(1)}px`;
-        el.style.whiteSpace = 'nowrap';
-        el.style.maxWidth = 'none';
-        el.style.transform = `scale(${sx}, ${sy})`;
-        el.style.marginBottom = `${Math.round(fs * (sy - 0.88) + 18)}px`;
-        return;
-      }
-      if (vw > 1080) return;
-      const isTablet = vw > 720;
-      const parentW = el.parentElement ? el.parentElement.getBoundingClientRect().width : vw - 32;
-      const targetW = parentW * (isTablet ? 0.90 : 0.94);
+      if (vw <= 720) return;
+      const parentW = el.parentElement ? el.parentElement.getBoundingClientRect().width : vw - 64;
+      const cs = el.parentElement ? getComputedStyle(el.parentElement) : null;
+      const innerW = parentW - (cs ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) : 0);
+      const targetW = Math.max(260, innerW * 0.97);
       const prevDisplay = el.style.display;
       const prevWidth = el.style.width;
       const prevMax = el.style.maxWidth;
@@ -738,28 +708,14 @@ function FitHeading({ children, className, mode = 'page' }) {
       el.style.maxWidth = prevMax;
       el.style.transform = prevTransform;
 
-      const sx = isTablet ? 1.18 : 1.24;
-      const sy = isTablet ? 1.3 : 1.4;
-      const minSingle = isTablet ? 36 : 28;
-      const maxSingle = isTablet ? 72 : 58;
-      const idealFs = (targetW / (natW * sx)) * 40;
-      if (idealFs >= minSingle) {
-        const fs = Math.min(maxSingle, Math.max(minSingle, idealFs));
-        el.style.fontSize = `${fs.toFixed(1)}px`;
-        el.style.whiteSpace = 'nowrap';
-        el.style.setProperty('--h-sx', String(sx));
-        el.style.setProperty('--h-sy', String(sy));
-        el.style.marginBottom = `${Math.round(fs * (sy - 0.94) + (isTablet ? 10 : 8))}px`;
-      } else {
-        const sx2 = isTablet ? 1.15 : 1.18;
-        const sy2 = isTablet ? 1.24 : 1.28;
-        const fs2 = Math.min(isTablet ? 52 : 38, Math.max(isTablet ? 34 : 30, idealFs * (isTablet ? 1.55 : 1.65)));
-        el.style.fontSize = `${fs2.toFixed(1)}px`;
-        el.style.whiteSpace = 'normal';
-        el.style.setProperty('--h-sx', String(sx2));
-        el.style.setProperty('--h-sy', String(sy2));
-        el.style.marginBottom = `${Math.round(fs2 * (sy2 - 0.88) + 12)}px`;
-      }
+      const sx = 1.18;
+      const sy = 1.3;
+      const fs = Math.min(72, Math.max(28, (targetW / (natW * sx)) * 40));
+      el.style.fontSize = `${fs.toFixed(1)}px`;
+      el.style.whiteSpace = 'nowrap';
+      el.style.maxWidth = 'none';
+      el.style.transform = `scale(${sx}, ${sy})`;
+      el.style.marginBottom = `${Math.round(fs * (sy - 0.88) + 18)}px`;
     };
     fit();
     let alive = true;
