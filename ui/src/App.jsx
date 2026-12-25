@@ -1589,7 +1589,7 @@ export default function App() {
   } else if (isAbout) {
     bodyContent = (
       <div className="about-wrap">
-        <button type="button" className="back-btn" onClick={goHome}><BackIcon /><span>Back to departments</span></button>
+        <button type="button" className="back-btn" onClick={goHome}><BackIcon /><span>Back to home</span></button>
         <article className="about-shell">
           <div className="about-eyebrow">
             <span className="brand-seal is-sm">
