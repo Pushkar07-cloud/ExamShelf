@@ -86,6 +86,8 @@ export default function PdfPreview({ src, filename, onLoaded }) {
         loadingTask = pdfjsLib.getDocument({
           data: new Uint8Array(buf),
           useSystemFonts: true,
+          useWasm: false,
+          wasmUrl: '/assets/pdfjs-wasm/',
           verbosity: pdfjsLib.VerbosityLevel.ERRORS,
         });
         const doc = await loadingTask.promise;

@@ -1326,7 +1326,7 @@ export default function App() {
   const activeDept = !isAbout && route.deptId ? getDept(route.deptId) : null;
   const activeBranch = !isAbout && route.branchId ? indexes.branchMap.get(route.branchId) : null;
   const activeBranchMeta = !isAbout && route.branchId ? (activeBranch || BRANCH_META[route.branchId] || null) : null;
-  const isHome = !isAbout && !activeDept && !activeBranchMeta && !hasQuery;
+  const isHome = !isAbout && !activeDept && !activeBranchMeta;
   const isWide = hasQuery || Boolean(activeBranch && (route.subject || route.inOther || route.viewAll));
   const navActiveHref = isAbout ? '/about' : (hasQuery || searchOpen) ? '/search' : '/';
 
@@ -1515,14 +1515,7 @@ export default function App() {
 
   let headerTitle = 'B.Tech Question Papers';
   let headerSub = 'Previous year papers across 5 departments';
-  if (hasQuery) {
-    headerTitle = 'Search Archive';
-    headerSub = activeBranchMeta && !searchAllBranches
-      ? `Showing matches in ${activeBranchMeta.name}`
-      : activeDept && !searchAllBranches
-      ? `Showing matches in ${activeDept.title}`
-      : 'Showing matches across all B.Tech departments';
-  } else if (activeBranch) {
+  if (activeBranch) {
     const isFYRoute = route.sem === 1 || route.sem === 2;
     if (route.sem === null) {
       const sems = branchSemesters(activeBranch.id);
@@ -2628,7 +2621,7 @@ export default function App() {
         </footer>
 
         <nav className="mobile-dock" aria-label="Mobile navigation" inert={Boolean(modalPaper)}>
-          <button type="button" className="mobile-dock-btn" disabled={isHome && !searchOpen} onClick={goUpOneLevel}>
+          <button type="button" className="mobile-dock-btn" disabled={isHome && !searchOpen && !hasQuery} onClick={goUpOneLevel}>
             <BackIcon /><span>Back</span>
           </button>
           <button type="button" className={`mobile-dock-btn ${!isAbout && !hasQuery && !searchOpen ? 'active' : ''}`} aria-current={!isAbout && !hasQuery && !searchOpen ? 'page' : undefined} onClick={goHome}>
