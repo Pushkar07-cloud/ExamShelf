@@ -1647,7 +1647,7 @@ export default function App() {
     const visible = items.slice(0, searchLimit);
     bodyContent = (
       <>
-        <div className="toolbar">
+        <div className={node ? 'toolbar' : 'toolbar is-compact'}>
           {node ? <div className="toolbar-left">{node}</div> : null}
           <span className="crumb-mono" aria-live="polite">{items.length} match{items.length === 1 ? '' : 'es'}</span>
         </div>
