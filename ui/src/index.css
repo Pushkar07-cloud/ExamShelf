@@ -762,6 +762,10 @@ html.theme-fading .paper-card {
   gap: 16px 32px;
 }
 
+.page-header:not(.is-home) .masthead-row {
+  margin-top: 2px;
+}
+
 .page-header:not(.is-home) .masthead-row > div {
   width: 100%;
   min-width: 0;
@@ -820,8 +824,8 @@ html.theme-fading .paper-card {
   font-size: clamp(3.6rem, 2.5rem + 2.8vw, 5.2rem);
   font-weight: 400;
   line-height: 1.04;
-  letter-spacing: 0.036em;
-  word-spacing: 0.08em;
+  letter-spacing: 0.048em;
+  word-spacing: 0.09em;
   color: var(--ink);
   max-width: 100%;
   margin-top: 0;
@@ -3261,8 +3265,8 @@ mark.search-hl {
   .masthead-title:not(.is-home) {
     font-size: clamp(3.2rem, 6.2vw, 4.4rem);
     line-height: 1.06;
-    letter-spacing: 0.034em;
-    word-spacing: 0.08em;
+    letter-spacing: 0.046em;
+    word-spacing: 0.085em;
     margin-bottom: 6px;
     padding-top: 2px;
     max-width: 100%;
@@ -3422,8 +3426,8 @@ mark.search-hl {
   .masthead-title:not(.is-home) {
     font-size: clamp(2.8rem, 11.4vw, 3.6rem);
     line-height: 1.06;
-    letter-spacing: 0.032em;
-    word-spacing: 0.075em;
+    letter-spacing: 0.046em;
+    word-spacing: 0.08em;
     margin-bottom: 6px;
     padding-top: 2px;
     max-width: 100%;

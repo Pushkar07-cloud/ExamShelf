@@ -1532,23 +1532,23 @@ export default function App() {
       const fyAll = getFirstYearAllPapers(activeBranch.id, route.sem);
       if (route.subject) {
         headerTitle = route.subject;
-        headerSub = `${activeBranch.name} · ${semLabel(route.sem)} (all branches)`;
+        headerSub = `${activeBranch.shortCode} · ${semLabel(route.sem)} (all branches)`;
       } else if (route.viewAll) {
         headerTitle = `All ${semShort(route.sem)} Papers`;
-        headerSub = `${activeBranch.name} · ${fyAll.length} papers across all branches`;
+        headerSub = `${activeBranch.shortCode} · ${fyAll.length} papers across all branches`;
       } else {
         headerTitle = activeBranch.name;
         headerSub = `${semLabel(route.sem)} · ${fyAll.length} papers across all branches`;
       }
     } else if (route.subject) {
       headerTitle = route.subject;
-      headerSub = route.inOther ? `Other branches · Same syllabus (${semLabel(route.sem)})` : `${activeBranch.name} · ${semLabel(route.sem)}`;
+      headerSub = route.inOther ? `Other branches · Same syllabus (${semLabel(route.sem)})` : `${activeBranch.shortCode} · ${semLabel(route.sem)}`;
     } else if (route.inOther && !route.viewAll) {
       headerTitle = 'Common & Other Branch Papers';
-      headerSub = `${activeBranch.name} · ${semLabel(route.sem)}`;
+      headerSub = `${activeBranch.shortCode} · ${semLabel(route.sem)}`;
     } else if (route.viewAll) {
       headerTitle = route.inOther ? `All Shared Papers · ${semShort(route.sem)}` : `All ${activeBranch.id} Papers · ${semShort(route.sem)}`;
-      headerSub = `${activeBranch.name} · ${semLabel(route.sem)}`;
+      headerSub = `${activeBranch.shortCode} · ${semLabel(route.sem)}`;
     } else {
       headerTitle = activeBranch.name;
       const cnt = branchPapers(activeBranch.id).filter((p) => p.semester === route.sem).length;
@@ -1564,23 +1564,23 @@ export default function App() {
     } else if (isFYRoute) {
       if (route.subject) {
         headerTitle = route.subject;
-        headerSub = `${activeBranchMeta.name} · ${semLabel(route.sem)} (all branches)`;
+        headerSub = `${activeBranchMeta.shortCode} · ${semLabel(route.sem)} (all branches)`;
       } else if (route.viewAll) {
         headerTitle = `All ${semShort(route.sem)} Papers`;
-        headerSub = `${activeBranchMeta.name} · ${semLabel(route.sem)}`;
+        headerSub = `${activeBranchMeta.shortCode} · ${semLabel(route.sem)}`;
       } else {
         headerTitle = activeBranchMeta.name;
         headerSub = `${semLabel(route.sem)} · all branches`;
       }
     } else if (route.subject) {
       headerTitle = route.subject;
-      headerSub = route.inOther ? `Other branches · Same syllabus (${semLabel(route.sem)})` : `${activeBranchMeta.name} · ${semLabel(route.sem)}`;
+      headerSub = route.inOther ? `Other branches · Same syllabus (${semLabel(route.sem)})` : `${activeBranchMeta.shortCode} · ${semLabel(route.sem)}`;
     } else if (route.inOther && !route.viewAll) {
       headerTitle = 'Common & Other Branch Papers';
-      headerSub = `${activeBranchMeta.name} · ${semLabel(route.sem)}`;
+      headerSub = `${activeBranchMeta.shortCode} · ${semLabel(route.sem)}`;
     } else if (route.viewAll) {
       headerTitle = route.inOther ? `All Shared Papers · ${semShort(route.sem)}` : `All ${activeBranchMeta.id} Papers · ${semShort(route.sem)}`;
-      headerSub = `${activeBranchMeta.name} · ${semLabel(route.sem)}`;
+      headerSub = `${activeBranchMeta.shortCode} · ${semLabel(route.sem)}`;
     } else {
       headerTitle = activeBranchMeta.name;
       headerSub = semLabel(route.sem);
