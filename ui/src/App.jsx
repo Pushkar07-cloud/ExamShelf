@@ -120,7 +120,7 @@ const BRANCH_META = {
   ELX: { id: 'ELX', name: 'Electronics Engineering', shortCode: 'ELX' },
   EE: { id: 'EE', name: 'Electrical Engineering', shortCode: 'EE' },
   ME: { id: 'ME', name: 'Mechanical Engineering', shortCode: 'ME' },
-  'ME-Hindi': { id: 'ME-Hindi', name: 'Mechanical Engg. (Hindi)', shortCode: 'ME Hindi' },
+  'ME-Hindi': { id: 'ME-Hindi', name: 'Mechanical Engg. (Hindi)', shortCode: 'ME-Hindi' },
   CVL: { id: 'CVL', name: 'Civil Engineering', shortCode: 'Civil' },
   ENV: { id: 'ENV', name: 'Environmental Engineering', shortCode: 'ENV' },
 };
@@ -1654,12 +1654,12 @@ export default function App() {
     const visible = items.slice(0, searchLimit);
     bodyContent = (
       <>
-        <div className="toolbar">
-          <div className="toolbar-left">
+        <div className="toolbar toolbar-search">
+          <div className="toolbar-search-top">
             <button type="button" className="back-btn" onClick={() => { setQuery(''); setSearchOpen(false); setBranchFilters([]); }}><BackIcon /><span>Back</span></button>
-            {node}
+            <span className="crumb-mono" aria-live="polite">{items.length} match{items.length === 1 ? '' : 'es'}</span>
           </div>
-          <span className="crumb-mono" aria-live="polite">{items.length} match{items.length === 1 ? '' : 'es'}</span>
+          {node}
         </div>
         {items.length === 0 ? (
           <div className="empty-box">No papers matched &ldquo;{query.trim()}&rdquo;</div>
@@ -2115,7 +2115,7 @@ export default function App() {
             b.id,
             <button type="button" className="bento-btn" onClick={() => navigate({ page: 'home', deptId: activeDept.id, branchId: b.id, sem: null, inOther: false, viewAll: false, subject: null })}>
               <div className="bento-top">
-                <span className="chip is-accent" translate="no">{b.shortCode}</span>
+                <span className="chip is-accent" translate="no">{b.id === 'ME-Hindi' ? 'ME-Hindi' : b.shortCode}</span>
                 <span className="bento-mono">{range}</span>
               </div>
               <div>
@@ -2604,8 +2604,10 @@ export default function App() {
               </div>
               <div className="footer-col">
                 <div className="footer-col-title">Explore</div>
-                <button type="button" className="footer-link" onClick={goHome}>Departments</button>
-                <button type="button" className="footer-link" onClick={openAbout}>About</button>
+                <div className="footer-dept-links">
+                  <button type="button" className="footer-link" onClick={goHome}>Departments</button>
+                  <button type="button" className="footer-link" onClick={openAbout}>About</button>
+                </div>
               </div>
               <div className="footer-col">
                 <div className="footer-col-title">Departments</div>
@@ -2619,7 +2621,7 @@ export default function App() {
               </div>
             </div>
             <div className="footer-bottom">
-              <span className="footer-meta">Unofficial · Not affiliated with JCBOSEUST, YMCA</span>
+              <span className="footer-meta">Unofficial · Not affiliated with JCBOSEUST,&nbsp;YMCA</span>
               <span className="footer-credit">Made by Pushkar Kataria</span>
             </div>
           </div>

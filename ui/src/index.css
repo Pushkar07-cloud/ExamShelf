@@ -358,7 +358,7 @@ html.theme-fading .paper-card {
   height: 38px;
   border-radius: 10px;
   background: #0F172A;
-  border: 1px solid var(--border-strong);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ink) 4%, transparent),
     0 2px 6px rgba(0, 0, 0, 0.16);
@@ -443,9 +443,9 @@ html.theme-fading .paper-card {
   align-items: center;
   gap: 5px;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.10em;
+  letter-spacing: 0.055em;
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -2156,6 +2156,19 @@ mark.search-hl {
   max-width: 100%;
 }
 
+.toolbar-search {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.toolbar-search-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .branch-pills, .subject-pills {
   display: flex;
   flex-wrap: wrap;
@@ -2260,9 +2273,9 @@ mark.search-hl {
 }
 
 .own-tag {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   color: var(--accent);
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
@@ -2578,7 +2591,7 @@ mark.search-hl {
   position: relative;
   overflow: hidden;
   width: 100%;
-  padding: 40px 44px;
+  padding: 28px 36px;
   border-radius: 16px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -2616,7 +2629,7 @@ mark.search-hl {
   letter-spacing: 0.056em;
   word-spacing: 0.24em;
   max-width: calc(100% / 1.16);
-  margin: 16px 0 26px;
+  margin: 12px 0 20px;
   color: var(--ink);
   transform-origin: left top;
   transform: scale(1.16, 1.24);
@@ -2628,7 +2641,7 @@ mark.search-hl {
   font-size: var(--text-prose);
   line-height: 1.618;
   color: var(--ink-2);
-  margin-bottom: 28px;
+  margin-bottom: 20px;
   max-width: 72ch;
   text-wrap: pretty;
 }
@@ -2637,8 +2650,8 @@ mark.search-hl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  padding: 20px 0;
-  margin-bottom: 24px;
+  padding: 14px 0;
+  margin-bottom: 18px;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
@@ -2669,7 +2682,7 @@ mark.search-hl {
 
 .about-disclaimer {
   padding: 12px 14px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface-elevated) 65%, transparent);
@@ -3238,13 +3251,17 @@ mark.search-hl {
   .subj-pill,
   .scope-btn,
   .section-link,
-  .search-clear,
   .icon-btn {
     min-height: 44px;
   }
+  .search-clear {
+    min-height: 34px;
+    right: 10px;
+    border-radius: 8px;
+  }
   .footer-link {
-    min-height: 36px;
-    padding: 6px 0;
+    min-height: 28px;
+    padding: 3px 0;
   }
   .icon-btn {
     min-width: 44px;
@@ -3398,12 +3415,12 @@ mark.search-hl {
   }
   .footer-grid {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 18px;
   }
   .footer-dept-links {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 10px 18px;
+    gap: 6px 16px;
   }
   .bento-grid .bento-btn,
   .bento-btn {
@@ -3465,9 +3482,9 @@ mark.search-hl {
   .page-header.is-home .masthead-eyebrow {
     align-items: flex-start;
     gap: 8px;
-    font-size: 0.65rem;
-    letter-spacing: 0.095em;
-    word-spacing: 0.04em;
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    word-spacing: 0.03em;
     line-height: 1.48;
     margin-bottom: 10px;
   }
@@ -3512,8 +3529,8 @@ mark.search-hl {
     font-size: 0.9rem;
   }
   .brand-tag {
-    font-size: 0.5625rem;
-    letter-spacing: 0.13em;
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
   }
   .masthead-stats {
     width: 100%;
@@ -3605,7 +3622,7 @@ mark.search-hl {
   }
   .about-disclaimer {
   padding: 12px 14px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface-elevated) 65%, transparent);
