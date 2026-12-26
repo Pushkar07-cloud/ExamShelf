@@ -1304,21 +1304,35 @@ html.theme-fading .paper-card {
 }
 
 .saved-section {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 16px;
   margin-bottom: 20px;
   padding-bottom: 20px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border-strong) 45%, var(--border));
 }
 
 .recent-section {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 16px;
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--border-strong) 45%, var(--border));
+}
+
+.saved-section::before,
+.recent-section::before {
+  content: "";
+  position: absolute;
+  inset: -14px -24px -18px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 98% 96% at 50% 45%, color-mix(in srgb, var(--bg) 90%, transparent) 58%, transparent 100%);
 }
 
 .exam-widget {
@@ -3849,6 +3863,10 @@ mark.search-hl {
   }
   .recent-section {
     padding-top: 16px;
+  }
+  .saved-section::before,
+  .recent-section::before {
+    inset: -12px -12px -14px;
   }
   .footer {
     padding: 18px 0 calc(94px + env(safe-area-inset-bottom));

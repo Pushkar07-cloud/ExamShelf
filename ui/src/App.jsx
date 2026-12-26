@@ -2820,8 +2820,8 @@ export default function App() {
             fontSize={isCompact ? 11 : 13}
             spacing={isCompact ? 0.55 : 0.72}
             density={isCompact ? 0.72 : 0.78}
-            baseOpacity={isLight ? (isCompact ? 0.085 : 0.10) : (isCompact ? 0.09 : 0.115)}
-            glitchAmount={isCompact ? 0.20 : 0.26}
+            baseOpacity={isLight ? (isCompact ? 0.08 : 0.09) : (isCompact ? 0.065 : 0.075)}
+            glitchAmount={isLight ? (isCompact ? 0.18 : 0.22) : (isCompact ? 0.15 : 0.18)}
             speed={isCompact ? 0.24 : 0.30}
             smooth={true}
             interactive={true}
