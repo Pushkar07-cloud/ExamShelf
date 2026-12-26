@@ -3634,15 +3634,15 @@ mark.search-hl {
   }
   .page-header:not(.is-home):not(.is-searching) {
     gap: 0;
-    margin-bottom: 14px;
+    margin-bottom: 22px;
     padding-bottom: 0;
     border-bottom: 0;
   }
   .page-header:not(.is-home) .header-collapse > .header-collapse-inner {
-    gap: 12px;
+    gap: 16px;
   }
   .page-header:not(.is-home) .search-collapse.is-open > .search-collapse-inner {
-    padding-top: 10px;
+    padding-top: 14px;
   }
   .crumb-row {
     gap: 0;
@@ -3650,21 +3650,21 @@ mark.search-hl {
   .crumb-left {
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
+    gap: 14px;
   }
   .back-btn {
-    min-height: 30px;
-    padding: 4px 10px 4px 6px;
-    font-size: 0.78rem;
+    min-height: 34px;
+    padding: 6px 12px 6px 8px;
+    font-size: 0.8125rem;
   }
   .crumb-trail {
-    gap: 2px 0;
-    line-height: 1.3;
+    gap: 3px 0;
+    line-height: 1.4;
   }
   .crumb-link,
   .crumb-current {
-    font-size: 0.76rem;
-    line-height: 1.3;
+    font-size: 0.8rem;
+    line-height: 1.4;
     min-height: 0;
     padding: 1px 0;
   }
@@ -3696,6 +3696,9 @@ mark.search-hl {
   }
   .masthead-title.is-home .text-type {
     transform: scale(1.36, 1.44);
+  }
+  .page-header:not(.is-home) .masthead-sub {
+    margin-top: 8px;
   }
   .masthead-sub,
   .page-header.is-home .masthead-sub {
@@ -3796,32 +3799,32 @@ mark.search-hl {
   }
   .main-wrap,
   .main-wrap.is-home {
-    padding-top: 14px;
-    padding-bottom: 22px;
+    padding-top: 20px;
+    padding-bottom: 24px;
   }
   .fy-note {
-    padding: 10px 12px;
-    margin-bottom: 12px;
-    font-size: 0.8125rem;
-    line-height: 1.42;
+    padding: 13px 16px;
+    margin-bottom: 16px;
+    font-size: 0.84rem;
+    line-height: 1.5;
   }
   .toolbar {
-    padding: 10px 12px;
-    gap: 8px;
-    margin-bottom: 14px;
+    padding: 13px 15px;
+    gap: 11px;
+    margin-bottom: 20px;
   }
   .year-groups {
-    gap: 18px;
+    gap: 24px;
   }
   .year-group {
-    gap: 10px;
+    gap: 14px;
   }
   .year-group-head {
-    padding-bottom: 7px;
+    padding-bottom: 9px;
   }
   .paper-inner {
-    padding: 16px;
-    gap: 12px;
+    padding: 18px;
+    gap: 15px;
   }
   .bento-grid {
     gap: 14px;
