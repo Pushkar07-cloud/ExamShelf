@@ -40,11 +40,18 @@ self.addEventListener('activate', (event) => {
 });
 
 async function trimPdfCache(cache) {
-  const keys = await cache.keys();
+  const keys = (await cache.keys()).filter((req) => new URL(req.url).pathname.toLowerCase().endsWith('.pdf'));
   const excess = keys.length - MAX_CACHED_PDFS;
   if (excess > 0) {
     await Promise.all(keys.slice(0, excess).map((req) => cache.delete(req)));
   }
+}
+
+function isPdfViewerAsset(p) {
+  return (
+    p.startsWith('/assets/pdfjs-wasm/') ||
+    (p.startsWith('/rb-assets/') && (p.includes('pdfpreview-') || p.includes('pdf.worker.min-')))
+  );
 }
 
 self.addEventListener('fetch', (event) => {
@@ -81,14 +88,18 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Immutable hashed bundles & static brand icons: cache-first
+  // Keep PDF.js viewer runtime assets in PDF_CACHE so saved offline PDFs still open after deploys
   if (path.startsWith('/rb-assets/') || path.startsWith('/assets/')) {
+    const targetCache = isPdfViewerAsset(path) ? PDF_CACHE : APP_CACHE;
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
         return fetch(req).then((res) => {
           if (res.status === 200) {
             const copy = res.clone();
-            caches.open(APP_CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+            event.waitUntil(
+              caches.open(targetCache).then((cache) => cache.put(req, copy)).catch(() => {})
+            );
           }
           return res;
         });

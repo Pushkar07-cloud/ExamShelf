@@ -60,8 +60,11 @@ function injectSwPrecache() {
     generateBundle(_opts, bundle) {
       bundleAssets = Object.keys(bundle)
         .filter((f) =>
-          /^rb-assets\/.*\.(?:js|mjs|css)$/.test(f) ||
-          /^rb-assets\/(nugget-almairatype|geist-latin-wght-normal|jetbrains-mono-latin-wght-normal)-.*\.(?:ttf|woff2)$/.test(f)
+          !/(PdfPreview|pdf\.worker|\/pdf-)/.test(f) &&
+          (
+            /^rb-assets\/.*\.(?:js|css)$/.test(f) ||
+            /^rb-assets\/(nugget-almairatype|geist-latin-wght-normal|jetbrains-mono-latin-wght-normal)-.*\.(?:ttf|woff2)$/.test(f)
+          )
         )
         .sort()
         .map((f) => `/${f}`);
@@ -69,15 +72,7 @@ function injectSwPrecache() {
     closeBundle() {
       const swPath = path.join(outDir, 'sw.js');
       if (!fs.existsSync(swPath) || !bundleAssets.length) return;
-      const base = [
-        '/',
-        '/manifest.webmanifest',
-        '/data/papers.json',
-        '/assets/examshelf-favicon.svg',
-        '/assets/icon-192.png',
-        '/assets/pdfjs-wasm/jbig2_nowasm_fallback.js',
-        '/assets/pdfjs-wasm/openjpeg_nowasm_fallback.js',
-      ];
+      const base = ['/', '/manifest.webmanifest', '/data/papers.json', '/assets/examshelf-favicon.svg', '/assets/icon-192.png'];
       const existingBase = base.filter((u) => u === '/' || fs.existsSync(path.join(outDir, u.slice(1))));
       const existingAssets = bundleAssets.filter((u) => fs.existsSync(path.join(outDir, u.slice(1))));
       const merged = [...new Set([...existingBase, ...existingAssets])];
@@ -86,9 +81,10 @@ function injectSwPrecache() {
         const fp = path.join(outDir, staticUrl.slice(1));
         if (fs.existsSync(fp)) hashInput.update(fs.readFileSync(fp));
       }
+      let src = fs.readFileSync(swPath, 'utf8');
+      hashInput.update(src);
       const hash = hashInput.digest('hex').slice(0, 8);
       const listCode = `const PRECACHE_URLS = [\n${merged.map((u) => `  '${u}',`).join('\n')}\n];`;
-      let src = fs.readFileSync(swPath, 'utf8');
       src = src.replace(/const APP_CACHE = '[^']+';/, `const APP_CACHE = 'ymca-pyq-app-${hash}';`);
       src = src.replace(/const PRECACHE_URLS = \[[\s\S]*?\];/, listCode);
       fs.writeFileSync(swPath, src, 'utf8');

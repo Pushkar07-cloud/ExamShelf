@@ -1,4 +1,4 @@
-const APP_CACHE = 'ymca-pyq-app-b6e70d84';
+const APP_CACHE = 'ymca-pyq-app-596a347c';
 const PDF_CACHE = 'ymca-pyq-pdfs-v2';
 const MAX_CACHED_PDFS = 25;
 
@@ -8,16 +8,12 @@ const PRECACHE_URLS = [
   '/data/papers.json',
   '/assets/examshelf-favicon.svg',
   '/assets/icon-192.png',
-  '/assets/pdfjs-wasm/jbig2_nowasm_fallback.js',
-  '/assets/pdfjs-wasm/openjpeg_nowasm_fallback.js',
-  '/rb-assets/PdfPreview-DNfbgMkY.js',
   '/rb-assets/SpecularButton-C7KRKwUF.js',
   '/rb-assets/SpecularButton-CQYUZBaD.css',
   '/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2',
   '/rb-assets/index-TcPbhw6l.js',
   '/rb-assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2',
   '/rb-assets/nugget-almairatype-GXQpihc2.ttf',
-  '/rb-assets/pdf.worker.min-CIqJB0yW.mjs',
   '/rb-assets/react-vendor-DOy1PWUh.js',
 ];
 
@@ -51,11 +47,18 @@ self.addEventListener('activate', (event) => {
 });
 
 async function trimPdfCache(cache) {
-  const keys = await cache.keys();
+  const keys = (await cache.keys()).filter((req) => new URL(req.url).pathname.toLowerCase().endsWith('.pdf'));
   const excess = keys.length - MAX_CACHED_PDFS;
   if (excess > 0) {
     await Promise.all(keys.slice(0, excess).map((req) => cache.delete(req)));
   }
+}
+
+function isPdfViewerAsset(p) {
+  return (
+    p.startsWith('/assets/pdfjs-wasm/') ||
+    (p.startsWith('/rb-assets/') && (p.includes('pdfpreview-') || p.includes('pdf.worker.min-')))
+  );
 }
 
 self.addEventListener('fetch', (event) => {
@@ -92,14 +95,18 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Immutable hashed bundles & static brand icons: cache-first
+  // Keep PDF.js viewer runtime assets in PDF_CACHE so saved offline PDFs still open after deploys
   if (path.startsWith('/rb-assets/') || path.startsWith('/assets/')) {
+    const targetCache = isPdfViewerAsset(path) ? PDF_CACHE : APP_CACHE;
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
         return fetch(req).then((res) => {
           if (res.status === 200) {
             const copy = res.clone();
-            caches.open(APP_CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+            event.waitUntil(
+              caches.open(targetCache).then((cache) => cache.put(req, copy)).catch(() => {})
+            );
           }
           return res;
         });
