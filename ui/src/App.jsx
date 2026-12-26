@@ -62,8 +62,8 @@ function ExamShelfMark({ size = 28 }) {
   );
 }
 
-const GLITCH_COLORS_DARK = ['#262930', '#3d414a', '#686e78'];
-const GLITCH_COLORS_LIGHT = ['#d2d2d7', '#b0b0b6', '#86868b'];
+const GLITCH_COLORS_DARK = ['#3b3f52', '#5e6ad2', '#828fff'];
+const GLITCH_COLORS_LIGHT = ['#a1a1a6', '#4c8ed9', '#0066cc'];
 
 function highlightMatch(text, term) {
   const s = String(text || '');
@@ -106,35 +106,35 @@ const DEPARTMENTS = [
     title: 'Mechanical Engineering',
     description: 'ME, Robotics & AI, and Hindi Medium',
     ids: ['ME', 'RAI', 'ME-Hindi'],
-    folderColor: '#48505c',
+    folderColor: '#4d6480',
   },
   {
     id: 'computing',
     title: 'Computer Engineering',
     description: 'CSE and Information Technology',
     ids: ['CSE', 'IT'],
-    folderColor: '#4c525e',
+    folderColor: '#4e5dc0',
   },
   {
     id: 'electronics',
     title: 'Electronics Engineering',
     description: 'ECE, ENC, IoT, and Electronics',
     ids: ['ECE', 'ENC', 'IoT', 'ELX'],
-    folderColor: '#2f6d6a',
+    folderColor: '#2a7b76',
   },
   {
     id: 'electrical',
     title: 'Electrical Engineering',
     description: 'EE and Instrumentation Control',
     ids: ['EE', 'EIC'],
-    folderColor: '#5c5850',
+    folderColor: '#5b6375',
   },
   {
     id: 'civil',
     title: 'Civil & Environmental',
     description: 'Civil and Environmental Engineering',
     ids: ['CVL', 'ENV'],
-    folderColor: '#3f6250',
+    folderColor: '#3b7a57',
   },
 ];
 
@@ -915,8 +915,8 @@ export default function App() {
   const phoneBgDpr = 1;
 
   const isLight = theme === 'light';
-  const accent = isLight ? '#0066cc' : '#e6e8ec';
-  const spotColor = isLight ? 'rgba(0, 0, 0, 0.04)' : 'rgba(255, 255, 255, 0.07)';
+  const accent = isLight ? '#0066cc' : '#828fff';
+  const spotColor = isLight ? 'rgba(0, 102, 204, 0.07)' : 'rgba(130, 143, 255, 0.15)';
 
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(() => {
@@ -1636,15 +1636,15 @@ export default function App() {
         key={key}
         className="rb-glow-card"
         edgeSensitivity={54}
-        glowColor={isLight ? '240 2% 65%' : '220 6% 72%'}
-        backgroundColor={isLight ? '#ffffff' : '#141518'}
+        glowColor={isLight ? '210 100% 40%' : '232 95% 75%'}
+        backgroundColor={isLight ? '#ffffff' : '#111214'}
         borderRadius={16}
         glowRadius={10}
-        glowIntensity={isLight ? 0.05 : 0.08}
+        glowIntensity={isLight ? 0.06 : 0.11}
         coneSpread={16}
         animated={false}
-        colors={isLight ? ['#c7c7cc', '#8e8e93', '#c7c7cc'] : ['#8a8f98', '#c4c7cc', '#8a8f98']}
-        fillOpacity={isLight ? 0.01 : 0.02}
+        colors={isLight ? ['#0066cc', '#0071e3', '#0066cc'] : ['#828fff', '#5e6ad2', '#828fff']}
+        fillOpacity={isLight ? 0.02 : 0.04}
       >
         {children}
       </BorderGlow>
@@ -1941,7 +1941,7 @@ export default function App() {
     const sems = branchSemesters(activeBranch.id);
     if (route.sem === null) {
       const dept = getDeptForBranch(activeBranch.id);
-      const folderTint = dept ? dept.folderColor : '#4c525e';
+      const folderTint = dept ? dept.folderColor : '#5e6ad2';
       bodyContent = (
         <div className="sem-grid">
           {sems.map((s) => {
@@ -2871,7 +2871,7 @@ export default function App() {
         <div ref={bgLayerRef} className={`rb-bg-layer${isCompact ? ' is-compact' : ''}`} aria-hidden="true">
           <LetterGlitch
             glitchColors={isLight ? GLITCH_COLORS_LIGHT : GLITCH_COLORS_DARK}
-            baseColor={isLight ? '#a1a1a6' : '#4a4e56'}
+            baseColor={isLight ? '#86868b' : '#6c707d'}
             fontFamily="'JetBrains Mono', ui-monospace, Menlo, monospace"
             fontSize={isCompact ? 11 : 13}
             spacing={isCompact ? 0.55 : 0.72}
@@ -2949,7 +2949,7 @@ export default function App() {
                 stiffness={220}
                 damping={26}
                 shadow={false}
-                background={isLight ? '#ffffff' : '#141518'}
+                background={isLight ? '#ffffff' : '#111214'}
                 color={isLight ? '#1d1d1f' : '#f7f8f8'}
                 ariaLabel={isLight ? 'Light theme active — switch to dark theme' : 'Dark theme active — switch to light theme'}
                 className="theme-coin"
