@@ -805,7 +805,7 @@ html.theme-fading .paper-card {
 .page-header::before {
   content: "";
   position: absolute;
-  inset: -18px -28px;
+  inset: -16px -24px -8px;
   z-index: -1;
   pointer-events: none;
   background: radial-gradient(ellipse 95% 92% at 50% 45%, var(--bg) 62%, transparent 100%);
@@ -3632,16 +3632,17 @@ mark.search-hl {
     padding: 22px;
     gap: 16px;
   }
-  .page-header:not(.is-home) {
+  .page-header:not(.is-home):not(.is-searching) {
     gap: 0;
-    margin-bottom: 12px;
-    padding-bottom: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 0;
+    border-bottom: 0;
   }
   .page-header:not(.is-home) .header-collapse > .header-collapse-inner {
-    gap: 14px;
+    gap: 12px;
   }
   .page-header:not(.is-home) .search-collapse.is-open > .search-collapse-inner {
-    padding-top: 12px;
+    padding-top: 10px;
   }
   .crumb-row {
     gap: 0;
@@ -3795,7 +3796,7 @@ mark.search-hl {
   }
   .main-wrap,
   .main-wrap.is-home {
-    padding-top: 16px;
+    padding-top: 14px;
     padding-bottom: 22px;
   }
   .fy-note {
