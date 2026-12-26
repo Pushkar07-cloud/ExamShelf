@@ -3,7 +3,7 @@
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-j8hCI0XxPyl5ZdG2F9LNEWH7Vz/rU4evXX++NIuMcrA=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; frame-src 'self' blob: data:; object-src 'self' blob: data:; form-action 'self'; base-uri 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-xN6Ywd52B32aJOm7mIO7P7OgtNhuq3s035AZibdqS5Y=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; frame-src 'self' blob: data:; object-src 'self' blob: data:; form-action 'self'; base-uri 'self'; frame-ancestors 'self'
 
 /rb-assets/*
   Cache-Control: public, max-age=31536000, immutable

@@ -62,8 +62,8 @@ function ExamShelfMark({ size = 28 }) {
   );
 }
 
-const GLITCH_COLORS_DARK = ['#3b4454', '#5692d1', '#73a3d8'];
-const GLITCH_COLORS_LIGHT = ['#71717a', '#0055a4', '#3b82f6'];
+const GLITCH_COLORS_DARK = ['#3b3932', '#6f6753', '#b8ab88'];
+const GLITCH_COLORS_LIGHT = ['#a8a293', '#8c7a52', '#6e5827'];
 
 function highlightMatch(text, term) {
   const s = String(text || '');
@@ -106,35 +106,35 @@ const DEPARTMENTS = [
     title: 'Mechanical Engineering',
     description: 'ME, Robotics & AI, and Hindi Medium',
     ids: ['ME', 'RAI', 'ME-Hindi'],
-    folderColor: '#365f9e',
+    folderColor: '#4f6272',
   },
   {
     id: 'computing',
     title: 'Computer Engineering',
     description: 'CSE and Information Technology',
     ids: ['CSE', 'IT'],
-    folderColor: '#1f66cc',
+    folderColor: '#3e5871',
   },
   {
     id: 'electronics',
     title: 'Electronics Engineering',
     description: 'ECE, ENC, IoT, and Electronics',
     ids: ['ECE', 'ENC', 'IoT', 'ELX'],
-    folderColor: '#1d7569',
+    folderColor: '#3d635d',
   },
   {
     id: 'electrical',
     title: 'Electrical Engineering',
     description: 'EE and Instrumentation Control',
     ids: ['EE', 'EIC'],
-    folderColor: '#475873',
+    folderColor: '#6b5e4c',
   },
   {
     id: 'civil',
     title: 'Civil & Environmental',
     description: 'Civil and Environmental Engineering',
     ids: ['CVL', 'ENV'],
-    folderColor: '#38694a',
+    folderColor: '#536347',
   },
 ];
 
@@ -915,8 +915,8 @@ export default function App() {
   const phoneBgDpr = 1;
 
   const isLight = theme === 'light';
-  const accent = isLight ? '#0055a4' : '#6cb4fe';
-  const spotColor = isLight ? 'rgba(0, 85, 164, 0.09)' : 'rgba(108, 180, 254, 0.20)';
+  const accent = isLight ? '#6e5827' : '#d4c9a8';
+  const spotColor = isLight ? 'rgba(110, 88, 39, 0.07)' : 'rgba(212, 201, 168, 0.13)';
 
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(() => {
@@ -998,7 +998,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     const meta = document.getElementById('metaThemeColor');
-    if (meta) meta.setAttribute('content', isLight ? '#ededef' : '#0c0e12');
+    if (meta) meta.setAttribute('content', isLight ? '#f4f1ea' : '#111110');
   }, [theme, isLight]);
 
   useEffect(() => {
@@ -1251,7 +1251,7 @@ export default function App() {
     const applyThemeNow = () => {
       root.setAttribute('data-theme', nextTheme);
       const meta = document.getElementById('metaThemeColor');
-      if (meta) meta.setAttribute('content', nextLight ? '#ededef' : '#0c0e12');
+      if (meta) meta.setAttribute('content', nextLight ? '#f4f1ea' : '#111110');
       try { localStorage.setItem('ymca-pyq-theme', nextTheme); } catch {}
       setTheme(nextTheme);
     };
@@ -1636,14 +1636,14 @@ export default function App() {
         key={key}
         className="rb-glow-card"
         edgeSensitivity={54}
-        glowColor={isLight ? '209 100% 32%' : '210 99% 71%'}
-        backgroundColor={isLight ? '#ffffff' : '#14171f'}
+        glowColor={isLight ? '41 48% 29%' : '45 35% 75%'}
+        backgroundColor={isLight ? '#fdfcf9' : '#181816'}
         borderRadius={16}
-        glowRadius={12}
-        glowIntensity={isLight ? 0.09 : 0.16}
+        glowRadius={10}
+        glowIntensity={isLight ? 0.06 : 0.10}
         coneSpread={16}
         animated={false}
-        colors={isLight ? ['#0055a4', '#0b66c3', '#0055a4'] : ['#6cb4fe', '#478ff8', '#6cb4fe']}
+        colors={isLight ? ['#6e5827', '#8a6f35', '#6e5827'] : ['#d4c9a8', '#b9ab84', '#d4c9a8']}
         fillOpacity={isLight ? 0.02 : 0.04}
       >
         {children}
@@ -1941,7 +1941,7 @@ export default function App() {
     const sems = branchSemesters(activeBranch.id);
     if (route.sem === null) {
       const dept = getDeptForBranch(activeBranch.id);
-      const folderTint = dept ? dept.folderColor : '#3d8bff';
+      const folderTint = dept ? dept.folderColor : '#6e5827';
       bodyContent = (
         <div className="sem-grid">
           {sems.map((s) => {
@@ -2871,7 +2871,7 @@ export default function App() {
         <div ref={bgLayerRef} className={`rb-bg-layer${isCompact ? ' is-compact' : ''}`} aria-hidden="true">
           <LetterGlitch
             glitchColors={isLight ? GLITCH_COLORS_LIGHT : GLITCH_COLORS_DARK}
-            baseColor={isLight ? '#3f3f46' : '#b2b9c7'}
+            baseColor={isLight ? '#716c5f' : '#969081'}
             fontFamily="'JetBrains Mono', ui-monospace, Menlo, monospace"
             fontSize={isCompact ? 11 : 13}
             spacing={isCompact ? 0.55 : 0.72}
@@ -2924,8 +2924,8 @@ export default function App() {
                 bounce={0}
                 stretch={0}
                 intro={false}
-                highlightColor={isLight ? '#09090b' : '#eef0f5'}
-                highlightTextColor={isLight ? '#ffffff' : '#0c0e12'}
+                highlightColor={isLight ? '#171614' : '#f2eee4'}
+                highlightTextColor={isLight ? '#fdfcf9' : '#111110'}
                 collapse="never"
                 ariaLabel="Primary navigation"
               />
@@ -2949,8 +2949,8 @@ export default function App() {
                 stiffness={220}
                 damping={26}
                 shadow={false}
-                background={isLight ? '#ffffff' : '#14171f'}
-                color={isLight ? '#09090b' : '#eef0f5'}
+                background={isLight ? '#fdfcf9' : '#181816'}
+                color={isLight ? '#171614' : '#f2eee4'}
                 ariaLabel={isLight ? 'Light theme active — switch to dark theme' : 'Dark theme active — switch to light theme'}
                 className="theme-coin"
                 front={<span className="theme-coin-face is-dark" aria-hidden="true"><MoonIcon /></span>}
@@ -3040,11 +3040,11 @@ export default function App() {
                             radius={8}
                             tint={accent}
                             tintOpacity={isLight ? 0.1 : 0.13}
-                            intensity={0.55}
-                            idleIntensity={0.18}
-                            glow={0.35}
+                            intensity={0.38}
+                            idleIntensity={0.14}
+                            glow={0.12}
                             thickness={1}
-                            textColor={isLight ? '#0055a4' : '#eef0f5'}
+                            textColor={isLight ? '#6e5827' : '#f2eee4'}
                             lineColor={accent}
                             baseColor={accent}
                             followMouse={false}
