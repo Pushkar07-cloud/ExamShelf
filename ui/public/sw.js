@@ -60,16 +60,18 @@ self.addEventListener('fetch', (event) => {
   // Never intercept byte-range PDF streaming requests (keep native seeking fast)
   if (req.headers.has('range')) return;
 
-  // PDFs: network-first, cache full 200 responses (up to 25 recent papers) for offline reading
+  // PDFs: network-first, cache full 200 responses (up to 25 recent papers) without failing on quota errors
   if (path.startsWith('/papers/') && path.endsWith('.pdf')) {
     event.respondWith(
       fetch(req)
-        .then(async (res) => {
+        .then((res) => {
           if (res.status === 200) {
             const copy = res.clone();
-            const cache = await caches.open(PDF_CACHE);
-            await cache.put(req, copy);
-            trimPdfCache(cache).catch(() => {});
+            event.waitUntil(
+              caches.open(PDF_CACHE)
+                .then((cache) => cache.put(req, copy).then(() => trimPdfCache(cache)))
+                .catch(() => {})
+            );
           }
           return res;
         })

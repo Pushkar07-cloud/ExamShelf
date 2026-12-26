@@ -1,4 +1,4 @@
-const APP_CACHE = 'ymca-pyq-app-19ad793b';
+const APP_CACHE = 'ymca-pyq-app-b6e70d84';
 const PDF_CACHE = 'ymca-pyq-pdfs-v2';
 const MAX_CACHED_PDFS = 25;
 
@@ -8,12 +8,16 @@ const PRECACHE_URLS = [
   '/data/papers.json',
   '/assets/examshelf-favicon.svg',
   '/assets/icon-192.png',
+  '/assets/pdfjs-wasm/jbig2_nowasm_fallback.js',
+  '/assets/pdfjs-wasm/openjpeg_nowasm_fallback.js',
+  '/rb-assets/PdfPreview-DNfbgMkY.js',
   '/rb-assets/SpecularButton-C7KRKwUF.js',
   '/rb-assets/SpecularButton-CQYUZBaD.css',
   '/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2',
-  '/rb-assets/index-C5AXiz6U.js',
+  '/rb-assets/index-TcPbhw6l.js',
   '/rb-assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2',
   '/rb-assets/nugget-almairatype-GXQpihc2.ttf',
+  '/rb-assets/pdf.worker.min-CIqJB0yW.mjs',
   '/rb-assets/react-vendor-DOy1PWUh.js',
 ];
 
@@ -67,16 +71,18 @@ self.addEventListener('fetch', (event) => {
   // Never intercept byte-range PDF streaming requests (keep native seeking fast)
   if (req.headers.has('range')) return;
 
-  // PDFs: network-first, cache full 200 responses (up to 25 recent papers) for offline reading
+  // PDFs: network-first, cache full 200 responses (up to 25 recent papers) without failing on quota errors
   if (path.startsWith('/papers/') && path.endsWith('.pdf')) {
     event.respondWith(
       fetch(req)
-        .then(async (res) => {
+        .then((res) => {
           if (res.status === 200) {
             const copy = res.clone();
-            const cache = await caches.open(PDF_CACHE);
-            await cache.put(req, copy);
-            trimPdfCache(cache).catch(() => {});
+            event.waitUntil(
+              caches.open(PDF_CACHE)
+                .then((cache) => cache.put(req, copy).then(() => trimPdfCache(cache)))
+                .catch(() => {})
+            );
           }
           return res;
         })

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import LetterGlitch from './components/LetterGlitch.jsx';
 import PillNav from './components/PillNav.jsx';
@@ -11,6 +11,29 @@ import BorderGlow from './components/BorderGlow.jsx';
 
 const SpecularButton = lazy(() => import('./components/SpecularButton.jsx'));
 const PdfPreview = lazy(() => import('./components/PdfPreview.jsx'));
+
+class ChunkErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidUpdate(prevProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+  render() {
+    if (this.state.hasError) {
+      return typeof this.props.fallback === 'function'
+        ? this.props.fallback(() => this.setState({ hasError: false }))
+        : (this.props.fallback || null);
+    }
+    return this.props.children;
+  }
+}
 const initialPapersPromise = typeof window !== 'undefined'
   ? fetch('/data/papers.json')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
@@ -392,12 +415,18 @@ function ExamCountdownWidget() {
   }
 
   const targetMs = new Date(`${saved.date}T09:00:00`).getTime();
-  const diffMs = targetMs - now;
-  const isToday = new Date(targetMs).toDateString() === new Date(now).toDateString();
-  const totalMins = Math.max(0, Math.floor(Math.abs(diffMs) / 60000));
+  const targetMidnight = new Date(`${saved.date}T00:00:00`).getTime();
+  const nowDate = new Date(now);
+  const todayMidnight = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime();
+  const dayDiff = Math.round((targetMidnight - todayMidnight) / 86400000);
+  const isToday = dayDiff === 0;
+  const isFuture = dayDiff > 0;
+  const diffMs = Math.max(0, targetMs - now);
+  const totalMins = Math.floor(diffMs / 60000);
   const days = Math.floor(totalMins / (60 * 24));
   const hours = Math.floor((totalMins % (60 * 24)) / 60);
   const mins = totalMins % 60;
+  const pastDays = Math.max(1, Math.abs(dayDiff));
   const fmtDate = new Date(`${saved.date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
@@ -407,11 +436,11 @@ function ExamCountdownWidget() {
         <div className="exam-widget-copy">
           <strong>{saved.label}</strong>
           <span>
-            {isToday ? 'Starts today' : diffMs > 0 ? `Starts ${fmtDate}` : `Started ${days} day${days === 1 ? '' : 's'} ago · ${fmtDate}`}
+            {isToday ? 'Starts today' : isFuture ? `Starts ${fmtDate}` : `Started ${pastDays} day${pastDays === 1 ? '' : 's'} ago · ${fmtDate}`}
           </span>
         </div>
       </div>
-      {diffMs > 0 && !isToday ? (
+      {isFuture && diffMs > 0 ? (
         <div className="exam-countdown" aria-live="polite">
           <div><strong className="exam-num">{days}</strong><span>days</span></div>
           <span className="exam-sep" aria-hidden="true">:</span>
@@ -522,8 +551,13 @@ function safeDecode(s) {
   }
 }
 
+function yearNum(y) {
+  const s = String(y || '').trim();
+  return /^\d{4}$/.test(s) ? Number(s) : 0;
+}
+
 function parseRoute(pathname, hash, search = '') {
-  const cleanHash = (hash || '').replace(/^#\/?/, '');
+  const cleanHash = hash && hash.startsWith('#/') ? hash.slice(2) : '';
   const empty = { page: 'home', deptId: null, branchId: null, sem: null, inOther: false, viewAll: false, subject: null };
   const raw = cleanHash || (pathname || '/').replace(/^\/+/, '');
   const qsSubject = (() => {
@@ -869,6 +903,31 @@ export default function App() {
     try { localStorage.setItem('ymca-pyq-theme', theme); } catch {}
   }, [theme, isLight]);
 
+  const fetchPapersIndex = useCallback((useInitial = false) => {
+    const req = (useInitial && initialPapersPromise)
+      ? initialPapersPromise
+      : fetch('/data/papers.json')
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+          .then((json) => ({ ok: true, json }))
+          .catch(() => ({ ok: false, json: null }));
+    return req.then((res) => {
+      if (!res.ok || !res.json) {
+        setData({ branches: [], papers: [], loaded: true, error: 'Could not load papers index' });
+        return;
+      }
+      const branches = res.json.branches || [];
+      const papers = res.json.papers || [];
+      setData({ branches, papers, loaded: true, error: null });
+      try {
+        const byDept = {};
+        const byBranch = {};
+        for (const p of papers) byBranch[p.branchId] = (byBranch[p.branchId] || 0) + 1;
+        for (const d of DEPARTMENTS) byDept[d.id] = d.ids.reduce((s, id) => s + (byBranch[id] || 0), 0);
+        localStorage.setItem('ymca-pyq-totals-v1', JSON.stringify({ total: papers.length, byDept }));
+      } catch {}
+    });
+  }, []);
+
   useEffect(() => {
     let alive = true;
     const req = initialPapersPromise || fetch('/data/papers.json')
@@ -894,6 +953,11 @@ export default function App() {
     });
     return () => { alive = false; };
   }, []);
+
+  const retryLoadPapers = useCallback(() => {
+    setData({ branches: [], papers: [], loaded: false, error: null });
+    fetchPapersIndex(false);
+  }, [fetchPapersIndex]);
 
   useEffect(() => {
     // Isolate background click pulses strictly to open background space (never folders/cards/buttons)
@@ -1333,6 +1397,7 @@ export default function App() {
   const matchedPapers = useMemo(() => {
     if (!hasQuery) return [];
     const q = query.trim().toLowerCase();
+    const qTokens = q.split(/\s+/).filter(Boolean);
     const deptIds = activeDept ? new Set(activeDept.ids) : null;
     let pool = data.papers;
     if (!searchAllBranches) {
@@ -1341,18 +1406,20 @@ export default function App() {
     }
     return pool.filter((p) => {
       const b = indexes.branchMap.get(p.branchId);
-      const hay = `${p.subject} ${p.title} ${p.courseCode} ${p.branchId} ${b ? b.name : ''} ${p.year} ${p.filename} sem ${p.semester}`.toLowerCase();
-      return hay.includes(q);
+      const abbrev = subjectAbbrev(p.subject);
+      const hay = `${p.subject} ${abbrev} ${p.title} ${p.courseCode} ${p.branchId} ${b ? b.name : ''} ${p.year} ${p.filename} sem ${p.semester}`.toLowerCase();
+      return qTokens.every((tok) => hay.includes(tok));
     }).sort((a, b) => {
       const score = (p) => {
         const sl = (p.subject || '').toLowerCase();
-        if (sl === q) return 0;
-        if (sl.startsWith(q)) return 1;
+        const ab = subjectAbbrev(p.subject).toLowerCase();
+        if (sl === q || ab === q) return 0;
+        if (sl.startsWith(q) || ab.startsWith(q)) return 1;
         if (sl.includes(q)) return 2;
         if ((p.courseCode || '').toLowerCase().includes(q)) return 3;
         return 4;
       };
-      return score(a) - score(b) || b.year.localeCompare(a.year);
+      return score(a) - score(b) || yearNum(b.year) - yearNum(a.year);
     });
   }, [hasQuery, query, activeDept, activeBranch, searchAllBranches, data.papers, branchPapers, indexes]);
 
@@ -1585,7 +1652,12 @@ export default function App() {
 
   let bodyContent = null;
   if (data.error) {
-    bodyContent = <div className="empty-box">{data.error}</div>;
+    bodyContent = (
+      <div className="empty-box" role="alert">
+        <p style={{ marginBottom: 12 }}>{data.error}</p>
+        <button type="button" className="btn-secondary" onClick={retryLoadPapers}>Retry</button>
+      </div>
+    );
   } else if (isAbout) {
     bodyContent = (
       <div className="about-wrap">
@@ -1974,8 +2046,8 @@ export default function App() {
         );
       } else {
         const rawList = route.inOther
-          ? (route.subject ? [...(otherBySubj.get(route.subject) || [])] : [...other]).sort((a, b) => b.year.localeCompare(a.year))
-          : (route.subject ? [...(coreBySubj.get(route.subject) || [])] : [...own]).sort((a, b) => a.subject.localeCompare(b.subject) || b.year.localeCompare(a.year));
+          ? (route.subject ? [...(otherBySubj.get(route.subject) || [])] : [...other]).sort((a, b) => yearNum(b.year) - yearNum(a.year))
+          : (route.subject ? [...(coreBySubj.get(route.subject) || [])] : [...own]).sort((a, b) => a.subject.localeCompare(b.subject) || yearNum(b.year) - yearNum(a.year));
         const { items, node } = route.inOther ? renderFilterPills(rawList) : { items: rawList, node: null };
         const ownCount = route.subject ? (coreBySubj.get(route.subject) || []).length : own.length;
         const otherCount = route.subject ? (otherBySubj.get(route.subject) || []).length : other.length;
@@ -2637,25 +2709,30 @@ export default function App() {
                   <div className="modal-actions">
                     <a className="btn-secondary" href={encodePath(modalPaper.path)} target="_blank" rel="noopener noreferrer" onClick={() => recordRecent(modalPaper)}>Open in tab</a>
                     {useDesktopFx ? (
-                      <Suspense fallback={<a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>}>
-                        <SpecularButton
-                          size="sm"
-                          radius={8}
-                          tint={accent}
-                          tintOpacity={isLight ? 0.1 : 0.13}
-                          intensity={0.55}
-                          idleIntensity={0.18}
-                          glow={0.35}
-                          thickness={1}
-                          textColor={isLight ? '#0055a4' : '#eef0f5'}
-                          lineColor={accent}
-                          baseColor={accent}
-                          followMouse={false}
-                          onClick={() => triggerDownload(encodePath(modalPaper.path), modalPaper.filename)}
-                        >
-                          Download PDF
-                        </SpecularButton>
-                      </Suspense>
+                      <ChunkErrorBoundary
+                        resetKey={modalPaper.path}
+                        fallback={<a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>}
+                      >
+                        <Suspense fallback={<a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>}>
+                          <SpecularButton
+                            size="sm"
+                            radius={8}
+                            tint={accent}
+                            tintOpacity={isLight ? 0.1 : 0.13}
+                            intensity={0.55}
+                            idleIntensity={0.18}
+                            glow={0.35}
+                            thickness={1}
+                            textColor={isLight ? '#0055a4' : '#eef0f5'}
+                            lineColor={accent}
+                            baseColor={accent}
+                            followMouse={false}
+                            onClick={() => triggerDownload(encodePath(modalPaper.path), modalPaper.filename)}
+                          >
+                            Download PDF
+                          </SpecularButton>
+                        </Suspense>
+                      </ChunkErrorBoundary>
                     ) : (
                       <a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>
                     )}
@@ -2666,9 +2743,24 @@ export default function App() {
                   </div>
                 </div>
                 <div className="modal-body">
-                  <Suspense fallback={<div className="pdf-preview-status" role="status"><span className="pdf-spinner" aria-hidden="true" /><span>Loading PDF viewer…</span></div>}>
-                    <PdfPreview src={encodePath(modalPaper.path)} filename={modalPaper.filename} onLoaded={syncCachedPdfs} />
-                  </Suspense>
+                  <ChunkErrorBoundary
+                    resetKey={modalPaper.path}
+                    fallback={(retry) => (
+                      <div className="pdf-preview-error" role="alert">
+                        <strong>Preview viewer could not load</strong>
+                        <span>You may be offline or the app updated in the background. Open or download the PDF directly.</span>
+                        <div className="pdf-preview-error-actions">
+                          <button type="button" className="btn-secondary" onClick={retry}>Retry</button>
+                          <a className="btn-secondary" href={encodePath(modalPaper.path)} target="_blank" rel="noopener noreferrer">Open in tab</a>
+                          <a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>
+                        </div>
+                      </div>
+                    )}
+                  >
+                    <Suspense fallback={<div className="pdf-preview-status" role="status"><span className="pdf-spinner" aria-hidden="true" /><span>Loading PDF viewer…</span></div>}>
+                      <PdfPreview src={encodePath(modalPaper.path)} filename={modalPaper.filename} onLoaded={syncCachedPdfs} />
+                    </Suspense>
+                  </ChunkErrorBoundary>
                 </div>
             </div>
           </div>

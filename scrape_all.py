@@ -195,7 +195,6 @@ TYPO_FIXES = {
     "statstical": "statistical",
     "scince": "science",
     "engineeing": "engineering",
-    "msme": "mems",
     "reappear": "",
     "re-appear": "",
 }
@@ -325,7 +324,7 @@ CANONICAL_RULES = [
     ("Electrical Circuit Analysis", "electrical-circuit-analysis", ["circuit analysis"]),
     ("Basic Electrical Engineering", "basic-electrical-engineering", ["basic electrical", "basics electrical", "electrical technology", "बेसिक्स ऑफ इलेक्ट्रिकल"]),
     ("Basics of Electronics Engineering", "basic-electronics", ["basic electronic", "basics of electronic", "elements of electronic"]),
-    ("Basics of Mechanical Engineering", "basics-of-mechanical-engineering", ["basics of mechanical", "elements of mechanical", "mechanical engineering"]),
+    ("Basics of Mechanical Engineering", "basics-of-mechanical-engineering", ["basics of mechanical", "elements of mechanical"]),
     ("Signals & Systems", "signals-systems", ["signal and system", "signals and system", "signals & system", "theory of signal", "signal processing techniques"]),
     ("Digital Signal Processing", "dsp", ["digital signal processing"]),
     ("Communication Systems", "communication-systems", ["communication system", "communication engineering", "analog communication", "digital communication", "analog and digital communication", "principle of communication"]),
@@ -680,9 +679,10 @@ def process_item(
     prev_unique_dspace: dict | None = None,
     removed_keys: set | None = None,
     multi_branch_handles: set | None = None,
-) -> list[dict]:
+) -> tuple[list[dict], bool]:
     b_id, item_handle, fallback_title = task
     out = []
+    failed = False
     try:
         ipage = fetch(f"{BASE}/xmlui/handle/{item_handle}")
         crumbs = [
@@ -738,6 +738,7 @@ def process_item(
                 os.makedirs(os.path.dirname(out_path), exist_ok=True)
                 data = fetch(BASE + p_href, binary=True)
                 if data[:5] != b"%PDF-":
+                    failed = True
                     continue
                 tmp_file = out_path + ".tmp"
                 try:
@@ -772,8 +773,9 @@ def process_item(
                 }
             )
     except Exception as e:
+        failed = True
         print(f"  [ERR] {b_id} {item_handle}: {e}")
-    return out
+    return out, failed
 
 
 def main():
@@ -839,20 +841,44 @@ def main():
     print(f"\nTotal discovered items: {len(uniq_tasks)}. Downloading PDFs across 16 workers...", flush=True)
 
     records = []
+    failed_items: set[tuple[str, str]] = set()
     done = 0
-    worker = lambda t: process_item(
-        t,
-        prev_by_dspace=prev_by_dspace,
-        prev_unique_dspace=prev_unique_dspace,
-        removed_keys=removed_keys,
-        multi_branch_handles=multi_branch_handles,
+    worker = lambda t: (
+        t[0],
+        t[1],
+        *process_item(
+            t,
+            prev_by_dspace=prev_by_dspace,
+            prev_unique_dspace=prev_unique_dspace,
+            removed_keys=removed_keys,
+            multi_branch_handles=multi_branch_handles,
+        ),
     )
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
-        for res in ex.map(worker, uniq_tasks, chunksize=4):
+        for b_id, item_h, res, failed in ex.map(worker, uniq_tasks, chunksize=4):
             done += 1
             records.extend(res)
+            if failed:
+                failed_items.add((b_id, item_h))
             if done % 100 == 0 or done == len(uniq_tasks):
-                print(f"  Progress: {done}/{len(uniq_tasks)} items processed ({len(records)} PDFs ready) [{time.time()-t0:.1f}s]", flush=True)
+                print(f"  Progress: {done}/{len(uniq_tasks)} items processed ({len(records)} PDFs ready, {len(failed_items)} failed) [{time.time()-t0:.1f}s]", flush=True)
+
+    # Carry forward previous records for any failed item so transient errors never silently drop papers
+    carried_forward = 0
+    if failed_items:
+        seen_rec_keys = {(r.get("branchId"), r.get("dspaceUrl"), r.get("filename")) for r in records}
+        for p in prev_dspace_papers:
+            du = p.get("dspaceUrl") or ""
+            handle_parts = du.rstrip("/").split("/")[-2:]
+            p_handle = "/".join(handle_parts) if len(handle_parts) == 2 else ""
+            rk = (p.get("branchId"), du, p.get("filename"))
+            if (p.get("branchId"), p_handle) in failed_items and rk not in seen_rec_keys:
+                if not _is_removed(p.get("branchId", ""), du, p.get("filename", ""), removed_keys):
+                    records.append(dict(p))
+                    seen_rec_keys.add(rk)
+                    carried_forward += 1
+        if carried_forward:
+            print(f"  [SAFEGUARD] Carried forward {carried_forward} existing paper(s) from {len(failed_items)} failed item(s).", flush=True)
 
     # Shrink guards: abort if total OR any branch with >= 5 papers drops below 90%
     if not allow_shrink:

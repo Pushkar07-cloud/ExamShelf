@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Studio — YMCA PYQ</title>
+  <title>Admin Studio — ExamShelf</title>
   <meta name="theme-color" content="#0f1012" id="metaThemeColor" />
-  <link rel="icon" type="image/png" href="/assets/jcbust-logo.png" />
+  <link rel="icon" type="image/svg+xml" href="/assets/examshelf-favicon.svg" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -14,9 +14,9 @@
     <div class="container nav-inner">
       <a href="/" class="brand">
         <span class="brand-crest">
-          <img src="/assets/jcbust-logo.png" alt="J.C. Bose University of Science and Technology, YMCA logo" width="24" height="24" fetchpriority="high" />
+          <img src="/assets/examshelf-favicon.svg" alt="ExamShelf logo" width="24" height="24" fetchpriority="high" />
         </span>
-        <span class="brand-name" translate="no">YMCA PYQ</span>
+        <span class="brand-name" translate="no">ExamShelf</span>
       </a>
 
       <div class="nav-right">
@@ -112,9 +112,17 @@
               <input id="uploadCode" class="text-input" type="text" placeholder="e.g. PCC-RAI-504" />
             </div>
             <div class="field-group">
-              <label for="uploadTitle">Paper title <span class="opt-label">(optional)</span></label>
-              <input id="uploadTitle" class="text-input" type="text" placeholder="Defaults to subject name" />
+              <label for="uploadTier">Paper type</label>
+              <select id="uploadTier" class="text-input">
+                <option value="core">Core</option>
+                <option value="elective">Elective</option>
+              </select>
             </div>
+          </div>
+
+          <div class="field-group">
+            <label for="uploadTitle">Paper title <span class="opt-label">(optional)</span></label>
+            <input id="uploadTitle" class="text-input" type="text" placeholder="Defaults to subject name" />
           </div>
 
           <div id="uploadFeedback" class="feedback-line hidden"></div>
@@ -162,7 +170,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>YMCA PYQ · Admin Studio</span>
+      <span>ExamShelf · Admin Studio</span>
       <span>Made by Pushkar Kataria</span>
     </div>
   </footer>

@@ -60,11 +60,8 @@ function injectSwPrecache() {
     generateBundle(_opts, bundle) {
       bundleAssets = Object.keys(bundle)
         .filter((f) =>
-          !/(PdfPreview|pdf\.worker|\/pdf-)/.test(f) &&
-          (
-            /^rb-assets\/.*\.(?:js|css)$/.test(f) ||
-            /^rb-assets\/(nugget-almairatype|geist-latin-wght-normal|jetbrains-mono-latin-wght-normal)-.*\.(?:ttf|woff2)$/.test(f)
-          )
+          /^rb-assets\/.*\.(?:js|mjs|css)$/.test(f) ||
+          /^rb-assets\/(nugget-almairatype|geist-latin-wght-normal|jetbrains-mono-latin-wght-normal)-.*\.(?:ttf|woff2)$/.test(f)
         )
         .sort()
         .map((f) => `/${f}`);
@@ -72,9 +69,18 @@ function injectSwPrecache() {
     closeBundle() {
       const swPath = path.join(outDir, 'sw.js');
       if (!fs.existsSync(swPath) || !bundleAssets.length) return;
-      const base = ['/', '/manifest.webmanifest', '/data/papers.json', '/assets/examshelf-favicon.svg', '/assets/icon-192.png'];
+      const base = [
+        '/',
+        '/manifest.webmanifest',
+        '/data/papers.json',
+        '/assets/examshelf-favicon.svg',
+        '/assets/icon-192.png',
+        '/assets/pdfjs-wasm/jbig2_nowasm_fallback.js',
+        '/assets/pdfjs-wasm/openjpeg_nowasm_fallback.js',
+      ];
+      const existingBase = base.filter((u) => u === '/' || fs.existsSync(path.join(outDir, u.slice(1))));
       const existingAssets = bundleAssets.filter((u) => fs.existsSync(path.join(outDir, u.slice(1))));
-      const merged = [...new Set([...base, ...existingAssets])];
+      const merged = [...new Set([...existingBase, ...existingAssets])];
       const hashInput = crypto.createHash('sha256').update(existingAssets.join('|'));
       for (const staticUrl of ['/manifest.webmanifest', '/assets/examshelf-favicon.svg', '/assets/icon-192.png']) {
         const fp = path.join(outDir, staticUrl.slice(1));

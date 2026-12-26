@@ -229,12 +229,17 @@ def verify_password(password: str) -> bool:
     return hmac.compare_digest(cand.encode("utf-8"), str(cfg["passHash"]).encode("utf-8"))
 
 
+def _pass_fingerprint(cfg: dict) -> str:
+    return hashlib.sha256(str(cfg.get("passHash", "")).encode("utf-8")).hexdigest()[:16]
+
+
 def issue_token() -> tuple[str, int]:
     cfg, _ = ensure_admin_config()
     exp = int(time.time()) + TOKEN_TTL_SECONDS
     nonce = secrets.token_hex(8)
     ver = int(cfg.get("tokenVersion", 1))
-    payload = f"admin:{ver}:{exp}:{nonce}"
+    fp = _pass_fingerprint(cfg)
+    payload = f"admin:{ver}:{fp}:{exp}:{nonce}"
     sig = hmac.new(cfg["signingSecret"].encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{payload}:{sig}", exp
 
@@ -243,9 +248,9 @@ def verify_token(token: str | None) -> bool:
     if not token:
         return False
     parts = token.split(":")
-    if len(parts) != 5:
+    if len(parts) != 6:
         return False
-    role, ver_str, exp_str, nonce, sig = parts
+    role, ver_str, fp, exp_str, nonce, sig = parts
     if role != "admin":
         return False
     try:
@@ -258,7 +263,10 @@ def verify_token(token: str | None) -> bool:
     cfg, _ = ensure_admin_config()
     if ver != int(cfg.get("tokenVersion", 1)):
         return False
-    payload = f"{role}:{ver_str}:{exp_str}:{nonce}"
+    expected_fp = _pass_fingerprint(cfg)
+    if not hmac.compare_digest(fp.encode("utf-8"), expected_fp.encode("utf-8")):
+        return False
+    payload = f"{role}:{ver_str}:{fp}:{exp_str}:{nonce}"
     expected = hmac.new(cfg["signingSecret"].encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return hmac.compare_digest(sig.encode("utf-8"), expected.encode("utf-8"))
 
@@ -385,8 +393,27 @@ class PYQHandler(BaseHTTPRequestHandler):
             return auth[7:].strip()
         return None
 
+    def _drain_request_body(self, max_bytes: int = MAX_UPLOAD_BYTES + 262144) -> None:
+        if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
+            return
+        try:
+            remaining = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            return
+        if remaining <= 0 or remaining > max_bytes:
+            return
+        try:
+            while remaining > 0:
+                chunk = self.rfile.read(min(65536, remaining))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+        except OSError:
+            pass
+
     def _require_admin(self) -> bool:
         if not verify_token(self._bearer_token()):
+            self._drain_request_body()
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Admin authentication required"})
             return False
         return True
@@ -743,9 +770,19 @@ class PYQHandler(BaseHTTPRequestHandler):
             if not abs_path.startswith(papers_real + os.sep):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid target path"})
                 return
-            os.makedirs(os.path.dirname(abs_path), exist_ok=True)
-            with open(abs_path, "wb") as f:
-                f.write(file_bytes)
+            tmp_pdf_path = abs_path + ".tmp"
+            try:
+                os.makedirs(os.path.dirname(abs_path), exist_ok=True)
+                with open(tmp_pdf_path, "wb") as f:
+                    f.write(file_bytes)
+                os.replace(tmp_pdf_path, abs_path)
+            except Exception:
+                try:
+                    os.remove(tmp_pdf_path)
+                except OSError:
+                    pass
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": "Failed to save PDF file"})
+                return
 
             record = {
                 "id": f"admin-{short_uid}",

@@ -8,12 +8,14 @@ const MIN_ZOOM = 0.75;
 const MAX_ZOOM = 2.5;
 const ZOOM_STEP = 0.25;
 const MAX_DESKTOP_FIT_WIDTH = 860;
+const MAX_CANVAS_PIXELS = 12_000_000; // stay safely under iOS Safari's ~16.7 MP canvas limit
 
 export default function PdfPreview({ src, filename, onLoaded }) {
   const scrollRef = useRef(null);
   const pageRefs = useRef(new Map());
   const canvasRefs = useRef(new Map());
   const renderTasksRef = useRef(new Map());
+  const renderGenRef = useRef(new Map());
   const renderedKeysRef = useRef(new Map());
   const visiblePagesRef = useRef(new Set());
   const pdfDocRef = useRef(null);
@@ -28,6 +30,9 @@ export default function PdfPreview({ src, filename, onLoaded }) {
   const [containerWidth, setContainerWidth] = useState(0);
 
   const cancelAllRenders = useCallback(() => {
+    for (const [pageNum, gen] of renderGenRef.current.entries()) {
+      renderGenRef.current.set(pageNum, gen + 1);
+    }
     for (const task of renderTasksRef.current.values()) {
       try { task.cancel(); } catch {}
     }
@@ -155,10 +160,12 @@ export default function PdfPreview({ src, filename, onLoaded }) {
       try { prevTask.cancel(); } catch {}
       renderTasksRef.current.delete(pageNum);
     }
+    const gen = (renderGenRef.current.get(pageNum) || 0) + 1;
+    renderGenRef.current.set(pageNum, gen);
 
     try {
       const page = await doc.getPage(pageNum);
-      if (pdfDocRef.current !== doc) return;
+      if (pdfDocRef.current !== doc || renderGenRef.current.get(pageNum) !== gen) return;
 
       const baseVp = page.getViewport({ scale: 1 });
       const trueRatio = baseVp.height / Math.max(1, baseVp.width);
@@ -167,24 +174,31 @@ export default function PdfPreview({ src, filename, onLoaded }) {
         setPageSizes([...ratiosRef.current]);
       }
 
-      const scale = (cssWidth / baseVp.width) * dpr;
+      let scale = (cssWidth / baseVp.width) * dpr;
+      const rawPx = baseVp.width * scale * baseVp.height * scale;
+      if (rawPx > MAX_CANVAS_PIXELS) {
+        scale *= Math.sqrt(MAX_CANVAS_PIXELS / rawPx);
+      }
       const viewport = page.getViewport({ scale });
       const cssHeight = Math.round(cssWidth * trueRatio);
 
-      canvas.width = Math.max(1, Math.floor(viewport.width));
-      canvas.height = Math.max(1, Math.floor(viewport.height));
-      canvas.style.width = `${cssWidth}px`;
-      canvas.style.height = `${cssHeight}px`;
+      const liveCanvas = canvasRefs.current.get(pageNum);
+      if (!liveCanvas || pdfDocRef.current !== doc || renderGenRef.current.get(pageNum) !== gen) return;
 
-      const task = page.render({ canvas, viewport });
+      liveCanvas.width = Math.max(1, Math.floor(viewport.width));
+      liveCanvas.height = Math.max(1, Math.floor(viewport.height));
+      liveCanvas.style.width = `${cssWidth}px`;
+      liveCanvas.style.height = `${cssHeight}px`;
+
+      const task = page.render({ canvas: liveCanvas, viewport });
       renderTasksRef.current.set(pageNum, task);
       await task.promise;
-      if (renderTasksRef.current.get(pageNum) === task) {
+      if (renderGenRef.current.get(pageNum) === gen && renderTasksRef.current.get(pageNum) === task) {
         renderTasksRef.current.delete(pageNum);
         renderedKeysRef.current.set(pageNum, renderKey);
       }
     } catch (err) {
-      if (err?.name !== 'RenderingCancelledException') {
+      if (err?.name !== 'RenderingCancelledException' && renderGenRef.current.get(pageNum) === gen) {
         renderedKeysRef.current.delete(pageNum);
       }
     }
@@ -219,6 +233,19 @@ export default function PdfPreview({ src, filename, onLoaded }) {
             renderPage(p);
           } else {
             visiblePagesRef.current.delete(p);
+            const gen = (renderGenRef.current.get(p) || 0) + 1;
+            renderGenRef.current.set(p, gen);
+            const prevTask = renderTasksRef.current.get(p);
+            if (prevTask) {
+              try { prevTask.cancel(); } catch {}
+              renderTasksRef.current.delete(p);
+            }
+            renderedKeysRef.current.delete(p);
+            const c = canvasRefs.current.get(p);
+            if (c) {
+              c.width = 0;
+              c.height = 0;
+            }
           }
         }
       },

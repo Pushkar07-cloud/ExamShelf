@@ -31,6 +31,7 @@
     subjectSuggestions: document.getElementById("subjectSuggestions"),
     uploadYear: document.getElementById("uploadYear"),
     uploadCode: document.getElementById("uploadCode"),
+    uploadTier: document.getElementById("uploadTier"),
     uploadTitle: document.getElementById("uploadTitle"),
     uploadFeedback: document.getElementById("uploadFeedback"),
     uploadSubmitBtn: document.getElementById("uploadSubmitBtn"),
@@ -343,6 +344,7 @@
       fd.append("subject", els.uploadSubject.value.trim());
       fd.append("year", els.uploadYear.value.trim());
       fd.append("courseCode", els.uploadCode.value.trim());
+      fd.append("tier", els.uploadTier ? els.uploadTier.value : "core");
       fd.append("title", els.uploadTitle.value.trim());
 
       els.uploadSubmitBtn.disabled = true;
