@@ -83,22 +83,22 @@
 
 :root {
   color-scheme: dark;
-  /* Linear Dark (linear.app): void ink canvas, crisp hairlines, #828fff indigo (WCAG AA/AAA) */
-  --nav-bg: #0c0d0f;
-  --footer-bg: #0b0c0e;
+  /* Exact Linear Dark (linear.app): pure obsidian-graphite monochrome, white primary CTA */
+  --nav-bg: #09090c;
+  --footer-bg: #09090c;
   --bg: #08090a;
-  --surface: #111214;
-  --surface-hover: #1e2025;
-  --surface-elevated: #17181c;
+  --surface: #141518;
+  --surface-hover: #222327;
+  --surface-elevated: #1b1c20;
   --pill-track: #121316;
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
   --ink: #f7f8f8;
-  --ink-2: #b4b8c2;
+  --ink-2: #b0b4ba;
   --ink-3: #8a8f98;
-  --accent: #828fff;
-  --accent-soft: rgba(130, 143, 255, 0.13);
-  --accent-border: rgba(130, 143, 255, 0.34);
+  --accent: #e6e8ec;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --accent-border: rgba(255, 255, 255, 0.22);
   --top-sheen: rgba(255, 255, 255, 0.06);
   --card-shadow: none;
   --scrim: rgba(4, 5, 7, 0.82);
@@ -486,7 +486,7 @@ html.theme-fading .paper-card {
 }
 
 .flip-card.theme-coin .flip-card__face--front {
-  background: #111214;
+  background: #141518;
   color: #f7f8f8;
 }
 
@@ -2622,9 +2622,9 @@ mark.search-hl {
   min-height: 36px;
   padding: 6px 14px;
   border-radius: 8px;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #1f2024;
+  color: #f7f8f8;
   font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.25;
@@ -2632,16 +2632,29 @@ mark.search-hl {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
 }
 
 .btn-download-desktop:hover {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  border-color: var(--accent);
+  background: #eaeaeb;
+  border-color: #eaeaeb;
+  color: #08090a;
 }
 
 .btn-download-desktop:active {
   transform: scale(0.98);
+}
+
+[data-theme="light"] .btn-download-desktop {
+  border-color: #0071e3;
+  background: #0071e3;
+  color: #ffffff;
+}
+
+[data-theme="light"] .btn-download-desktop:hover {
+  border-color: #0066cc;
+  background: #0066cc;
+  color: #ffffff;
 }
 
 .btn-download-mobile {
@@ -2649,9 +2662,9 @@ mark.search-hl {
   min-height: 44px;
   padding: 8px 14px;
   border-radius: 8px;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #1f2024;
+  color: #f7f8f8;
   font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.25;
@@ -2659,6 +2672,12 @@ mark.search-hl {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+[data-theme="light"] .btn-download-mobile {
+  border-color: #0071e3;
+  background: #0071e3;
+  color: #ffffff;
 }
 
 .btn-download-mobile:active {
