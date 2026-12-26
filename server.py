@@ -455,7 +455,7 @@ class PYQHandler(BaseHTTPRequestHandler):
         target: str | None = None
         allowed_root: str | None = None
         immutable_cache = False
-        if req_lower in ("/", "/about", "/about/") or req_lower.startswith(("/dept/", "/branch/")) or req_lower in ("/dept", "/branch"):
+        if req_lower in ("/", "/search", "/search/", "/about", "/about/") or req_lower.startswith(("/dept/", "/branch/")) or req_lower in ("/dept", "/branch"):
             dist_index = os.path.join(ROOT, "ui", "dist", "index.html")
             if os.path.isfile(dist_index):
                 target = os.path.realpath(dist_index)

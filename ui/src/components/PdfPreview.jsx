@@ -303,7 +303,7 @@ export default function PdfPreview({ src, filename, onLoaded }) {
           <button
             type="button"
             className="pdf-tool-btn pdf-tool-zoom-readout"
-            aria-label="Reset zoom to fit width"
+            aria-label={`Zoom ${Math.round(zoom * 100)}%, reset to fit width`}
             disabled={status !== 'ready' || zoom === 1}
             onClick={() => setZoom(1)}
           >
@@ -321,7 +321,7 @@ export default function PdfPreview({ src, filename, onLoaded }) {
         </div>
       </div>
 
-      <div ref={scrollRef} className="pdf-preview-scroll">
+      <div ref={scrollRef} className="pdf-preview-scroll" tabIndex={0} role="region" aria-label="PDF pages">
         {status === 'loading' ? (
           <div className="pdf-preview-status" role="status">
             <span className="pdf-spinner" aria-hidden="true" />

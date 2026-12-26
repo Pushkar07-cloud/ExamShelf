@@ -5,7 +5,6 @@ import PillNav from './components/PillNav.jsx';
 import FlipCard from './components/FlipCard.jsx';
 import SpotlightCard from './components/SpotlightCard.jsx';
 import Counter from './components/Counter/Counter.jsx';
-import TextType from './components/TextType.jsx';
 import Folder from './components/Folder.jsx';
 import BorderGlow from './components/BorderGlow.jsx';
 
@@ -40,11 +39,6 @@ const initialPapersPromise = typeof window !== 'undefined'
       .then((json) => ({ ok: true, json }))
       .catch(() => ({ ok: false, json: null }))
   : null;
-
-const HERO_PHRASES = [
-  'B.Tech Question Papers',
-  'ExamShelf - YMCA PYQs',
-];
 
 function ExamShelfMark({ size = 28 }) {
   return (
@@ -682,6 +676,81 @@ const SUBJECT_ABBREV = {
   'embedded systems': 'ES',
 };
 
+function folderDocLabel(name) {
+  const raw = String(name || '').trim();
+  if (!raw) return 'Notes';
+  const low = raw.toLowerCase().replace(/\s+/g, ' ');
+  const MAP = [
+    ['mathematics-iii', 'Maths 3'],
+    ['mathematics iii', 'Maths 3'],
+    ['mathematics-ii', 'Maths 2'],
+    ['mathematics ii', 'Maths 2'],
+    ['mathematics-i', 'Maths 1'],
+    ['mathematics i', 'Maths 1'],
+    ['economics', 'Econ'],
+    ['english', 'English'],
+    ['programming for problem solving', 'PPS'],
+    ['basic electrical', 'Elec'],
+    ['basics of electronics', 'Elex'],
+    ['basics of mechanical', 'Mech'],
+    ['database management', 'DBMS'],
+    ['operating system', 'OS'],
+    ['data structure', 'DSA'],
+    ['computer network', 'Netwks'],
+    ['computer architecture', 'CAO'],
+    ['discrete math', 'Disc'],
+    ['object oriented', 'OOP'],
+    ['software engineering', 'SWE'],
+    ['design & analysis of algorithm', 'DAA'],
+    ['design and analysis of algorithm', 'DAA'],
+    ['machine learning', 'ML'],
+    ['deep learning', 'DL'],
+    ['artificial intelligence', 'AI'],
+    ['digital signal', 'DSP'],
+    ['digital electronic', 'Digital'],
+    ['analog electronic', 'Analog'],
+    ['signal', 'Signals'],
+    ['control system', 'Control'],
+    ['microprocessor', 'MPMC'],
+    ['communication', 'Comms'],
+    ['electromagnetic', 'Fields'],
+    ['power electronic', 'Power'],
+    ['power system', 'Power'],
+    ['electric machine', 'Mach'],
+    ['strength of material', 'SOM'],
+    ['fluid mechanic', 'Fluids'],
+    ['heat transfer', 'Heat'],
+    ['thermodynamic', 'Thermo'],
+    ['theory of machine', 'TOM'],
+    ['machine design', 'Design'],
+    ['kinematics & dynamics', 'KDM'],
+    ['kinematics and dynamics', 'KDM'],
+    ['mechatronic', 'Mecht'],
+    ['environmental chemistry', 'EnvChm'],
+    ['environment', 'EVS'],
+    ['chemistry', 'Chem'],
+    ['physics', 'Physics'],
+    ['robotics', 'Robots'],
+    ['compiler', 'Compil'],
+    ['theory of computation', 'TOC'],
+    ['embedded', 'Embed'],
+    ['soft computing', 'SoftC'],
+    ['industrial', 'Ind'],
+    ['manufacturing', 'Manuf'],
+    ['mathematics', 'Maths'],
+    ['probability', 'Prob'],
+    ['engineering', 'Engg'],
+  ];
+  for (const [needle, label] of MAP) {
+    if (low.includes(needle)) return label;
+  }
+  const base = raw.replace(/\([^)]*\)/g, ' ').replace(/[()]/g, ' ').trim();
+  const stop = new Set(['of', 'and', '&', 'in', 'for', 'to', 'the', 'with', 'using', 'on', 'a', 'an', 'by', 'basics', 'basic', 'introduction', 'elements', 'fundamentals']);
+  const words = base.split(/[\s\-/&,:]+/).filter((w) => w && !stop.has(w.toLowerCase()));
+  const first = words[0] || base.split(/\s+/)[0] || 'Paper';
+  return first.length <= 7 ? first : first.slice(0, 6);
+}
+
 function subjectAbbrev(name) {
   const raw = String(name || '').trim();
   if (!raw) return 'SUB';
@@ -774,8 +843,14 @@ export default function App() {
     } catch { return null; }
   });
   const [route, setRoute] = useState(() => parseRoute(window.location.pathname, window.location.hash, window.location.search));
-  const [query, setQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState(() => {
+    try { return new URLSearchParams(window.location.search).get('q') || ''; } catch { return ''; }
+  });
+  const [searchOpen, setSearchOpen] = useState(() => {
+    try {
+      return window.location.pathname === '/search' || Boolean(new URLSearchParams(window.location.search).get('q'));
+    } catch { return false; }
+  });
   const [searchAllBranches, setSearchAllBranches] = useState(false);
   const [searchLimit, setSearchLimit] = useState(90);
   const [branchFilters, setBranchFilters] = useState([]);
@@ -1104,9 +1179,12 @@ export default function App() {
       setShowElectives(false);
       setShowSaved(false);
       setModalPaper(null);
-      setQuery('');
+      const nextQ = (() => {
+        try { return new URLSearchParams(window.location.search).get('q') || ''; } catch { return ''; }
+      })();
+      setQuery(nextQ);
       setSearchLimit(90);
-      setSearchOpen(false);
+      setSearchOpen(window.location.pathname === '/search' || Boolean(nextQ));
       setSearchAllBranches(false);
     };
     window.addEventListener('popstate', onPop);
@@ -1335,6 +1413,22 @@ export default function App() {
     }
   }, []);
 
+  useEffect(() => {
+    const trimmed = query.trim();
+    const cur = window.location.pathname + window.location.search;
+    if (trimmed) {
+      const target = `/search?q=${encodeURIComponent(trimmed)}`;
+      if (cur !== target) {
+        window.history.replaceState(null, '', target);
+      }
+    } else if (window.location.pathname === '/search') {
+      const fallback = buildPath(route);
+      if (cur !== fallback) {
+        window.history.replaceState(null, '', fallback);
+      }
+    }
+  }, [query, route]);
+
   const goHome = useCallback(() => navigate({ page: 'home', deptId: null, branchId: null, sem: null, inOther: false, viewAll: false, subject: null }), [navigate]);
   const openAbout = useCallback(() => navigate({ page: 'about', deptId: null, branchId: null, sem: null, inOther: false, viewAll: false, subject: null }), [navigate]);
   const openSearch = useCallback(() => {
@@ -1508,60 +1602,88 @@ export default function App() {
   const renderPaperCards = (list, opts = {}) => {
     const qHighlight = hasQuery ? query.trim() : '';
     const highlightOwn = Boolean(opts.highlightOwn && activeBranch);
-    return (
-      <div className="papers-grid">
-        {list.map((p) => {
-          const href = encodePath(p.path);
-          const isOwn = activeBranch && p.branchId === activeBranch.id;
-          const isSaved = bookmarksSet.has(p.id);
-          const subText = isRedundantTitle(p.title, p.subject) ? '' : p.title;
-          const showCode = Boolean(p.courseCode) && !subText.toUpperCase().includes(p.courseCode.toUpperCase());
-          return renderCardFrame(
-            p.id,
-            <div className="paper-inner">
-              <div>
-                <div className="paper-top">
-                  <span className={`paper-branch ${isOwn ? 'is-own' : ''}`} translate="no">
-                    {p.branchId}
-                    {highlightOwn && isOwn ? <span className="own-tag">Your branch</span> : null}
-                  </span>
-                  <span className="paper-top-right">
-                    <span>{semShort(p.semester)} · {p.year}</span>
-                    <button
-                      type="button"
-                      className={`bookmark-btn${isSaved ? ' is-saved' : ''}`}
-                      aria-label={isSaved ? 'Remove bookmark' : 'Save paper'}
-                      aria-pressed={isSaved}
-                      title={isSaved ? 'Saved' : 'Save paper'}
-                      onClick={() => toggleBookmark(p.id)}
-                    >
-                      <BookmarkIcon filled={isSaved} />
-                    </button>
-                  </span>
-                </div>
-                <div className="paper-title">{qHighlight ? highlightMatch(p.subject, qHighlight) : p.subject}</div>
-                {subText ? <div className="paper-subline">{qHighlight ? highlightMatch(subText, qHighlight) : subText}</div> : null}
-                {showCode ? <div className="paper-code" translate="no">{qHighlight ? highlightMatch(p.courseCode, qHighlight) : p.courseCode}</div> : null}
-              </div>
-              <div>
-                <div className="file-meta">
-                  <span className="file-name" title={p.filename}>{p.filename}</span>
-                  <span className="file-size">{formatBytes(p.sizeBytes)}</span>
-                </div>
-                <div className="paper-actions">
-                  <button className="btn-secondary" type="button" onClick={() => openModal(p)}>Preview</button>
-                  <a className={useDesktopFx ? 'btn-download-desktop' : 'btn-download-mobile'} href={href} download={p.filename} onClick={() => recordRecent(p)}>Download</a>
-                </div>
-              </div>
-            </div>,
-            0.08,
-            220,
-            0.32,
-            highlightOwn && isOwn ? 'is-own-card' : ''
-          );
-        })}
-      </div>
-    );
+    const renderOne = (p) => {
+      const href = encodePath(p.path);
+      const isOwn = activeBranch && p.branchId === activeBranch.id;
+      const isSaved = bookmarksSet.has(p.id);
+      const subText = isRedundantTitle(p.title, p.subject) ? '' : p.title;
+      const showCode = Boolean(p.courseCode) && !subText.toUpperCase().includes(p.courseCode.toUpperCase());
+      const sizeStr = formatBytes(p.sizeBytes);
+      return renderCardFrame(
+        p.id,
+        <div className="paper-inner">
+          <div>
+            <div className="paper-top">
+              <span className={`paper-branch ${isOwn ? 'is-own' : ''}`} translate="no">
+                {p.branchId}
+                {highlightOwn && isOwn ? <span className="own-tag">Your branch</span> : null}
+              </span>
+              <span className="paper-top-right">
+                <span>{semShort(p.semester)} · {p.year}</span>
+                <button
+                  type="button"
+                  className={`bookmark-btn${isSaved ? ' is-saved' : ''}`}
+                  aria-label={isSaved ? 'Remove bookmark' : 'Save paper'}
+                  aria-pressed={isSaved}
+                  title={isSaved ? 'Saved' : 'Save paper'}
+                  onClick={() => toggleBookmark(p.id)}
+                >
+                  <BookmarkIcon filled={isSaved} />
+                </button>
+              </span>
+            </div>
+            <div className="paper-title">{qHighlight ? highlightMatch(p.subject, qHighlight) : p.subject}</div>
+            {subText ? <div className="paper-subline">{qHighlight ? highlightMatch(subText, qHighlight) : subText}</div> : null}
+            {showCode ? <div className="paper-code" translate="no">{qHighlight ? highlightMatch(p.courseCode, qHighlight) : p.courseCode}</div> : null}
+          </div>
+          <div className="paper-actions">
+            <button className="btn-secondary" type="button" onClick={() => openModal(p)}>Preview</button>
+            <a
+              className={useDesktopFx ? 'btn-download-desktop' : 'btn-download-mobile'}
+              href={href}
+              download={p.filename}
+              aria-label={`Download PDF (${sizeStr})`}
+              onClick={() => recordRecent(p)}
+            >
+              <span>Download</span>
+              {sizeStr ? <span className="btn-dl-size">· {sizeStr}</span> : null}
+            </a>
+          </div>
+        </div>,
+        0.08,
+        220,
+        0.32,
+        highlightOwn && isOwn ? 'is-own-card' : ''
+      );
+    };
+
+    if (opts.groupByYear && list.length > 0) {
+      const groups = new Map();
+      for (const p of list) {
+        const y = p.year || 'Unknown';
+        if (!groups.has(y)) groups.set(y, []);
+        groups.get(y).push(p);
+      }
+      const sortedYears = [...groups.keys()].sort((a, b) => yearNum(b) - yearNum(a));
+      return (
+        <div className="year-groups">
+          {sortedYears.map((yr) => {
+            const gList = groups.get(yr);
+            return (
+              <section key={yr} className="year-group" aria-label={`Year ${yr}`}>
+                <h3 className="year-group-head">
+                  <span className="year-group-label">{yr}</span>
+                  <span className="crumb-mono">{gList.length} paper{gList.length === 1 ? '' : 's'}</span>
+                </h3>
+                <div className="papers-grid">{gList.map(renderOne)}</div>
+              </section>
+            );
+          })}
+        </div>
+      );
+    }
+
+    return <div className="papers-grid">{list.map(renderOne)}</div>;
   };
 
   const renderFilterPills = (rawList) => {
@@ -1615,8 +1737,8 @@ export default function App() {
         headerTitle = `All ${semShort(route.sem)} Papers`;
         headerSub = `${activeBranch.shortCode} · ${fyAll.length} papers across all branches`;
       } else {
-        headerTitle = activeBranch.name;
-        headerSub = `${semLabel(route.sem)} · ${fyAll.length} papers across all branches`;
+        headerTitle = semLabel(route.sem);
+        headerSub = `${activeBranch.shortCode} · ${fyAll.length} papers across all branches`;
       }
     } else if (route.subject) {
       headerTitle = route.subject;
@@ -1628,11 +1750,11 @@ export default function App() {
       headerTitle = route.inOther ? `All Shared Papers · ${semShort(route.sem)}` : `All ${activeBranch.id} Papers · ${semShort(route.sem)}`;
       headerSub = `${activeBranch.shortCode} · ${semLabel(route.sem)}`;
     } else {
-      headerTitle = activeBranch.name;
+      headerTitle = semLabel(route.sem);
       const cnt = branchPapers(activeBranch.id).filter((p) => p.semester === route.sem).length;
       headerSub = cnt > 0
-        ? `${semLabel(route.sem)} · ${cnt} branch paper${cnt === 1 ? '' : 's'}`
-        : `${semLabel(route.sem)} · ${getOtherPapers(activeBranch.id, route.sem).length} shared first-year papers`;
+        ? `${activeBranch.shortCode} · ${cnt} branch paper${cnt === 1 ? '' : 's'}`
+        : `${activeBranch.shortCode} · ${getOtherPapers(activeBranch.id, route.sem).length} shared first-year papers`;
     }
   } else if (activeBranchMeta) {
     const isFYRoute = route.sem === 1 || route.sem === 2;
@@ -1647,8 +1769,8 @@ export default function App() {
         headerTitle = `All ${semShort(route.sem)} Papers`;
         headerSub = `${activeBranchMeta.shortCode} · ${semLabel(route.sem)}`;
       } else {
-        headerTitle = activeBranchMeta.name;
-        headerSub = `${semLabel(route.sem)} · all branches`;
+        headerTitle = semLabel(route.sem);
+        headerSub = `${activeBranchMeta.shortCode} · all branches`;
       }
     } else if (route.subject) {
       headerTitle = route.subject;
@@ -1660,8 +1782,8 @@ export default function App() {
       headerTitle = route.inOther ? `All Shared Papers · ${semShort(route.sem)}` : `All ${activeBranchMeta.id} Papers · ${semShort(route.sem)}`;
       headerSub = `${activeBranchMeta.shortCode} · ${semLabel(route.sem)}`;
     } else {
-      headerTitle = activeBranchMeta.name;
-      headerSub = semLabel(route.sem);
+      headerTitle = semLabel(route.sem);
+      headerSub = activeBranchMeta.shortCode;
     }
   } else if (activeDept) {
     headerTitle = activeDept.title;
@@ -1778,11 +1900,11 @@ export default function App() {
             const seenAbbr = new Set();
             const docItems = [];
             for (const title of subjNames) {
-              const abbr = subjectAbbrev(title);
-              if (seenAbbr.has(abbr)) continue;
-              seenAbbr.add(abbr);
+              const label = folderDocLabel(title);
+              if (seenAbbr.has(label)) continue;
+              seenAbbr.add(label);
               docItems.push({
-                title: abbr,
+                title: label,
                 description: title.length > 22 ? `${title.slice(0, 20)}…` : title,
               });
               if (docItems.length === 3) break;
@@ -1831,7 +1953,7 @@ export default function App() {
                     color={folderTint}
                     paperColor={isLight ? '#ffffff' : '#f4f6fa'}
                     tabPosition="left"
-                    size={isTiny ? 0.44 : isCompact ? 0.56 : 0.78}
+                    size={isTiny ? 0.36 : isCompact ? 0.42 : 0.78}
                     open={useDesktopFx && hoveredSem === s}
                     openOn="click"
                     draggable={false}
@@ -1963,7 +2085,7 @@ export default function App() {
                 ))}
               </div>
             ) : null}
-            {items.length ? renderPaperCards(items, { highlightOwn: true }) : <div className="empty-box">No papers match this filter</div>}
+            {items.length ? renderPaperCards(items, { highlightOwn: true, groupByYear: true }) : <div className="empty-box">No papers match this filter</div>}
           </>
         );
       }
@@ -2105,7 +2227,7 @@ export default function App() {
                 ))}
               </div>
             ) : null}
-            {items.length ? renderPaperCards(items) : <div className="empty-box">No papers match this filter</div>}
+            {items.length ? renderPaperCards(items, { groupByYear: true }) : <div className="empty-box">No papers match this filter</div>}
           </>
         );
       }
@@ -2354,7 +2476,7 @@ export default function App() {
   }, [isAbout, pageKey, reducedMotion]);
 
   const pageHeaderNode = !isAbout ? (
-    <section className={`page-header${isHome ? ' is-home' : ''}`}>
+    <section className={`page-header${isHome ? ' is-home' : ''}${hasQuery ? ' is-searching' : ''}`}>
                 {!isHome && !hasQuery ? (
                   <div className="crumb-row">
                     <div className="crumb-left">
@@ -2401,32 +2523,12 @@ export default function App() {
                   </div>
                 ) : null}
 
+                {!hasQuery ? (
                 <div className="masthead-row">
                   <div>
                     {isHome ? <div className="masthead-eyebrow">Unofficial · Student-built for J.C. Bose University</div> : null}
                     {isHome ? (
-                      <h1 className="masthead-title is-home is-font-nugget">
-                        {reducedMotion ? (
-                          'B.Tech Question Papers'
-                        ) : (
-                          <TextType
-                            text={HERO_PHRASES}
-                            as="span"
-                            typingSpeed={40}
-                            deletingSpeed={24}
-                            deleteMode="backspace"
-                            pauseDuration={1900}
-                            initialDelay={0}
-                            loop={true}
-                            showCursor={true}
-                            cursorStyle="bar"
-                            cursorColor={accent}
-                            cursorGlide={true}
-                            cursorBlinkDuration={0.52}
-                            typeEffect="none"
-                          />
-                        )}
-                      </h1>
+                      <h1 className="masthead-title is-home is-font-nugget">B.Tech Question Papers</h1>
                     ) : (
                       <FitHeading className="masthead-title">{headerTitle}</FitHeading>
                     )}
@@ -2497,6 +2599,7 @@ export default function App() {
                     })()
                   ) : null}
                 </div>
+                ) : null}
 
                 {isHome || searchOpen || hasQuery ? (
                   <div className="search-row">

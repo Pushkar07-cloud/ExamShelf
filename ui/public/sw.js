@@ -13,6 +13,8 @@ const PRECACHE_URLS = [
 function isAppRoutePath(p) {
   return (
     p === '/' ||
+    p === '/search' ||
+    p === '/search/' ||
     p === '/about' ||
     p === '/about/' ||
     p === '/dept' ||
