@@ -41,6 +41,7 @@ class ClassifierTests(unittest.TestCase):
             "Basic Mechanical Engineering",
             "Fundamentals of Mechanical Engineering",
             "Mechanical Engineering",
+            "Mechanical Engineering (ESC-101)",
             "Mechanical engineeing",
         ):
             subj, _ = scrape_all.clean_subject_and_key(title)

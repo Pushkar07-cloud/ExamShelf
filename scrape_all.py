@@ -491,7 +491,10 @@ UNICODE_CONFUSABLES = str.maketrans({
 
 
 def _match_kw(kw: str, low: str) -> bool:
-    if kw.startswith(r"\b") or kw.startswith("^"):
+    if kw.startswith("^"):
+        base_low = re.sub(r"\s+", " ", re.sub(r"[\(\[][^)\]]*[\)\]]", " ", low)).strip()
+        return bool(re.search(kw, base_low))
+    if kw.startswith(r"\b"):
         return bool(re.search(kw, low))
     return kw in low
 

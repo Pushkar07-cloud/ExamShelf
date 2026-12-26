@@ -1398,16 +1398,26 @@ export default function App() {
     if (!hasQuery) return [];
     const q = query.trim().toLowerCase();
     const requiredSems = new Set();
-    const qNoSem = q.replace(/\b(?:sem|semester)\s*([0-8])\b/g, (_m, n) => {
-      requiredSems.add(Number(n));
-      return ' ';
-    }).trim();
+    const qNoSem = q
+      .replace(/\b(?:sem|semester)\s*([0-8])\b/g, (_m, n) => {
+        requiredSems.add(Number(n));
+        return ' ';
+      })
+      .replace(/\b([0-8])(?:st|nd|rd|th)?\s*(?:sem|semester)\b/g, (_m, n) => {
+        requiredSems.add(Number(n));
+        return ' ';
+      })
+      .replace(/\b(?:sem|semester)\b/g, ' ')
+      .trim();
     const qTokens = qNoSem.split(/\s+/).filter(Boolean);
     const deptIds = activeDept ? new Set(activeDept.ids) : null;
     let pool = data.papers;
     if (!searchAllBranches) {
       if (activeBranch) pool = branchPapers(activeBranch.id);
       else if (deptIds) pool = data.papers.filter((p) => deptIds.has(p.branchId));
+    }
+    if (requiredSems.size === 0 && qTokens.length === 0) {
+      return [...pool].sort((a, b) => yearNum(b.year) - yearNum(a.year));
     }
     return pool.filter((p) => {
       if (requiredSems.size > 0 && !requiredSems.has(Number(p.semester))) return false;
