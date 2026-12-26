@@ -484,6 +484,7 @@ ACRONYM_WORDS = {
 SMALL_WORDS = {"and", "of", "in", "to", "for", "with", "the", "on", "using", "by", "from", "at"}
 UNICODE_CONFUSABLES = str.maketrans({
     "\u0410": "A", "\u0430": "a", "\u0421": "C", "\u0441": "c", "\u0415": "E", "\u0435": "e",
+    "\u0417": "3", "\u0437": "3",
     "\u041c": "M", "\u043c": "m", "\u041e": "O", "\u043e": "o", "\u0420": "P", "\u0440": "p",
     "\u0422": "T", "\u0442": "t", "\u041d": "H", "\u041a": "K", "\u0412": "B", "\u0425": "X",
     "\u0119": "e", "\u2014": "-", "\u2013": "-", "\u00b7": " ",
@@ -763,8 +764,8 @@ def process_item(
                     "semester": sem,
                     "subject": subj,
                     "canonicalKey": canon_key,
-                    "title": title,
-                    "courseCode": extract_code(title),
+                    "title": title.translate(UNICODE_CONFUSABLES),
+                    "courseCode": extract_code(title.translate(UNICODE_CONFUSABLES)),
                     "year": year,
                     "date": date_str or year,
                     "filename": raw_name,

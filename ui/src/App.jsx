@@ -2496,20 +2496,27 @@ export default function App() {
               <div className="crumb-left">
                 <button type="button" className="back-btn" onClick={goUpOneLevel}><BackIcon /><span>Back</span></button>
                 <nav className="crumb-trail" aria-label="Breadcrumb">
-                  <button type="button" className="crumb-link" onClick={goHome}>Home</button>
+                  <span className="crumb-item">
+                    <button type="button" className="crumb-link" onClick={goHome}>Home</button>
+                    <span className="crumb-sep" aria-hidden="true">/</span>
+                  </span>
                   {activeDept ? (
                     <span className="crumb-item">
-                      <span className="crumb-sep" aria-hidden="true">/</span>
                       {activeBranchMeta ? (
-                        <button type="button" className="crumb-link" onClick={() => navigate({ page: 'home', deptId: activeDept.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>{activeDept.title}</button>
+                        <>
+                          <button type="button" className="crumb-link" onClick={() => navigate({ page: 'home', deptId: activeDept.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>{activeDept.title}</button>
+                          <span className="crumb-sep" aria-hidden="true">/</span>
+                        </>
                       ) : <span className="crumb-current" aria-current="page">{activeDept.title}</span>}
                     </span>
                   ) : null}
                   {activeBranchMeta ? (
                     <span className="crumb-item">
-                      <span className="crumb-sep" aria-hidden="true">/</span>
                       {route.sem !== null ? (
-                        <button type="button" className="crumb-link" onClick={() => navigate({ ...route, sem: null, inOther: false, viewAll: false, subject: null })}>{activeBranchMeta.shortCode}</button>
+                        <>
+                          <button type="button" className="crumb-link" onClick={() => navigate({ ...route, sem: null, inOther: false, viewAll: false, subject: null })}>{activeBranchMeta.shortCode}</button>
+                          <span className="crumb-sep" aria-hidden="true">/</span>
+                        </>
                       ) : <span className="crumb-current" aria-current="page">{activeBranchMeta.shortCode}</span>}
                     </span>
                   ) : null}
@@ -2517,17 +2524,15 @@ export default function App() {
                     (route.subject || route.inOther || route.viewAll) ? (
                       <>
                         <span className="crumb-item">
-                          <span className="crumb-sep" aria-hidden="true">/</span>
                           <button type="button" className="crumb-link" onClick={() => navigate({ ...route, inOther: false, viewAll: false, subject: null })}>{semShort(route.sem)}</button>
+                          <span className="crumb-sep" aria-hidden="true">/</span>
                         </span>
                         <span className="crumb-item">
-                          <span className="crumb-sep" aria-hidden="true">/</span>
                           <span className="crumb-current" aria-current="page">{route.subject || (route.viewAll ? 'All papers' : 'Shared papers')}</span>
                         </span>
                       </>
                     ) : (
                       <span className="crumb-item">
-                        <span className="crumb-sep" aria-hidden="true">/</span>
                         <span className="crumb-current" aria-current="page">{semShort(route.sem)}</span>
                       </span>
                     )
