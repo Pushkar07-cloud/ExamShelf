@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Component, Suspense, lazy, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import LetterGlitch from './components/LetterGlitch.jsx';
 import PillNav from './components/PillNav.jsx';
@@ -887,6 +887,11 @@ export default function App() {
   const [showSaved, setShowSaved] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const searchInputRef = useRef(null);
+  const searchBarRef = useRef(null);
+  const bodyStageRef = useRef(null);
+  const searchFlipRef = useRef(null);
+  const activeSearchAnimRef = useRef(null);
+  const activeBodyAnimRef = useRef(null);
   const modalCloseRef = useRef(null);
   const lastFocusRef = useRef(null);
   const modalHistoryRef = useRef(false);
@@ -1457,12 +1462,20 @@ export default function App() {
     focusTimerRef.current = setTimeout(() => searchInputRef.current?.focus(), 60);
   }, [route.page, navigate]);
 
+  const captureSearchFlip = useCallback((nextHasQuery) => {
+    if (reducedMotion || !searchBarRef.current) return;
+    if (window.scrollY > 120) return;
+    const rect = searchBarRef.current.getBoundingClientRect();
+    searchFlipRef.current = { top: rect.top, key: routePageKey(route), entering: nextHasQuery };
+  }, [reducedMotion, route, routePageKey]);
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         if (modalPaper) {
           closeModal();
         } else if (query.trim()) {
+          captureSearchFlip(false);
           setQuery('');
           setBranchFilters([]);
         } else if (searchOpen) {
@@ -1478,11 +1491,11 @@ export default function App() {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [modalPaper, closeModal, searchOpen, query, openSearch]);
+  }, [modalPaper, closeModal, searchOpen, query, openSearch, captureSearchFlip]);
 
   const goUpOneLevel = useCallback(() => {
     if (route.page === 'about') { goHome(); return; }
-    if (query.trim()) { setQuery(''); setSearchOpen(false); setBranchFilters([]); return; }
+    if (query.trim()) { captureSearchFlip(false); setQuery(''); setSearchOpen(false); setBranchFilters([]); return; }
     if (route.branchId) {
       if (route.subject || route.inOther || route.viewAll) navigate({ ...route, inOther: false, viewAll: false, subject: null });
       else if (route.sem !== null) navigate({ ...route, sem: null, inOther: false, viewAll: false, subject: null });
@@ -1494,6 +1507,8 @@ export default function App() {
   }, [route, query, navigate, goHome]);
 
   const hasQuery = Boolean(query.trim()) && route.page !== 'about';
+  const deferredQuery = useDeferredValue(query);
+  const isSearchPending = hasQuery && deferredQuery.trim() !== query.trim();
   const isAbout = route.page === 'about';
   const activeDept = !isAbout && route.deptId ? getDept(route.deptId) : null;
   const activeBranch = !isAbout && route.branchId ? indexes.branchMap.get(route.branchId) : null;
@@ -1503,8 +1518,9 @@ export default function App() {
   const navActiveHref = isAbout ? '/about' : (hasQuery || searchOpen) ? '/search' : '/';
 
   const matchedPapers = useMemo(() => {
-    if (!hasQuery) return [];
-    const q = query.trim().toLowerCase();
+    const trimmed = deferredQuery.trim();
+    if (!trimmed || route.page === 'about') return [];
+    const q = trimmed.toLowerCase();
     const requiredSems = new Set();
     const qNoSem = q
       .replace(/\b(?:sem|semester)\s*([0-8])\b/g, (_m, n) => {
@@ -1547,7 +1563,7 @@ export default function App() {
       };
       return score(a) - score(b) || yearNum(b.year) - yearNum(a.year);
     });
-  }, [hasQuery, query, activeDept, activeBranch, searchAllBranches, data.papers, branchPapers, indexes]);
+  }, [deferredQuery, route.page, activeDept, activeBranch, searchAllBranches, data.papers, branchPapers, indexes]);
 
   const savedPapers = useMemo(() => {
     if (!bookmarks.length || !data.loaded) return [];
@@ -1614,7 +1630,7 @@ export default function App() {
   };
 
   const renderPaperCards = (list, opts = {}) => {
-    const qHighlight = hasQuery ? query.trim() : '';
+    const qHighlight = hasQuery ? deferredQuery.trim() : '';
     const highlightOwn = Boolean(opts.highlightOwn && activeBranch);
     const renderOne = (p) => {
       const href = encodePath(p.path);
@@ -1875,10 +1891,16 @@ export default function App() {
       <>
         <div className={node ? 'toolbar' : 'toolbar is-compact'}>
           {node ? <div className="toolbar-left">{node}</div> : null}
-          <span className="crumb-mono" aria-live="polite">{items.length} match{items.length === 1 ? '' : 'es'}</span>
+          <span className="crumb-mono" aria-live="polite">
+            {isSearchPending && items.length === 0 ? 'Searching…' : `${items.length} match${items.length === 1 ? '' : 'es'}`}
+          </span>
         </div>
         {items.length === 0 ? (
-          <div className="empty-box">No papers matched &ldquo;{query.trim()}&rdquo;</div>
+          isSearchPending ? (
+            <div className="empty-box" aria-hidden="true" style={{ opacity: 0.45 }}>Searching papers…</div>
+          ) : (
+            <div className="empty-box">No papers matched &ldquo;{query.trim()}&rdquo;</div>
+          )
         ) : (
           <>
             {renderPaperCards(visible)}
@@ -2453,6 +2475,69 @@ export default function App() {
   const pageKey = routePageKey(route);
   const bodyKey = `${route.inOther ? 1 : 0}|${route.viewAll ? 1 : 0}|${hasQuery ? 'q' : 'b'}`;
 
+  useLayoutEffect(() => {
+    const flip = searchFlipRef.current;
+    if (!flip) return undefined;
+    searchFlipRef.current = null;
+    if (reducedMotion || flip.key !== pageKey) return undefined;
+    const bar = searchBarRef.current;
+    if (!bar || typeof bar.animate !== 'function') return undefined;
+
+    const nextTop = bar.getBoundingClientRect().top;
+    const dy = flip.top - nextTop;
+    if (Math.abs(dy) < 4) return undefined;
+
+    try { activeSearchAnimRef.current?.cancel(); } catch {}
+    try { activeBodyAnimRef.current?.cancel(); } catch {}
+
+    bar.style.willChange = 'transform';
+    const barAnim = bar.animate(
+      [
+        { transform: `translate3d(0, ${dy.toFixed(1)}px, 0)` },
+        { transform: 'translate3d(0, 0, 0)' },
+      ],
+      {
+        duration: flip.entering ? 360 : 320,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      }
+    );
+    activeSearchAnimRef.current = barAnim;
+    const clearBar = () => {
+      if (activeSearchAnimRef.current === barAnim) {
+        activeSearchAnimRef.current = null;
+        bar.style.willChange = '';
+      }
+    };
+    barAnim.onfinish = clearBar;
+    barAnim.oncancel = clearBar;
+
+    const bodyEl = bodyStageRef.current;
+    if (bodyEl && typeof bodyEl.animate === 'function') {
+      const startY = flip.entering ? dy : Math.max(dy * 0.35, -56);
+      bodyEl.style.willChange = 'transform, opacity';
+      const bodyAnim = bodyEl.animate(
+        [
+          { opacity: 0.04, transform: `translate3d(0, ${startY.toFixed(1)}px, 0)` },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ],
+        {
+          duration: flip.entering ? 360 : 320,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        }
+      );
+      activeBodyAnimRef.current = bodyAnim;
+      const clearBody = () => {
+        if (activeBodyAnimRef.current === bodyAnim) {
+          activeBodyAnimRef.current = null;
+          bodyEl.style.willChange = '';
+        }
+      };
+      bodyAnim.onfinish = clearBody;
+      bodyAnim.oncancel = clearBody;
+    }
+    return undefined;
+  }, [hasQuery, pageKey, reducedMotion]);
+
   useEffect(() => {
     if (isAbout) {
       document.title = 'About — ExamShelf';
@@ -2494,7 +2579,7 @@ export default function App() {
   const pageHeaderNode = !isAbout ? (
     <section className={`page-header${isHome ? ' is-home' : ''}${hasQuery ? ' is-searching' : ''}`}>
       <div
-        className={`header-collapse${hasQuery ? ' is-collapsed' : ''}`}
+        className={`header-collapse${!reducedMotion && hasNavigated ? ' is-animated' : ''}${hasQuery ? ' is-collapsed' : ''}`}
         aria-hidden={hasQuery || undefined}
         inert={hasQuery}
       >
@@ -2656,7 +2741,7 @@ export default function App() {
         inert={!showSearchBar}
       >
         <div className="search-collapse-inner">
-          <div className="search-row">
+          <div ref={searchBarRef} className="search-row">
             <div className="search-wrap">
               <span className="search-icon"><SearchIcon /></span>
               <label htmlFor="searchInput" className="sr-only">Search question papers</label>
@@ -2668,7 +2753,11 @@ export default function App() {
                 value={query}
                 onChange={(e) => {
                   const nextVal = e.target.value;
-                  if (nextVal.trim() !== query.trim()) setHasNavigated(true);
+                  const nextHas = Boolean(nextVal.trim()) && route.page !== 'about';
+                  if (nextHas !== hasQuery) {
+                    captureSearchFlip(nextHas);
+                    setHasNavigated(true);
+                  }
                   setQuery(nextVal);
                   setSearchLimit(90);
                   setBranchFilters([]);
@@ -2683,7 +2772,7 @@ export default function App() {
                 spellCheck={false}
               />
               {query ? (
-                <button type="button" className="search-clear" onClick={() => { setHasNavigated(true); setQuery(''); setBranchFilters([]); searchInputRef.current?.focus(); }}>
+                <button type="button" className="search-clear" onClick={() => { captureSearchFlip(false); setHasNavigated(true); setQuery(''); setBranchFilters([]); searchInputRef.current?.focus(); }}>
                   Clear <span className="clear-esc">Esc</span>
                 </button>
               ) : (
@@ -2713,10 +2802,8 @@ export default function App() {
     </section>
   ) : null;
 
-  const pageBodyNode = reducedMotion || !hasNavigated ? (
-    bodyContent
-  ) : (
-    <div key={bodyKey} className={`body-stage is-animated${hasQuery ? ' is-search' : ''}`}>
+  const pageBodyNode = (
+    <div ref={bodyStageRef} key={bodyKey} className={`body-stage${!reducedMotion && hasNavigated && !hasQuery ? ' is-animated' : ''}`}>
       {bodyContent}
     </div>
   );
