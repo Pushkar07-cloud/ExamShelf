@@ -8,8 +8,8 @@ import Counter from './components/Counter/Counter.jsx';
 import TextType from './components/TextType.jsx';
 import Folder from './components/Folder.jsx';
 import BorderGlow from './components/BorderGlow.jsx';
+import SpecularButton from './components/SpecularButton.jsx';
 
-const SpecularButton = lazy(() => import('./components/SpecularButton.jsx'));
 const PdfPreview = lazy(() => import('./components/PdfPreview.jsx'));
 
 class ChunkErrorBoundary extends Component {
@@ -3032,27 +3032,25 @@ export default function App() {
                     {useDesktopFx ? (
                       <ChunkErrorBoundary
                         resetKey={modalPaper.path}
-                        fallback={<a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>}
+                        fallback={<a className="btn-download-desktop btn-download-modal-fallback" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>}
                       >
-                        <Suspense fallback={<a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>}>
-                          <SpecularButton
-                            size="sm"
-                            radius={8}
-                            tint={accent}
-                            tintOpacity={isLight ? 0.1 : 0.13}
-                            intensity={0.38}
-                            idleIntensity={0.14}
-                            glow={0.12}
-                            thickness={1}
-                            textColor={isLight ? '#0066cc' : '#f7f8f8'}
-                            lineColor={accent}
-                            baseColor={accent}
-                            followMouse={false}
-                            onClick={() => triggerDownload(encodePath(modalPaper.path), modalPaper.filename)}
-                          >
-                            Download PDF
-                          </SpecularButton>
-                        </Suspense>
+                        <SpecularButton
+                          size="sm"
+                          radius={8}
+                          tint={accent}
+                          tintOpacity={isLight ? 0.1 : 0.13}
+                          intensity={0.38}
+                          idleIntensity={0.14}
+                          glow={0.12}
+                          thickness={1}
+                          textColor={isLight ? '#0066cc' : '#f7f8f8'}
+                          lineColor={accent}
+                          baseColor={accent}
+                          followMouse={false}
+                          onClick={() => triggerDownload(encodePath(modalPaper.path), modalPaper.filename)}
+                        >
+                          Download PDF
+                        </SpecularButton>
                       </ChunkErrorBoundary>
                     ) : (
                       <a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>

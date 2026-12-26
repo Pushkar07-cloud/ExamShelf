@@ -1,4 +1,4 @@
-const APP_CACHE = 'ymca-pyq-app-90080684';
+const APP_CACHE = 'ymca-pyq-app-00cb7603';
 const PDF_CACHE = 'ymca-pyq-pdfs-v2';
 const MAX_CACHED_PDFS = 25;
 
@@ -8,10 +8,8 @@ const PRECACHE_URLS = [
   '/data/papers.json',
   '/assets/examshelf-favicon.svg',
   '/assets/icon-192.png',
-  '/rb-assets/SpecularButton-C7KRKwUF.js',
-  '/rb-assets/SpecularButton-CQYUZBaD.css',
   '/rb-assets/geist-latin-wght-normal-BgDaEnEv.woff2',
-  '/rb-assets/index-C5JBVepS.js',
+  '/rb-assets/index-S9Ulzm7K.js',
   '/rb-assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2',
   '/rb-assets/nugget-almairatype-GXQpihc2.ttf',
   '/rb-assets/react-vendor-DOy1PWUh.js',
