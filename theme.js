@@ -4,7 +4,7 @@
   const KEY = "ymca-pyq-theme";
   const COLORS = { dark: "#090a0d", light: "#f6f7f9" };
 
-  function apply(theme) {
+  function apply(theme, persist) {
     const t = theme === "light" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", t);
     const meta = document.getElementById("metaThemeColor");
@@ -13,22 +13,31 @@
     if (icon) icon.innerHTML = t === "dark" ? SUN_SVG : MOON_SVG;
     const btn = document.getElementById("themeToggle");
     if (btn) btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
-    try {
-      localStorage.setItem(KEY, t);
-    } catch {}
+    if (persist) {
+      try {
+        localStorage.setItem(KEY, t);
+      } catch {}
+    }
   }
 
-  let saved = "dark";
+  let initial = null;
   try {
-    saved = localStorage.getItem(KEY) || "dark";
+    const stored = localStorage.getItem(KEY);
+    if (stored === "light" || stored === "dark") initial = stored;
   } catch {}
-  apply(saved);
+  if (!initial) {
+    const prefersLight =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: light)").matches;
+    initial = prefersLight ? "light" : "dark";
+  }
+  apply(initial, false);
 
   const toggle = document.getElementById("themeToggle");
   if (toggle) {
     toggle.addEventListener("click", () => {
       const curr = document.documentElement.getAttribute("data-theme");
-      apply(curr === "dark" ? "light" : "dark");
+      apply(curr === "dark" ? "light" : "dark", true);
     });
   }
 

@@ -45,7 +45,7 @@
     }
   }
   </script>
-  <script>try{if(localStorage.getItem('ymca-pyq-theme')==='light'){document.documentElement.setAttribute('data-theme','light');var m=document.getElementById('metaThemeColor');if(m)m.setAttribute('content','#ededef');}}catch(e){}</script>
+  <script>try{var t=localStorage.getItem('ymca-pyq-theme');var l=t==='light'||(t!=='dark'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.setAttribute('data-theme',l?'light':'dark');var m=document.getElementById('metaThemeColor');if(m)m.setAttribute('content',l?'#ededef':'#0c0e12');}catch(e){}</script>
 </head>
 <body>
   <div id="root"></div>

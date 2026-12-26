@@ -73,7 +73,7 @@ def _get_gzip_bytes(path: str, mtime_ns: int, fsize: int) -> bytes:
 
 CSP_HEADER = (
     "default-src 'self'; "
-    "script-src 'self' 'sha256-vqOD6lwyqPfttcTfy6R1ZoqKcKAynkb3cRw5Cs4X8vA='; "
+    "script-src 'self' 'sha256-j8hCI0XxPyl5ZdG2F9LNEWH7Vz/rU4evXX++NIuMcrA='; "
     "style-src 'self' 'unsafe-inline'; "
     "font-src 'self'; "
     "img-src 'self' data:; "

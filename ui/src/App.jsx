@@ -847,7 +847,12 @@ function FitHeading({ children, className, mode = 'page' }) {
 
 export default function App() {
   const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('ymca-pyq-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; }
+    try {
+      const saved = localStorage.getItem('ymca-pyq-theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+    } catch {}
+    return 'dark';
   });
   const [data, setData] = useState({ branches: [], papers: [], loaded: false, error: null });
   const [cachedTotals] = useState(() => {
@@ -994,8 +999,25 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
     const meta = document.getElementById('metaThemeColor');
     if (meta) meta.setAttribute('content', isLight ? '#ededef' : '#0c0e12');
-    try { localStorage.setItem('ymca-pyq-theme', theme); } catch {}
   }, [theme, isLight]);
+
+  useEffect(() => {
+    if (!window.matchMedia) return undefined;
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = (e) => {
+      try {
+        const saved = localStorage.getItem('ymca-pyq-theme');
+        if (saved === 'light' || saved === 'dark') return;
+      } catch {}
+      setTheme(e.matches ? 'light' : 'dark');
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+      else if (mq.removeListener) mq.removeListener(onChange);
+    };
+  }, []);
 
   const fetchPapersIndex = useCallback((useInitial = false) => {
     const req = (useInitial && initialPapersPromise)
