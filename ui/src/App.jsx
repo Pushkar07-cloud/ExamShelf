@@ -1861,7 +1861,7 @@ export default function App() {
             </span>
             <span>Unofficial Student Archive</span>
           </div>
-          <FitHeading className="about-title" mode="about">Past papers. Brighter prep.</FitHeading>
+          <FitHeading className="about-title" mode="about">Less hunting. More studying.</FitHeading>
           <p className="about-para">
             ExamShelf is an independent, student-built archive of previous year B.Tech question papers for students of J.C. Bose University, Faridabad — fast, organized, and free of logins or ads. Browse by department, branch, semester folder, and subject, with direct browser preview and downloads.
           </p>
@@ -2982,7 +2982,7 @@ export default function App() {
                   <span className="brand-name" translate="no">Exam<span className="brand-name-muted">Shelf</span></span>
                 </button>
                 <span className="footer-brand-sep" aria-hidden="true" />
-                <span className="footer-desc">Past papers. Brighter prep.</span>
+                <span className="footer-desc">Less hunting. More studying.</span>
               </div>
               <span className="footer-note">Free · No ads · Offline ready</span>
             </div>
