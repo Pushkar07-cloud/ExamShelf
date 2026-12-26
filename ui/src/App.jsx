@@ -1397,7 +1397,12 @@ export default function App() {
   const matchedPapers = useMemo(() => {
     if (!hasQuery) return [];
     const q = query.trim().toLowerCase();
-    const qTokens = q.split(/\s+/).filter(Boolean);
+    const requiredSems = new Set();
+    const qNoSem = q.replace(/\b(?:sem|semester)\s*([0-8])\b/g, (_m, n) => {
+      requiredSems.add(Number(n));
+      return ' ';
+    }).trim();
+    const qTokens = qNoSem.split(/\s+/).filter(Boolean);
     const deptIds = activeDept ? new Set(activeDept.ids) : null;
     let pool = data.papers;
     if (!searchAllBranches) {
@@ -1405,18 +1410,21 @@ export default function App() {
       else if (deptIds) pool = data.papers.filter((p) => deptIds.has(p.branchId));
     }
     return pool.filter((p) => {
+      if (requiredSems.size > 0 && !requiredSems.has(Number(p.semester))) return false;
+      if (qTokens.length === 0) return true;
       const b = indexes.branchMap.get(p.branchId);
       const abbrev = subjectAbbrev(p.subject);
-      const hay = `${p.subject} ${abbrev} ${p.title} ${p.courseCode} ${p.branchId} ${b ? b.name : ''} ${p.year} ${p.filename} sem ${p.semester}`.toLowerCase();
+      const hay = `${p.subject} ${abbrev} ${p.title} ${p.courseCode} ${p.branchId} ${b ? b.name : ''} ${p.year} ${p.filename}`.toLowerCase();
       return qTokens.every((tok) => hay.includes(tok));
     }).sort((a, b) => {
+      if (qTokens.length === 0) return yearNum(b.year) - yearNum(a.year);
       const score = (p) => {
         const sl = (p.subject || '').toLowerCase();
         const ab = subjectAbbrev(p.subject).toLowerCase();
-        if (sl === q || ab === q) return 0;
-        if (sl.startsWith(q) || ab.startsWith(q)) return 1;
-        if (sl.includes(q)) return 2;
-        if ((p.courseCode || '').toLowerCase().includes(q)) return 3;
+        if (sl === qNoSem || ab === qNoSem) return 0;
+        if (sl.startsWith(qNoSem) || ab.startsWith(qNoSem)) return 1;
+        if (sl.includes(qNoSem)) return 2;
+        if ((p.courseCode || '').toLowerCase().includes(qNoSem)) return 3;
         return 4;
       };
       return score(a) - score(b) || yearNum(b.year) - yearNum(a.year);
@@ -2745,17 +2753,17 @@ export default function App() {
                 <div className="modal-body">
                   <ChunkErrorBoundary
                     resetKey={modalPaper.path}
-                    fallback={(retry) => (
+                    fallback={
                       <div className="pdf-preview-error" role="alert">
                         <strong>Preview viewer could not load</strong>
                         <span>You may be offline or the app updated in the background. Open or download the PDF directly.</span>
                         <div className="pdf-preview-error-actions">
-                          <button type="button" className="btn-secondary" onClick={retry}>Retry</button>
+                          <button type="button" className="btn-secondary" onClick={() => window.location.reload()}>Retry</button>
                           <a className="btn-secondary" href={encodePath(modalPaper.path)} target="_blank" rel="noopener noreferrer">Open in tab</a>
                           <a className="btn-download-mobile" href={encodePath(modalPaper.path)} download={modalPaper.filename}>Download PDF</a>
                         </div>
                       </div>
-                    )}
+                    }
                   >
                     <Suspense fallback={<div className="pdf-preview-status" role="status"><span className="pdf-spinner" aria-hidden="true" /><span>Loading PDF viewer…</span></div>}>
                       <PdfPreview src={encodePath(modalPaper.path)} filename={modalPaper.filename} onLoaded={syncCachedPdfs} />

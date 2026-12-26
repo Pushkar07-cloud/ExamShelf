@@ -324,7 +324,7 @@ CANONICAL_RULES = [
     ("Electrical Circuit Analysis", "electrical-circuit-analysis", ["circuit analysis"]),
     ("Basic Electrical Engineering", "basic-electrical-engineering", ["basic electrical", "basics electrical", "electrical technology", "बेसिक्स ऑफ इलेक्ट्रिकल"]),
     ("Basics of Electronics Engineering", "basic-electronics", ["basic electronic", "basics of electronic", "elements of electronic"]),
-    ("Basics of Mechanical Engineering", "basics-of-mechanical-engineering", ["basics of mechanical", "elements of mechanical"]),
+    ("Basics of Mechanical Engineering", "basics-of-mechanical-engineering", ["basics of mechanical", "elements of mechanical", "basic mechanical engineering", "fundamentals of mechanical engineering", r"^mechanical engineering$"]),
     ("Signals & Systems", "signals-systems", ["signal and system", "signals and system", "signals & system", "theory of signal", "signal processing techniques"]),
     ("Digital Signal Processing", "dsp", ["digital signal processing"]),
     ("Communication Systems", "communication-systems", ["communication system", "communication engineering", "analog communication", "digital communication", "analog and digital communication", "principle of communication"]),
@@ -778,6 +778,44 @@ def process_item(
     return out, failed
 
 
+def carry_forward_failed(
+    records: list[dict],
+    prev_dspace_papers: list[dict],
+    failed_items: set[tuple[str, str]],
+    multi_branch_handles: set[str],
+    removed_keys: set,
+) -> int:
+    if not failed_items:
+        return 0
+    failed_unique_handles = {h for _, h in failed_items if h not in multi_branch_handles}
+    seen_rec_keys = {(r.get("branchId"), r.get("dspaceUrl"), r.get("filename")) for r in records}
+    seen_rec_handles = set()
+    for r in records:
+        du = r.get("dspaceUrl") or ""
+        parts = du.rstrip("/").split("/")[-2:]
+        if len(parts) == 2:
+            seen_rec_handles.add(("/".join(parts), r.get("filename")))
+    carried_forward = 0
+    for p in prev_dspace_papers:
+        du = p.get("dspaceUrl") or ""
+        handle_parts = du.rstrip("/").split("/")[-2:]
+        p_handle = "/".join(handle_parts) if len(handle_parts) == 2 else ""
+        rk = (p.get("branchId"), du, p.get("filename"))
+        exact_match = (p.get("branchId"), p_handle) in failed_items and rk not in seen_rec_keys
+        rebranched_match = (
+            p_handle in failed_unique_handles
+            and (p_handle, p.get("filename")) not in seen_rec_handles
+        )
+        if exact_match or rebranched_match:
+            if not _is_removed(p.get("branchId", ""), du, p.get("filename", ""), removed_keys):
+                records.append(dict(p))
+                seen_rec_keys.add(rk)
+                if p_handle:
+                    seen_rec_handles.add((p_handle, p.get("filename")))
+                carried_forward += 1
+    return carried_forward
+
+
 def main():
     import sys
     allow_shrink = "--allow-shrink" in sys.argv[1:]
@@ -864,21 +902,9 @@ def main():
                 print(f"  Progress: {done}/{len(uniq_tasks)} items processed ({len(records)} PDFs ready, {len(failed_items)} failed) [{time.time()-t0:.1f}s]", flush=True)
 
     # Carry forward previous records for any failed item so transient errors never silently drop papers
-    carried_forward = 0
-    if failed_items:
-        seen_rec_keys = {(r.get("branchId"), r.get("dspaceUrl"), r.get("filename")) for r in records}
-        for p in prev_dspace_papers:
-            du = p.get("dspaceUrl") or ""
-            handle_parts = du.rstrip("/").split("/")[-2:]
-            p_handle = "/".join(handle_parts) if len(handle_parts) == 2 else ""
-            rk = (p.get("branchId"), du, p.get("filename"))
-            if (p.get("branchId"), p_handle) in failed_items and rk not in seen_rec_keys:
-                if not _is_removed(p.get("branchId", ""), du, p.get("filename", ""), removed_keys):
-                    records.append(dict(p))
-                    seen_rec_keys.add(rk)
-                    carried_forward += 1
-        if carried_forward:
-            print(f"  [SAFEGUARD] Carried forward {carried_forward} existing paper(s) from {len(failed_items)} failed item(s).", flush=True)
+    carried_forward = carry_forward_failed(records, prev_dspace_papers, failed_items, multi_branch_handles, removed_keys)
+    if carried_forward:
+        print(f"  [SAFEGUARD] Carried forward {carried_forward} existing paper(s) from {len(failed_items)} failed item(s).", flush=True)
 
     # Shrink guards: abort if total OR any branch with >= 5 papers drops below 90%
     if not allow_shrink:

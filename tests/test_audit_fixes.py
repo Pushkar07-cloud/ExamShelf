@@ -35,9 +35,38 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(s2, "Industrial Engineering")
 
     def test_basics_and_elements_of_mechanical(self):
-        for title in ("Basics of Mechanical Engineering", "Elements of Mechanical Engineering"):
+        for title in (
+            "Basics of Mechanical Engineering",
+            "Elements of Mechanical Engineering",
+            "Basic Mechanical Engineering",
+            "Fundamentals of Mechanical Engineering",
+            "Mechanical Engineering",
+            "Mechanical engineeing",
+        ):
             subj, _ = scrape_all.clean_subject_and_key(title)
-            self.assertEqual(subj, "Basics of Mechanical Engineering")
+            self.assertEqual(subj, "Basics of Mechanical Engineering", msg=title)
+
+    def test_carry_forward_preserves_rebranched_single_handle_items(self):
+        prev_dspace = [
+            {"branchId": "IT", "dspaceUrl": "https://dspace.example/xmlui/handle/1/101", "filename": "a.pdf"},
+            {"branchId": "CSE", "dspaceUrl": "https://dspace.example/xmlui/handle/1/202", "filename": "b.pdf"},
+        ]
+        records = []
+        # Scraped under CSE for handle 1/101 (single-branch), but user moved it to IT earlier
+        failed_items = {("CSE", "1/101")}
+        carried = scrape_all.carry_forward_failed(records, prev_dspace, failed_items, multi_branch_handles=set(), removed_keys=set())
+        self.assertEqual(carried, 1)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["branchId"], "IT")
+        # Multi-branch handle does NOT carry forward the other branch unless explicitly failed
+        records2 = []
+        carried2 = scrape_all.carry_forward_failed(records2, prev_dspace, failed_items, multi_branch_handles={"1/101"}, removed_keys=set())
+        self.assertEqual(carried2, 0)
+
+    def test_vite_config_always_precaches_papers_json(self):
+        with open(os.path.join(ROOT, "ui", "vite.config.js"), "r", encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn("u === '/data/papers.json'", src)
 
     def test_existing_edge_cases(self):
         self.assertEqual(scrape_all.clean_subject_and_key("Environmental Chemistry")[0], "Environmental Chemistry & Climate")
