@@ -92,8 +92,69 @@ function injectSwPrecache() {
   };
 }
 
+function generateSeoSitemap() {
+  let rootDir = '.';
+  let outDir = 'dist';
+  return {
+    name: 'generate-seo-sitemap',
+    configResolved(config) {
+      rootDir = config.root;
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const origin = 'https://ymca-pyq.pages.dev';
+      const dataPath = path.join(rootDir, 'public', 'data', 'papers.json');
+      if (!fs.existsSync(dataPath)) return;
+      const raw = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+      const papers = Array.isArray(raw) ? raw : (raw.papers || []);
+      const today = new Date().toISOString().slice(0, 10);
+      const depts = ['mechanical', 'computing', 'electronics', 'electrical', 'civil'];
+      const entries = new Map();
+      const add = (routePath, priority) => {
+        if (!entries.has(routePath)) entries.set(routePath, priority);
+      };
+      add('/', '1.0');
+      add('/about', '0.5');
+      for (const d of depts) add(`/dept/${encodeURIComponent(d)}`, '0.9');
+
+      const branches = new Set();
+      const branchSems = new Set();
+      for (const p of papers) {
+        const b = p?.branchId;
+        if (!b || b === 'Common') continue;
+        branches.add(b);
+        const sem = Number(p?.semester);
+        if (Number.isInteger(sem) && sem >= 0 && sem <= 8) {
+          branchSems.add(`${b}\0${sem}`);
+          const subj = (p?.subject || '').trim();
+          if (subj) {
+            const base = `/branch/${encodeURIComponent(b)}/sem/${sem}`;
+            const routePath = subj.includes('/')
+              ? `${base}?subject=${encodeURIComponent(subj)}`
+              : `${base}/${encodeURIComponent(subj)}`;
+            add(routePath, '0.6');
+          }
+        }
+      }
+      for (const b of [...branches].sort()) add(`/branch/${encodeURIComponent(b)}`, '0.8');
+      for (const bs of [...branchSems].sort()) {
+        const [b, s] = bs.split('\0');
+        add(`/branch/${encodeURIComponent(b)}/sem/${s}`, '0.7');
+      }
+
+      const xmlEsc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+      const ordered = [...entries.entries()].sort((a, b) => Number(b[1]) - Number(a[1]) || a[0].localeCompare(b[0]));
+      const urlsXml = ordered.map(([routePath, priority]) => (
+        `  <url>\n    <loc>${xmlEsc(origin + routePath)}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${priority}</priority>\n  </url>`
+      )).join('\n');
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlsXml}\n</urlset>\n`;
+      fs.writeFileSync(path.join(outDir, 'sitemap.xml'), xml, 'utf8');
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), inlineMainCss(), preloadCriticalFonts(), injectSwPrecache()],
+  plugins: [react(), inlineMainCss(), preloadCriticalFonts(), injectSwPrecache(), generateSeoSitemap()],
   base: '/',
   build: {
     outDir: 'dist',

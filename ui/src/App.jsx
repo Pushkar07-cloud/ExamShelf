@@ -2539,21 +2539,55 @@ export default function App() {
   }, [hasQuery, pageKey, reducedMotion]);
 
   useEffect(() => {
+    const CANONICAL_ORIGIN = 'https://ymca-pyq.pages.dev';
+    let title = 'YMCA PYQs — B.Tech Previous Year Question Papers | ExamShelf';
+    let description = 'Browse, preview, and download YMCA PYQs — B.Tech previous year question papers for J.C. Bose University of Science & Technology, YMCA Faridabad. Unofficial student-run archive covering CSE, IT, ECE, ENC, IoT, ELX, EE, EIC, ME, RAI, Civil & Environmental across Semesters 1–8.';
+    let canonicalPath = '/';
+    let robots = 'index, follow';
+
     if (isAbout) {
-      document.title = 'About — ExamShelf';
+      title = 'About & Disclaimer — YMCA PYQs | ExamShelf';
+      description = 'About ExamShelf, an unofficial student-run archive of YMCA B.Tech previous year question papers (PYQs) for J.C. Bose University, Faridabad.';
+      canonicalPath = '/about';
     } else if (hasQuery) {
-      document.title = `Search "${query.trim()}" — ExamShelf`;
+      title = `Search "${query.trim()}" — YMCA PYQs | ExamShelf`;
+      description = `Search YMCA B.Tech previous year question papers (PYQs) matching "${query.trim()}" on ExamShelf.`;
+      canonicalPath = `/search?q=${encodeURIComponent(query.trim())}`;
+      robots = 'noindex, follow';
     } else if (activeBranchMeta && route.sem !== null) {
-      if (route.subject) document.title = `${route.subject} (${activeBranchMeta.shortCode} ${semShort(route.sem)}) — ExamShelf`;
-      else document.title = `${activeBranchMeta.name} (${semShort(route.sem)}) — ExamShelf`;
+      canonicalPath = buildPath(route);
+      if (route.subject) {
+        title = `${route.subject} (${activeBranchMeta.shortCode} ${semShort(route.sem)}) — YMCA PYQ | ExamShelf`;
+        description = `Download and preview ${route.subject} previous year question papers (PYQs) for ${activeBranchMeta.name} ${semShort(route.sem)} at J.C. Bose University, YMCA Faridabad.`;
+      } else {
+        title = `${activeBranchMeta.name} ${semShort(route.sem)} — YMCA PYQs | ExamShelf`;
+        description = `Browse all ${activeBranchMeta.name} ${semShort(route.sem)} B.Tech previous year question papers (PYQs) for J.C. Bose University, YMCA Faridabad.`;
+      }
     } else if (activeBranchMeta) {
-      document.title = `${activeBranchMeta.name} — ExamShelf`;
+      canonicalPath = buildPath(route);
+      title = `${activeBranchMeta.name} — YMCA PYQs | ExamShelf`;
+      description = `Semester-wise ${activeBranchMeta.name} B.Tech previous year question papers (PYQs) for J.C. Bose University, YMCA Faridabad.`;
     } else if (activeDept) {
-      document.title = `${activeDept.title} — ExamShelf`;
-    } else {
-      document.title = 'ExamShelf — B.Tech Previous Year Question Papers';
+      canonicalPath = buildPath(route);
+      title = `${activeDept.title} — YMCA PYQs | ExamShelf`;
+      description = `Browse ${activeDept.title} (${activeDept.description}) B.Tech previous year question papers (PYQs) for J.C. Bose University, YMCA Faridabad.`;
     }
-  }, [isAbout, hasQuery, query, activeBranchMeta, activeDept, route.sem, route.subject]);
+
+    document.title = title;
+    const setMeta = (selector, attr, value) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute(attr, value);
+    };
+    const canonicalUrl = `${CANONICAL_ORIGIN}${canonicalPath}`;
+    setMeta('meta[name="description"]', 'content', description);
+    setMeta('meta[name="robots"]', 'content', robots);
+    setMeta('meta[property="og:title"]', 'content', title);
+    setMeta('meta[property="og:description"]', 'content', description);
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl);
+    setMeta('meta[name="twitter:title"]', 'content', title);
+    setMeta('meta[name="twitter:description"]', 'content', description);
+    setMeta('link[rel="canonical"]', 'href', canonicalUrl);
+  }, [isAbout, hasQuery, query, activeBranchMeta, activeDept, route]);
 
   useEffect(() => {
     if (!isAbout && pendingSearchFocusRef.current) {

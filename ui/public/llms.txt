@@ -1,6 +1,6 @@
-# ExamShelf
+# ExamShelf — YMCA PYQs
 
-> Unofficial, student-built static archive of B.Tech previous-year question papers for students of J.C. Bose University, Faridabad, organized by department, branch, semester, and subject with offline PWA caching.
+> Unofficial, student-built static archive of YMCA PYQs (B.Tech previous-year question papers) for students of J.C. Bose University of Science & Technology, Faridabad, organized by department, branch, semester, and subject with offline PWA caching.
 
 ExamShelf is an independent, non-commercial project and is not affiliated with, endorsed by, or officially connected to J.C. Bose University of Science & Technology, YMCA. All browsing, search, bookmarks, recently opened history, and the optional end-semester countdown run client-side without user accounts or server-side APIs.
 
@@ -16,4 +16,5 @@ ExamShelf is an independent, non-commercial project and is not affiliated with, 
 ## Data & Info
 
 - [Papers Index (JSON)](https://ymca-pyq.pages.dev/data/papers.json): Structured catalog of branches and question papers (titles, course codes, semesters, years, and PDF paths).
+- [Sitemap (XML)](https://ymca-pyq.pages.dev/sitemap.xml): Full index of department, branch, semester, and subject pages.
 - [About & Disclaimer](https://ymca-pyq.pages.dev/about): Project overview, disclaimer, offline install instructions, and maintainer details.
