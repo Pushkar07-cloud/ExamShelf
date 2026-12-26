@@ -517,35 +517,89 @@ html.theme-fading .paper-card {
   position: relative;
 }
 
-/* Soft fade transition gated behind hasNavigated (never blank-flash on refresh or drop to opacity: 0) */
+/* ReactBits-style smooth cross-rise transitions (no zoom, zero blank flash) */
 @keyframes nav-soft-fade {
-  from { opacity: 0.25; }
-  to { opacity: 1; }
+  from {
+    opacity: 0.16;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
-@keyframes nav-soft-body {
-  from { opacity: 0.45; }
-  to { opacity: 1; }
+@keyframes search-results-enter {
+  from {
+    opacity: 0.12;
+    transform: translate3d(0, 18px, 0);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
+@keyframes search-results-exit {
+  from {
+    opacity: 0.16;
+    transform: translate3d(0, 12px, 0);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
+@keyframes search-results-enter-mobile {
+  from {
+    opacity: 0.14;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 .motion-stage.is-animated {
-  animation: nav-soft-fade 400ms cubic-bezier(0.25, 0.8, 0.25, 1) backwards;
+  animation: nav-soft-fade 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .body-stage.is-animated {
-  animation: nav-soft-body 360ms cubic-bezier(0.25, 0.8, 0.25, 1) backwards;
+  animation: search-results-exit 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.body-stage.is-animated.is-search {
+  animation: search-results-enter 400ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @media (max-width: 1024px), (pointer: coarse) {
   .motion-stage.is-animated {
-    animation: nav-soft-fade 500ms cubic-bezier(0.25, 0.8, 0.25, 1) backwards;
+    animation: nav-soft-fade 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .body-stage.is-animated,
+  .body-stage.is-animated.is-search {
+    animation: search-results-enter-mobile 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .motion-stage.is-animated,
-  .body-stage.is-animated {
+  .body-stage.is-animated,
+  .body-stage.is-animated.is-search {
     animation: none;
+  }
+  .page-header,
+  .header-collapse,
+  .header-collapse-inner,
+  .search-collapse,
+  .search-collapse-inner {
+    transition: none !important;
   }
 }
 
@@ -628,17 +682,115 @@ html.theme-fading .paper-card {
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 0;
   margin-bottom: 24px;
   padding-bottom: 20px;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  transition:
+    margin-bottom 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding-bottom 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page-header.is-home {
-  gap: 18px;
+  gap: 0;
   margin-bottom: 20px;
   padding-bottom: 18px;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+}
+
+.header-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  margin: -12px -12px 0;
+  transition:
+    grid-template-rows 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.header-collapse > .header-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 12px 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: padding-top 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-header.is-home .header-collapse > .header-collapse-inner {
+  gap: 18px;
+  padding-bottom: 12px;
+  transition:
+    padding-top 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding-bottom 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-header.is-searching .header-collapse > .header-collapse-inner {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.header-collapse.is-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+  margin-top: 0;
+  pointer-events: none;
+}
+
+.header-collapse.is-collapsed > .header-collapse-inner {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.search-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+  margin: 0 -12px;
+  pointer-events: none;
+  transition:
+    grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.search-collapse > .search-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 12px;
+  transition:
+    padding-top 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding-bottom 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.search-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+
+.search-collapse.is-open > .search-collapse-inner {
+  padding-top: 16px;
+  padding-bottom: 4px;
+}
+
+.page-header.is-home .search-collapse.is-open > .search-collapse-inner {
+  padding-top: 6px;
+}
+
+.page-header.is-searching .search-collapse.is-open > .search-collapse-inner {
+  padding-top: 2px;
+}
+
+.search-collapse.is-home {
+  transition: none;
 }
 
 .page-header::before {
@@ -2379,7 +2531,7 @@ mark.search-hl {
 }
 
 .page-header.is-searching {
-  gap: 10px;
+  gap: 0;
   margin-bottom: 14px;
   padding-bottom: 12px;
 }
@@ -3471,9 +3623,15 @@ mark.search-hl {
     gap: 16px;
   }
   .page-header:not(.is-home) {
-    gap: 12px;
+    gap: 0;
     margin-bottom: 20px;
     padding-bottom: 18px;
+  }
+  .page-header:not(.is-home) .header-collapse > .header-collapse-inner {
+    gap: 12px;
+  }
+  .page-header:not(.is-home) .search-collapse.is-open > .search-collapse-inner {
+    padding-top: 12px;
   }
   .crumb-row {
     gap: 8px 10px;
@@ -3516,9 +3674,26 @@ mark.search-hl {
     word-spacing: 0.035em;
   }
   .page-header.is-home {
-    gap: 14px;
+    gap: 0;
     margin-bottom: 14px;
     padding-bottom: 12px;
+  }
+  .page-header.is-home .header-collapse > .header-collapse-inner {
+    gap: 14px;
+    padding-bottom: 10px;
+  }
+  .page-header.is-home .search-collapse.is-open > .search-collapse-inner {
+    padding-top: 4px;
+  }
+  .page-header.is-searching {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+  }
+  .page-header.is-searching .header-collapse > .header-collapse-inner {
+    padding-bottom: 0;
+  }
+  .page-header.is-searching .search-collapse.is-open > .search-collapse-inner {
+    padding-top: 2px;
   }
   .page-header.is-home .masthead-eyebrow {
     align-items: flex-start;

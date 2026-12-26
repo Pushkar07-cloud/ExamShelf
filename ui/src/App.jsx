@@ -5,6 +5,7 @@ import PillNav from './components/PillNav.jsx';
 import FlipCard from './components/FlipCard.jsx';
 import SpotlightCard from './components/SpotlightCard.jsx';
 import Counter from './components/Counter/Counter.jsx';
+import TextType from './components/TextType.jsx';
 import Folder from './components/Folder.jsx';
 import BorderGlow from './components/BorderGlow.jsx';
 
@@ -39,6 +40,11 @@ const initialPapersPromise = typeof window !== 'undefined'
       .then((json) => ({ ok: true, json }))
       .catch(() => ({ ok: false, json: null }))
   : null;
+
+const HERO_PHRASES = [
+  'B.Tech Question Papers',
+  'ExamShelf - YMCA PYQs',
+];
 
 function ExamShelfMark({ size = 28 }) {
   return (
@@ -2475,187 +2481,228 @@ export default function App() {
     return undefined;
   }, [isAbout, pageKey, reducedMotion]);
 
+  const showSearchBar = isHome || searchOpen || hasQuery;
+
   const pageHeaderNode = !isAbout ? (
     <section className={`page-header${isHome ? ' is-home' : ''}${hasQuery ? ' is-searching' : ''}`}>
-                {!isHome && !hasQuery ? (
-                  <div className="crumb-row">
-                    <div className="crumb-left">
-                      <button type="button" className="back-btn" onClick={goUpOneLevel}><BackIcon /><span>Back</span></button>
-                      <nav className="crumb-trail" aria-label="Breadcrumb">
-                        <button type="button" className="crumb-link" onClick={goHome}>Home</button>
-                        {activeDept ? (
-                          <span className="crumb-item">
-                            <span className="crumb-sep" aria-hidden="true">/</span>
-                            {activeBranchMeta ? (
-                              <button type="button" className="crumb-link" onClick={() => navigate({ page: 'home', deptId: activeDept.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>{activeDept.title}</button>
-                            ) : <span className="crumb-current" aria-current="page">{activeDept.title}</span>}
-                          </span>
-                        ) : null}
-                        {activeBranchMeta ? (
-                          <span className="crumb-item">
-                            <span className="crumb-sep" aria-hidden="true">/</span>
-                            {route.sem !== null ? (
-                              <button type="button" className="crumb-link" onClick={() => navigate({ ...route, sem: null, inOther: false, viewAll: false, subject: null })}>{activeBranchMeta.shortCode}</button>
-                            ) : <span className="crumb-current" aria-current="page">{activeBranchMeta.shortCode}</span>}
-                          </span>
-                        ) : null}
-                        {activeBranchMeta && route.sem !== null ? (
-                          (route.subject || route.inOther || route.viewAll) ? (
-                            <>
-                              <span className="crumb-item">
-                                <span className="crumb-sep" aria-hidden="true">/</span>
-                                <button type="button" className="crumb-link" onClick={() => navigate({ ...route, inOther: false, viewAll: false, subject: null })}>{semShort(route.sem)}</button>
-                              </span>
-                              <span className="crumb-item">
-                                <span className="crumb-sep" aria-hidden="true">/</span>
-                                <span className="crumb-current" aria-current="page">{route.subject || (route.viewAll ? 'All papers' : 'Shared papers')}</span>
-                              </span>
-                            </>
-                          ) : (
-                            <span className="crumb-item">
-                              <span className="crumb-sep" aria-hidden="true">/</span>
-                              <span className="crumb-current" aria-current="page">{semShort(route.sem)}</span>
-                            </span>
-                          )
-                        ) : null}
-                      </nav>
-                    </div>
-                  </div>
-                ) : null}
-
-                {!hasQuery ? (
-                <div className="masthead-row">
-                  <div>
-                    {isHome ? <div className="masthead-eyebrow">Unofficial · Student-built for J.C. Bose University</div> : null}
-                    {isHome ? (
-                      <h1 className="masthead-title is-home is-font-nugget">B.Tech Question Papers</h1>
-                    ) : (
-                      <FitHeading className="masthead-title">{headerTitle}</FitHeading>
-                    )}
-                    <p className="masthead-sub">
-                      {headerSub === null
-                        ? <span className="sk-block sk-header-sub" aria-label="Loading details" />
-                        : headerSub}
-                    </p>
-                  </div>
-                  {isHome ? (
-                    (() => {
-                      const paperTotal = data.loaded ? data.papers.length : (cachedTotals?.total || 0);
-                      const statsInner = (
-                        <div className="masthead-stats" aria-label="Archive summary">
-                          <div className="masthead-stat">
-                            <strong>{DEPARTMENTS.length}</strong>
-                            <span>depts</span>
-                          </div>
-                          <span className="stat-divider" aria-hidden="true" />
-                          <div className="masthead-stat">
-                            <strong>13</strong>
-                            <span>branches</span>
-                          </div>
-                          <span className="stat-divider is-lead" aria-hidden="true" />
-                          <div className="masthead-stat is-primary">
-                            {paperTotal > 0 ? (
-                              reducedMotion ? (
-                                <strong>{renderFormattedNumber(paperTotal)}</strong>
-                              ) : (
-                                <Counter
-                                  value={paperTotal}
-                                  duration={0.32}
-                                  bounce={0}
-                                  stagger={0.015}
-                                  motionBlur={false}
-                                  fade={0.08}
-                                  intro={false}
-                                  fontSize={isCompact ? 32 : isTabletOrMobile ? 34 : 36}
-                                  fontWeight={400}
-                                  gap={1.5}
-                                  padding={0}
-                                  textColor="var(--ink)"
-                                  tabular={true}
-                                  className="counter-stat"
-                                />
-                              )
-                            ) : (
-                              <strong>—</strong>
-                            )}
-                            <span>papers</span>
-                          </div>
-                        </div>
-                      );
-                      return useDesktopFx ? (
-                        <SpotlightCard
-                          className="rb-spot-card masthead-stats-card"
-                          spotlightColor={spotColor}
-                          intensity={0.025}
-                          spotlightSize={160}
-                          borderGlow={0.1}
-                          proximity={0}
-                          theme={theme}
-                          flare={false}
-                        >
-                          {statsInner}
-                        </SpotlightCard>
-                      ) : statsInner;
-                    })()
+      <div
+        className={`header-collapse${hasQuery ? ' is-collapsed' : ''}`}
+        aria-hidden={hasQuery || undefined}
+        inert={hasQuery}
+      >
+        <div className="header-collapse-inner">
+          {!isHome ? (
+            <div className="crumb-row">
+              <div className="crumb-left">
+                <button type="button" className="back-btn" onClick={goUpOneLevel}><BackIcon /><span>Back</span></button>
+                <nav className="crumb-trail" aria-label="Breadcrumb">
+                  <button type="button" className="crumb-link" onClick={goHome}>Home</button>
+                  {activeDept ? (
+                    <span className="crumb-item">
+                      <span className="crumb-sep" aria-hidden="true">/</span>
+                      {activeBranchMeta ? (
+                        <button type="button" className="crumb-link" onClick={() => navigate({ page: 'home', deptId: activeDept.id, branchId: null, sem: null, inOther: false, viewAll: false, subject: null })}>{activeDept.title}</button>
+                      ) : <span className="crumb-current" aria-current="page">{activeDept.title}</span>}
+                    </span>
                   ) : null}
-                </div>
-                ) : null}
+                  {activeBranchMeta ? (
+                    <span className="crumb-item">
+                      <span className="crumb-sep" aria-hidden="true">/</span>
+                      {route.sem !== null ? (
+                        <button type="button" className="crumb-link" onClick={() => navigate({ ...route, sem: null, inOther: false, viewAll: false, subject: null })}>{activeBranchMeta.shortCode}</button>
+                      ) : <span className="crumb-current" aria-current="page">{activeBranchMeta.shortCode}</span>}
+                    </span>
+                  ) : null}
+                  {activeBranchMeta && route.sem !== null ? (
+                    (route.subject || route.inOther || route.viewAll) ? (
+                      <>
+                        <span className="crumb-item">
+                          <span className="crumb-sep" aria-hidden="true">/</span>
+                          <button type="button" className="crumb-link" onClick={() => navigate({ ...route, inOther: false, viewAll: false, subject: null })}>{semShort(route.sem)}</button>
+                        </span>
+                        <span className="crumb-item">
+                          <span className="crumb-sep" aria-hidden="true">/</span>
+                          <span className="crumb-current" aria-current="page">{route.subject || (route.viewAll ? 'All papers' : 'Shared papers')}</span>
+                        </span>
+                      </>
+                    ) : (
+                      <span className="crumb-item">
+                        <span className="crumb-sep" aria-hidden="true">/</span>
+                        <span className="crumb-current" aria-current="page">{semShort(route.sem)}</span>
+                      </span>
+                    )
+                  ) : null}
+                </nav>
+              </div>
+            </div>
+          ) : null}
 
-                {isHome || searchOpen || hasQuery ? (
-                  <div className="search-row">
-                    <div className="search-wrap">
-                      <span className="search-icon"><SearchIcon /></span>
-                      <label htmlFor="searchInput" className="sr-only">Search question papers</label>
-                      <input
-                        id="searchInput"
-                        ref={searchInputRef}
-                        className="search-input"
-                        type="search"
-                        value={query}
-                        onChange={(e) => { setQuery(e.target.value); setSearchLimit(90); setBranchFilters([]); }}
-                        onBlur={(e) => {
-                          if (!query.trim() && e.relatedTarget && !e.currentTarget.closest('.search-row')?.contains(e.relatedTarget)) {
-                            setSearchOpen(false);
-                          }
-                        }}
-                        placeholder={isTiny ? 'Search papers or codes' : 'Search papers, codes, or branches'}
-                        autoComplete="off"
-                        spellCheck={false}
-                      />
-                      {query ? (
-                        <button type="button" className="search-clear" onClick={() => { setQuery(''); setBranchFilters([]); searchInputRef.current?.focus(); }}>
-                          Clear <span className="clear-esc">Esc</span>
-                        </button>
-                      ) : (
-                        <kbd className="kbd-hint">/</kbd>
-                      )}
+          <div className="masthead-row">
+            <div>
+              {isHome ? <div className="masthead-eyebrow">Unofficial · Student-built for J.C. Bose University</div> : null}
+              {isHome ? (
+                <h1 className="masthead-title is-home is-font-nugget">
+                  {reducedMotion ? (
+                    'B.Tech Question Papers'
+                  ) : (
+                    <TextType
+                      text={HERO_PHRASES}
+                      as="span"
+                      typingSpeed={40}
+                      deletingSpeed={24}
+                      deleteMode="backspace"
+                      pauseDuration={1900}
+                      initialDelay={0}
+                      loop={true}
+                      showCursor={true}
+                      cursorStyle="bar"
+                      cursorColor={accent}
+                      cursorGlide={true}
+                      cursorBlinkDuration={0.52}
+                      typeEffect="none"
+                    />
+                  )}
+                </h1>
+              ) : (
+                <FitHeading className="masthead-title">{headerTitle}</FitHeading>
+              )}
+              <p className="masthead-sub">
+                {headerSub === null
+                  ? <span className="sk-block sk-header-sub" aria-label="Loading details" />
+                  : headerSub}
+              </p>
+            </div>
+            {isHome ? (
+              (() => {
+                const paperTotal = data.loaded ? data.papers.length : (cachedTotals?.total || 0);
+                const statsInner = (
+                  <div className="masthead-stats" aria-label="Archive summary">
+                    <div className="masthead-stat">
+                      <strong>{DEPARTMENTS.length}</strong>
+                      <span>depts</span>
                     </div>
-                    {isHome && (data.loaded ? savedPapers.length > 0 : bookmarks.length > 0) && !hasQuery ? (
-                      <button
-                        type="button"
-                        className={`saved-toggle${showSaved ? ' active' : ''}`}
-                        aria-pressed={showSaved}
-                        onClick={() => setShowSaved((prev) => !prev)}
-                      >
-                        <BookmarkIcon filled={showSaved} />
-                        <span>Saved ({data.loaded ? savedPapers.length : bookmarks.length})</span>
-                      </button>
-                    ) : null}
-                    {activeBranch || activeDept ? (
-                      <div className="scope-switch" role="group" aria-label="Search scope">
-                        <button type="button" className={`scope-btn ${!searchAllBranches ? 'active' : ''}`} onClick={() => setSearchAllBranches(false)}>In {activeBranch ? activeBranch.id : activeDept.title}</button>
-                        <button type="button" className={`scope-btn ${searchAllBranches ? 'active' : ''}`} onClick={() => setSearchAllBranches(true)}>All departments</button>
-                      </div>
-                    ) : null}
+                    <span className="stat-divider" aria-hidden="true" />
+                    <div className="masthead-stat">
+                      <strong>13</strong>
+                      <span>branches</span>
+                    </div>
+                    <span className="stat-divider is-lead" aria-hidden="true" />
+                    <div className="masthead-stat is-primary">
+                      {paperTotal > 0 ? (
+                        reducedMotion ? (
+                          <strong>{renderFormattedNumber(paperTotal)}</strong>
+                        ) : (
+                          <Counter
+                            value={paperTotal}
+                            duration={0.32}
+                            bounce={0}
+                            stagger={0.015}
+                            motionBlur={false}
+                            fade={0.08}
+                            intro={false}
+                            fontSize={isCompact ? 32 : isTabletOrMobile ? 34 : 36}
+                            fontWeight={400}
+                            gap={1.5}
+                            padding={0}
+                            textColor="var(--ink)"
+                            tabular={true}
+                            className="counter-stat"
+                          />
+                        )
+                      ) : (
+                        <strong>—</strong>
+                      )}
+                      <span>papers</span>
+                    </div>
                   </div>
-                ) : null}
-              </section>
-            ) : null;
+                );
+                return useDesktopFx ? (
+                  <SpotlightCard
+                    className="rb-spot-card masthead-stats-card"
+                    spotlightColor={spotColor}
+                    intensity={0.025}
+                    spotlightSize={160}
+                    borderGlow={0.1}
+                    proximity={0}
+                    theme={theme}
+                    flare={false}
+                  >
+                    {statsInner}
+                  </SpotlightCard>
+                ) : statsInner;
+              })()
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={`search-collapse${showSearchBar ? ' is-open' : ''}${isHome ? ' is-home' : ''}`}
+        aria-hidden={!showSearchBar || undefined}
+        inert={!showSearchBar}
+      >
+        <div className="search-collapse-inner">
+          <div className="search-row">
+            <div className="search-wrap">
+              <span className="search-icon"><SearchIcon /></span>
+              <label htmlFor="searchInput" className="sr-only">Search question papers</label>
+              <input
+                id="searchInput"
+                ref={searchInputRef}
+                className="search-input"
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  if (nextVal.trim() !== query.trim()) setHasNavigated(true);
+                  setQuery(nextVal);
+                  setSearchLimit(90);
+                  setBranchFilters([]);
+                }}
+                onBlur={(e) => {
+                  if (!query.trim() && e.relatedTarget && !e.currentTarget.closest('.search-row')?.contains(e.relatedTarget)) {
+                    setSearchOpen(false);
+                  }
+                }}
+                placeholder={isTiny ? 'Search papers or codes' : 'Search papers, codes, or branches'}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {query ? (
+                <button type="button" className="search-clear" onClick={() => { setHasNavigated(true); setQuery(''); setBranchFilters([]); searchInputRef.current?.focus(); }}>
+                  Clear <span className="clear-esc">Esc</span>
+                </button>
+              ) : (
+                <kbd className="kbd-hint">/</kbd>
+              )}
+            </div>
+            {isHome && (data.loaded ? savedPapers.length > 0 : bookmarks.length > 0) && !hasQuery ? (
+              <button
+                type="button"
+                className={`saved-toggle${showSaved ? ' active' : ''}`}
+                aria-pressed={showSaved}
+                onClick={() => setShowSaved((prev) => !prev)}
+              >
+                <BookmarkIcon filled={showSaved} />
+                <span>Saved ({data.loaded ? savedPapers.length : bookmarks.length})</span>
+              </button>
+            ) : null}
+            {activeBranch || activeDept ? (
+              <div className="scope-switch" role="group" aria-label="Search scope">
+                <button type="button" className={`scope-btn ${!searchAllBranches ? 'active' : ''}`} onClick={() => setSearchAllBranches(false)}>In {activeBranch ? activeBranch.id : activeDept.title}</button>
+                <button type="button" className={`scope-btn ${searchAllBranches ? 'active' : ''}`} onClick={() => setSearchAllBranches(true)}>All departments</button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </section>
+  ) : null;
 
   const pageBodyNode = reducedMotion || !hasNavigated ? (
     bodyContent
   ) : (
-    <div key={bodyKey} className="body-stage is-animated">
+    <div key={bodyKey} className={`body-stage is-animated${hasQuery ? ' is-search' : ''}`}>
       {bodyContent}
     </div>
   );
@@ -2758,17 +2805,13 @@ export default function App() {
         </header>
 
         <main className={`container main-wrap${isHome ? ' is-home' : ''}`} inert={Boolean(modalPaper)}>
-          {reducedMotion || !hasNavigated ? (
-            <div className={isWide ? 'wide-shell' : 'reading-shell'}>
-              {pageHeaderNode}
-              {pageBodyNode}
-            </div>
-          ) : (
-            <div key={pageKey} className={`motion-stage is-animated ${isWide ? 'wide-shell' : 'reading-shell'}`}>
-              {pageHeaderNode}
-              {pageBodyNode}
-            </div>
-          )}
+          <div
+            key={pageKey}
+            className={`${!reducedMotion && hasNavigated ? 'motion-stage is-animated ' : ''}${isWide ? 'wide-shell' : 'reading-shell'}`}
+          >
+            {pageHeaderNode}
+            {pageBodyNode}
+          </div>
         </main>
 
         <footer className="footer" inert={Boolean(modalPaper)}>
