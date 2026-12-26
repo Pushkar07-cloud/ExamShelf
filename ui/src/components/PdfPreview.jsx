@@ -5,13 +5,28 @@ import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const MIN_ZOOM = 0.75;
-const MAX_ZOOM = 2.5;
+const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.25;
 const MAX_DESKTOP_FIT_WIDTH = 860;
 const MAX_CANVAS_PIXELS = 12_000_000; // stay safely under iOS Safari's ~16.7 MP canvas limit
 
+function clampZoom(z) {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(z.toFixed(2))));
+}
+
+function touchDist(t1, t2) {
+  const dx = t2.clientX - t1.clientX;
+  const dy = t2.clientY - t1.clientY;
+  return Math.hypot(dx, dy);
+}
+
 export default function PdfPreview({ src, filename, onLoaded }) {
   const scrollRef = useRef(null);
+  const stackRef = useRef(null);
+  const pinchPillRef = useRef(null);
+  const zoomRef = useRef(1);
+  const pinchRef = useRef(null);
+  const pendingScrollRef = useRef(null);
   const pageRefs = useRef(new Map());
   const canvasRefs = useRef(new Map());
   const renderTasksRef = useRef(new Map());
@@ -28,6 +43,158 @@ export default function PdfPreview({ src, filename, onLoaded }) {
   const [pageSizes, setPageSizes] = useState([]);
   const [zoom, setZoom] = useState(1);
   const [containerWidth, setContainerWidth] = useState(0);
+
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
+
+  // Apply preserved pinch scroll anchor right after the new zoomed layout commits
+  useEffect(() => {
+    const anchor = pendingScrollRef.current;
+    const sc = scrollRef.current;
+    if (!anchor || !sc) return;
+    pendingScrollRef.current = null;
+    sc.scrollLeft = Math.max(0, anchor.contentX * anchor.ratio - anchor.offsetX);
+    sc.scrollTop = Math.max(0, anchor.contentY * anchor.ratio - anchor.offsetY);
+  }, [zoom]);
+
+  // PDF-only pinch-to-zoom (mobile 2-finger pinch + iOS Safari gesture* + trackpad Ctrl+wheel)
+  useEffect(() => {
+    const sc = scrollRef.current;
+    if (!sc) return;
+    const modalRoot = sc.closest('.modal-backdrop') || sc;
+
+    const resetStackTransform = () => {
+      const stack = stackRef.current;
+      if (stack) {
+        stack.style.transform = '';
+        stack.style.willChange = '';
+      }
+      const pill = pinchPillRef.current;
+      if (pill) {
+        pill.removeAttribute('data-active');
+      }
+    };
+
+    const onTouchStart = (e) => {
+      if (e.touches.length === 2 && status === 'ready') {
+        const d0 = touchDist(e.touches[0], e.touches[1]);
+        if (d0 <= 0) return;
+        const rect = sc.getBoundingClientRect();
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        const offsetX = midX - rect.left;
+        const offsetY = midY - rect.top;
+        pinchRef.current = {
+          d0,
+          zoom0: zoomRef.current,
+          nextZoom: zoomRef.current,
+          offsetX,
+          offsetY,
+          contentX: sc.scrollLeft + offsetX,
+          contentY: sc.scrollTop + offsetY,
+        };
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (e.touches.length < 2) return;
+      // Always block browser-wide pinch-zoom while the PDF modal is open
+      e.preventDefault();
+      const pinch = pinchRef.current;
+      if (!pinch || status !== 'ready') return;
+      const d = touchDist(e.touches[0], e.touches[1]);
+      if (d <= 0) return;
+      const nextZoom = clampZoom(pinch.zoom0 * (d / pinch.d0));
+      pinch.nextZoom = nextZoom;
+      const ratio = nextZoom / pinch.zoom0;
+      const stack = stackRef.current;
+      if (stack) {
+        const tx = pinch.contentX * (1 - ratio);
+        const ty = pinch.contentY * (1 - ratio);
+        stack.style.willChange = 'transform';
+        stack.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${ratio.toFixed(4)})`;
+      }
+      const pill = pinchPillRef.current;
+      if (pill) {
+        pill.textContent = `${Math.round(nextZoom * 100)}%`;
+        pill.setAttribute('data-active', '1');
+      }
+    };
+
+    const finishPinch = () => {
+      const pinch = pinchRef.current;
+      if (!pinch) return;
+      pinchRef.current = null;
+      const nextZoom = pinch.nextZoom;
+      resetStackTransform();
+      if (Math.abs(nextZoom - pinch.zoom0) >= 0.01) {
+        pendingScrollRef.current = {
+          contentX: pinch.contentX,
+          contentY: pinch.contentY,
+          offsetX: pinch.offsetX,
+          offsetY: pinch.offsetY,
+          ratio: nextZoom / pinch.zoom0,
+        };
+        setZoom(nextZoom);
+      }
+    };
+
+    const onModalTouchMove = (e) => {
+      // Also prevent overall page zoom when 2 fingers land on modal header/toolbar
+      if (e.touches.length >= 2) e.preventDefault();
+    };
+
+    const preventGesture = (e) => {
+      e.preventDefault();
+    };
+
+    const onWheel = (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      if (status !== 'ready') return;
+      const factor = Math.exp(-e.deltaY * 0.008);
+      setZoom((prev) => {
+        const next = clampZoom(prev * factor);
+        if (next === prev) return prev;
+        const rect = sc.getBoundingClientRect();
+        const offsetX = e.clientX - rect.left;
+        const offsetY = e.clientY - rect.top;
+        pendingScrollRef.current = {
+          contentX: sc.scrollLeft + offsetX,
+          contentY: sc.scrollTop + offsetY,
+          offsetX,
+          offsetY,
+          ratio: next / prev,
+        };
+        return next;
+      });
+    };
+
+    sc.addEventListener('touchstart', onTouchStart, { passive: true });
+    sc.addEventListener('touchmove', onTouchMove, { passive: false });
+    sc.addEventListener('touchend', finishPinch, { passive: true });
+    sc.addEventListener('touchcancel', finishPinch, { passive: true });
+    sc.addEventListener('wheel', onWheel, { passive: false });
+    modalRoot.addEventListener('touchmove', onModalTouchMove, { passive: false });
+    modalRoot.addEventListener('gesturestart', preventGesture, { passive: false });
+    modalRoot.addEventListener('gesturechange', preventGesture, { passive: false });
+    modalRoot.addEventListener('gestureend', preventGesture, { passive: false });
+
+    return () => {
+      pinchRef.current = null;
+      resetStackTransform();
+      sc.removeEventListener('touchstart', onTouchStart);
+      sc.removeEventListener('touchmove', onTouchMove);
+      sc.removeEventListener('touchend', finishPinch);
+      sc.removeEventListener('touchcancel', finishPinch);
+      sc.removeEventListener('wheel', onWheel);
+      modalRoot.removeEventListener('touchmove', onModalTouchMove);
+      modalRoot.removeEventListener('gesturestart', preventGesture);
+      modalRoot.removeEventListener('gesturechange', preventGesture);
+      modalRoot.removeEventListener('gestureend', preventGesture);
+    };
+  }, [status]);
 
   const cancelAllRenders = useCallback(() => {
     for (const [pageNum, gen] of renderGenRef.current.entries()) {
@@ -286,6 +453,7 @@ export default function PdfPreview({ src, filename, onLoaded }) {
 
   return (
     <div className="pdf-preview">
+      <span ref={pinchPillRef} className="pdf-pinch-pill" aria-hidden="true" />
       <div className="pdf-preview-toolbar" aria-label="PDF viewer controls">
         <span className="pdf-preview-page-badge">
           {status === 'ready' && numPages > 0 ? `${currentPage} / ${numPages}` : status === 'loading' ? 'Loading…' : 'PDF'}
@@ -340,7 +508,7 @@ export default function PdfPreview({ src, filename, onLoaded }) {
         ) : null}
 
         {status === 'ready' ? (
-          <div className="pdf-pages-stack">
+          <div ref={stackRef} className="pdf-pages-stack">
             {pageSizes.map((ratio, idx) => {
               const pageNum = idx + 1;
               const estHeight = Math.round(pageWidth * ratio);

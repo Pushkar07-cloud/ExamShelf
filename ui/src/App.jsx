@@ -69,15 +69,23 @@ function highlightMatch(text, term) {
   const s = String(text || '');
   const q = String(term || '').trim();
   if (!q || q.length < 2) return s;
-  const idx = s.toLowerCase().indexOf(q.toLowerCase());
-  if (idx < 0) return s;
-  return (
-    <>
-      {s.slice(0, idx)}
-      <mark className="search-hl">{s.slice(idx, idx + q.length)}</mark>
-      {s.slice(idx + q.length)}
-    </>
-  );
+  const fullEsc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const tokens = [...new Set(
+    q.split(/\s+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 2)
+  )].sort((a, b) => b.length - a.length);
+  const patternParts = [fullEsc, ...tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))];
+  const uniqueParts = [...new Set(patternParts)];
+  const re = new RegExp(`(${uniqueParts.join('|')})`, 'gi');
+  const parts = s.split(re);
+  if (parts.length <= 1) return s;
+  const matchSet = new Set([q.toLowerCase(), ...tokens.map((t) => t.toLowerCase())]);
+  return parts.map((part, i) => (
+    matchSet.has(part.toLowerCase())
+      ? <mark key={i} className="search-hl">{part}</mark>
+      : part
+  ));
 }
 
 const BookmarkIcon = ({ filled = false }) => (
@@ -2565,6 +2573,7 @@ export default function App() {
                       cursorGlide={true}
                       cursorBlinkDuration={0.52}
                       typeEffect="none"
+                      paused={hasQuery}
                     />
                   )}
                 </h1>

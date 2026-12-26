@@ -106,6 +106,7 @@ const TextType = ({
   onSentenceComplete,
   startOnVisible = false,
   reverseMode = false,
+  paused = false,
   ...props
 }) => {
   const [textIndex, setTextIndex] = useState(0);
@@ -167,7 +168,7 @@ const TextType = ({
   useEffect(() => {
     const blink = blinkRef.current;
     if (!showCursor || !blink) return;
-    if (reduceMotion || cursorBlinkDuration <= 0) {
+    if (reduceMotion || paused || cursorBlinkDuration <= 0) {
       blink.classList.remove('text-type__blink--anim');
       blink.style.opacity = '1';
       return;
@@ -178,7 +179,7 @@ const TextType = ({
       clearTimeout(blinkResume.current);
       blink.classList.remove('text-type__blink--anim');
     };
-  }, [showCursor, cursorBlinkDuration, reduceMotion]);
+  }, [showCursor, cursorBlinkDuration, reduceMotion, paused]);
 
   useIsomorphicLayoutEffect(() => {
     caretPosition.current = null;
@@ -227,7 +228,7 @@ const TextType = ({
   }, [Component]);
 
   useEffect(() => {
-    if (!isVisible) return;
+    if (!isVisible || paused) return;
 
     let timeout;
     const wait = (ms, next) => {
@@ -312,7 +313,8 @@ const TextType = ({
     maxSpeed,
     mistakes,
     reverseMode,
-    reduceMotion
+    reduceMotion,
+    paused
   ]);
 
   const animateChar = useCallback(
