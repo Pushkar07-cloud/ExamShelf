@@ -83,25 +83,25 @@
 
 :root {
   color-scheme: dark;
-  /* ExamShelf Library Desk: Warm Charcoal-Graphite + Archival Sand (#d4c9a8 from logo) */
-  --nav-bg: #171715;
-  --footer-bg: #151513;
-  --bg: #111110;
-  --surface: #181816;
-  --surface-hover: #262521;
-  --surface-elevated: #201f1c;
-  --pill-track: #171715;
-  --border: rgba(242, 238, 228, 0.09);
-  --border-strong: rgba(242, 238, 228, 0.19);
-  --ink: #f2eee4;
-  --ink-2: #bdb7a8;
-  --ink-3: #969081;
-  --accent: #d4c9a8;
-  --accent-soft: rgba(212, 201, 168, 0.12);
-  --accent-border: rgba(212, 201, 168, 0.34);
-  --top-sheen: rgba(248, 246, 240, 0.05);
+  /* Linear Dark (linear.app): void ink canvas, crisp hairlines, #828fff indigo (WCAG AA/AAA) */
+  --nav-bg: #0c0d0f;
+  --footer-bg: #0b0c0e;
+  --bg: #08090a;
+  --surface: #111214;
+  --surface-hover: #1e2025;
+  --surface-elevated: #17181c;
+  --pill-track: #121316;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --ink: #f7f8f8;
+  --ink-2: #b4b8c2;
+  --ink-3: #8a8f98;
+  --accent: #828fff;
+  --accent-soft: rgba(130, 143, 255, 0.13);
+  --accent-border: rgba(130, 143, 255, 0.34);
+  --top-sheen: rgba(255, 255, 255, 0.06);
   --card-shadow: none;
-  --scrim: rgba(8, 8, 7, 0.80);
+  --scrim: rgba(4, 5, 7, 0.82);
   /* Font families: Geist + Noto Sans Devanagari (on-demand via unicode-range) + JetBrains Mono */
   --font-sans: "Geist", "Geist Fallback", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Mangal", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -119,25 +119,25 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  /* ExamShelf Printed Sheet: Soft Warm Paper + Deep Ink + Burnished Brass (WCAG AA/AAA) */
-  --nav-bg: #faf8f4;
-  --footer-bg: #ede9e0;
-  --bg: #f4f1ea;
-  --surface: #fdfcf9;
-  --surface-hover: #eae6dc;
+  /* Apple Light (apple.com): #f5f5f7 canvas, pure white cards, #0066cc link blue (WCAG AA/AAA) */
+  --nav-bg: #fbfbfd;
+  --footer-bg: #f5f5f7;
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-hover: #ebebf0;
   --surface-elevated: #ffffff;
-  --pill-track: #e6e1d6;
-  --border: rgba(23, 22, 20, 0.09);
-  --border-strong: rgba(23, 22, 20, 0.18);
-  --ink: #171614;
-  --ink-2: #4b4840;
-  --ink-3: #646057;
-  --accent: #6e5827;
-  --accent-soft: rgba(110, 88, 39, 0.09);
-  --accent-border: rgba(110, 88, 39, 0.28);
-  --top-sheen: rgba(255, 255, 255, 0.95);
-  --card-shadow: 0 1px 2px rgba(23, 22, 20, 0.04), 0 6px 16px -8px rgba(23, 22, 20, 0.07);
-  --scrim: rgba(23, 22, 20, 0.44);
+  --pill-track: #e8e8ed;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --ink: #1d1d1f;
+  --ink-2: #424245;
+  --ink-3: #6e6e73;
+  --accent: #0066cc;
+  --accent-soft: rgba(0, 102, 204, 0.08);
+  --accent-border: rgba(0, 102, 204, 0.28);
+  --top-sheen: rgba(255, 255, 255, 1);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 18px -10px rgba(0, 0, 0, 0.08);
+  --scrim: rgba(0, 0, 0, 0.44);
 }
 
 *, *::before, *::after {
@@ -486,24 +486,24 @@ html.theme-fading .paper-card {
 }
 
 .flip-card.theme-coin .flip-card__face--front {
-  background: #181816;
-  color: #f2eee4;
+  background: #111214;
+  color: #f7f8f8;
 }
 
 .flip-card.theme-coin .flip-card__face--back {
-  background: #fdfcf9;
-  color: #171614;
+  background: #ffffff;
+  color: #1d1d1f;
 }
 
 .flip-card.theme-coin .flip-card__face--front::after {
   box-shadow:
-    inset 0 0 0 1px rgba(242, 238, 228, 0.15),
-    inset 0 1px 0 rgba(248, 246, 240, 0.06);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .flip-card.theme-coin .flip-card__face--back::after {
   box-shadow:
-    inset 0 0 0 1px rgba(23, 22, 20, 0.14),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
