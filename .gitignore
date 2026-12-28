@@ -10,3 +10,6 @@ ui/node_modules/
 .env.*
 .serena/
 .wrangler/
+ui/dist/about.html
+ui/dist/dept/
+ui/dist/branch/
